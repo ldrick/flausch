@@ -76,8 +76,10 @@ android/res/          launcher icon (knitted PNG layers; the monochrome themed i
 ui/
   app.slint           root window App: page switch, dialogs, notice, Back key, safe-area insets
   store.slint         Store global = the Rust↔UI contract (state properties, enums, structs, callbacks)
-  theme.slint         Theme global: colors (light/dark), sizes, radii, fonts
-  components.slint    shared widgets (Card, PillButton, IconButton, TopBar, Dialog, Sheet, Field, Segmented, Switch, NavRow, Divider…)
+  theme.slint         Theme global (maps onto MaterialPalette), FlauschScheme (the Material color scheme), fonts
+  components.slint    shared widgets (Card, PillButton, IconButton, Fab, TopBar, Dialog, Sheet, Field, Segmented, Switch, NavRow, Divider…)
+  material/           Slint Material Components 1.1.0 (MIT), vendored unchanged, imported as "@material" (build.rs);
+                      Dependabot doesn't know it, update it by hand from material.slint.dev
   counter.slint       row counter blocks (RowCount, CounterButtons) for the part screen and the PDF view
   pages/*.slint       list, project (parts + pattern), part (row counter), pdf, settings (and backup), about (the About hub and its sub-pages),
                       abbreviations, stash (yarn stash, the page of a yarn line and their forms), hooks (crochet hooks and their form)
@@ -219,12 +221,18 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
 - No new modals: on a phone they collide with the keyboard and landscape. New screens and forms are full-screen
   pages (`Sheet` for input) or inline controls. The few existing `Dialog`s for short questions (delete?, reset,
   sort, pick part) are legacy; don't add new ones.
-- Design: soft, light and minimalist (warm off-white background, white cards, soft pink accent, pill buttons). Use
-  colors and sizes from `Theme` only, never hard-coded colors and not `Palette`. `Theme.dark` follows the
-  appearance setting (system, light, dark). The light palette is #FFFFFF, #F3EEF2, #F0B9CE, #DF7FA5 (accent) and
-  #B24B73; the dark colors are derived from it. Keep all colors in `theme.slint`.
-- Shadows are hard drop shadows: no `drop-shadow-blur`, only `drop-shadow-offset-y: Theme.shadow-offset` (or
-  `Theme.shadow-offset-small` for small elements) with `drop-shadow-color: Theme.shadow`.
+- Design: Material 3, soft and light. The app is built on Slint Material (`ui/material`, never patched): use its
+  components where they fit, and `MaterialPalette`, `MaterialTypography` and `MaterialStyleMetrics` for colors,
+  text and sizes (or the `Theme` names that map onto them), never hard-coded colors and not `Palette`. The colors
+  come from `FlauschScheme` in `theme.slint` (seed #DF7FA5, primary #B24B73, light primary containers, nearly
+  neutral surfaces: white cards and fields on a warm off-white); `Theme.dark` follows the appearance setting.
+  Main actions are tonal (soft pink with dark text: `PillButton` primary, `Fab`), not filled with primary.
+  Where the library doesn't fit on a phone, our own components keep the Material look: the overlays (`Sheet`,
+  `Dialog`, `TopMenu`, notice), `Fab` (primary container), `Segmented` (equal segments), `Switch` (soft, fixed
+  size), `Field`/`TextArea` (filled, label moves to the top; search fields are pills). The gaps are collected
+  for upstream issues at Slint.
+- No borders around cards and no hard shadows; layers differ by tone. Only floating elements (FAB, menus) get
+  a soft Material elevation.
 - Logo: the wordmark "Flausch" in Montez, no picture. In Slint use a `Text` with `font-family: Theme.font-logo`
   and `color: Theme.accent` (`Theme.on-accent` on accent backgrounds); `theme.slint` imports the font. The About
   page credits the font (Apache 2.0). If the pink changes, update `PINK` in `tools/logo.py` and run it. The

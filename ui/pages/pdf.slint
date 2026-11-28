@@ -10,8 +10,6 @@ component FloatingPill inherits Rectangle {
     background: Theme.surface;
     border-width: 1px;
     border-color: Theme.border;
-    drop-shadow-offset-y: Theme.shadow-offset;
-    drop-shadow-color: Theme.shadow;
 
     layout := HorizontalLayout {
         padding-left: 4px;
@@ -223,7 +221,7 @@ export component PdfPage inherits Rectangle {
                     IconButton {
                         icon: @image-url("../icons/reading-line.svg");
                         label: Store.pdf.line-visible ? @tr("Hide reading line") : @tr("Show reading line");
-                        tint: Store.pdf.line-visible ? Theme.line-color(Store.line-color) : Theme.text;
+                        checked: Store.pdf.line-visible;
                         clicked => { Store.pdf-line-shown(!Store.pdf.line-visible, root.visible-center()); }
                     }
                 }
@@ -519,14 +517,14 @@ export component PdfPage inherits Rectangle {
                             width: 44px;
                             height: 44px;
                             border-radius: self.height / 2;
-                            background: plus-touch.pressed ? Theme.accent-pressed : Theme.accent;
+                            background: plus-touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
                             accessible-role: button;
                             accessible-label: @tr("Next row");
                             accessible-action-default => { Store.increment(); }
 
                             Image {
                                 source: @image-url("../icons/plus.svg");
-                                colorize: Theme.on-accent;
+                                colorize: Theme.on-accent-soft;
                                 width: 22px;
                                 height: 22px;
                             }

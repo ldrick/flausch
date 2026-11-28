@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, HookItem, PartItem, ProjectStatus, ProjectYarnItem, YarnAmount, YarnItem } from "../store.slint";
-import { Card, Field, Icon, IconButton, PillButton, ButtonKind, ProgressBar, Segmented, Sheet, SwatchDot, TopBar } from "../components.slint";
+import { Card, Field, Icon, IconButton, PillButton, ButtonKind, ProgressBar, Chips, Sheet, SwatchDot, TopBar } from "../components.slint";
 import { HookText } from "hooks.slint";
 
 export component PatternCard inherits Card {
@@ -36,11 +36,11 @@ export component PatternCard inherits Card {
                 width: 40px;
                 height: 40px;
                 border-radius: Theme.radius-small;
-                background: Theme.accent;
+                background: Theme.accent-soft;
 
                 Icon {
                     source: @image-url("../icons/file.svg");
-                    color: Theme.on-accent;
+                    color: Theme.on-accent-soft;
                     width: 20px;
                     height: 20px;
                 }
@@ -67,7 +67,6 @@ export component PatternCard inherits Card {
             alignment: center;
             IconButton {
                 icon: @image-url("../icons/close.svg");
-                tint: Theme.text-muted;
                 label: @tr("Remove pattern");
                 clicked => {
                     if root.draft {
@@ -141,7 +140,6 @@ component PartCard inherits Card {
             alignment: center;
             IconButton {
                 icon: @image-url("../icons/edit.svg");
-                tint: Theme.text-muted;
                 label: @tr("Edit {}", root.part.title);
                 clicked => { root.edit(); }
             }
@@ -501,8 +499,9 @@ export component ProjectPage inherits Rectangle {
                 SectionTitle {
                     text: @tr("Status");
                 }
-                Segmented {
-                    options: [{ label: @tr("Planned") }, { label: @tr("In progress") }, { label: @tr("Paused") }, { label: @tr("Finished") }];
+                Chips {
+                    inset: 0;
+                    options: [{ text: @tr("Planned") }, { text: @tr("In progress") }, { text: @tr("Paused") }, { text: @tr("Finished") }];
                     selected: Store.current.status == ProjectStatus.planned ? 0 : Store.current.status == ProjectStatus.paused ? 2 : Store.current.status == ProjectStatus.finished ? 3 : 1;
                     select(index) => {
                         Store.set-status(index == 0 ? ProjectStatus.planned : index == 2 ? ProjectStatus.paused : index == 3 ? ProjectStatus.finished : ProjectStatus.active);
