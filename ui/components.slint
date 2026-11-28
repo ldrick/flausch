@@ -1,4 +1,4 @@
-import { Elevation, FilledButton, IconButton as MaterialIconButton, LinearProgressIndicator, MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, OutlineButton, TextButton, TonalButton } from "@material";
+import { FilledButton, IconButton as MaterialIconButton, LinearProgressIndicator, MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, OutlineButton, TextButton, TonalButton } from "@material";
 import { Theme } from "theme.slint";
 import { Store } from "store.slint";
 
@@ -81,15 +81,18 @@ export component Card inherits Rectangle {
 
 export component ProgressBar inherits LinearProgressIndicator { }
 
-// A filled text field with rounded corners like the cards: the label sits inside while the field is empty and
-// moves small to the top once it has focus or text; focus adds a primary outline. Without `show-label`
-// (search fields) it is a pill without outline, and the placeholder is only a hint that disappears when typing.
+// An outlined text field (Material, like MUI's outlined variant): a frame whose label sits in it while the field is
+// empty and moves into a gap in its top edge once it has focus or text. Fields sit on the page background, which
+// also fills that gap. Without `show-label` (the search in `MainTopBar`) it is bare: no frame, and the placeholder
+// is only a hint that disappears when typing.
 export component Field inherits Rectangle {
     in property <string> label;
     in property <string> placeholder;
     in property <InputType> input-type: InputType.text;
-    // False for search fields: no label, the placeholder is a hint.
+    // False for the search in the top bar.
     in property <bool> show-label: true;
+    // Space before and after the text.
+    in property <length> inset: 16px;
     in-out property <string> text <=> input.text;
     out property <bool> has-focus: input.has-focus;
     callback accepted();
@@ -102,15 +105,12 @@ export component Field inherits Rectangle {
     }
 
     property <string> title: root.placeholder != "" ? root.placeholder : root.label;
-    property <bool> raised: root.show-label && (input.has-focus || input.text != "");
-    property <length> inset: 20px;
+    property <bool> raised: input.has-focus || input.text != "";
+    // Room above the frame for the raised label.
+    property <length> top: root.show-label ? 8px : 0;
     property <length> scroll-x;
 
-    height: MaterialStyleMetrics.size_56;
-    border-radius: root.show-label ? MaterialStyleMetrics.border_radius_12 : self.height / 2;
-    background: Theme.surface;
-    border-width: input.has-focus && root.show-label ? 2px : 0;
-    border-color: MaterialPalette.primary;
+    height: MaterialStyleMetrics.size_56 + root.top;
     forward-focus: input;
     accessible-role: text-input;
     accessible-label: root.label;
@@ -118,53 +118,77 @@ export component Field inherits Rectangle {
     accessible-placeholder-text: root.placeholder;
     accessible-action-set-value(value) => { input.text = value; }
 
-    caption := Text {
-        x: root.inset;
-        y: root.raised ? 7px : (root.height - self.height) / 2;
-        width: root.width - 2 * root.inset;
-        visible: root.show-label || input.text == "";
-        text: root.title;
-        color: input.has-focus && root.show-label ? MaterialPalette.primary : MaterialPalette.on_surface_variant;
-        font-size: root.raised ? MaterialTypography.body_small.font_size : MaterialTypography.body_large.font_size;
-        overflow: elide;
-        accessible-role: none;
-        animate y { duration: MaterialAnimations.standard_fast_duration; easing: MaterialAnimations.standard_easing; }
-    }
-    Rectangle {
-        x: root.inset;
-        y: root.raised ? 10px : 0;
-        width: root.width - 2 * root.inset;
-        height: root.height - 2 * self.y;
-        clip: true;
+    frame := Rectangle {
+        y: root.top;
+        height: root.height - root.top;
+        border-radius: MaterialStyleMetrics.border_radius_4;
+        border-width: !root.show-label ? 0 : input.has-focus ? 2px : 1px;
+        border-color: input.has-focus ? MaterialPalette.primary : MaterialPalette.outline;
 
-        input := TextInput {
-            x: min(0px, max(parent.width - self.width - self.text-cursor-width, root.scroll-x));
-            width: max(parent.width - self.text-cursor-width, self.preferred-width);
-            height: 100%;
-            vertical-alignment: root.raised ? bottom : center;
-            single-line: true;
-            input-type: root.input-type;
-            color: MaterialPalette.on_surface;
-            selection-background-color: MaterialPalette.primary.with-alpha(0.5);
-            selection-foreground-color: self.color;
+        if !root.show-label && input.text == "": Text {
+            x: root.inset;
+            width: parent.width - 2 * root.inset;
+            text: root.placeholder;
+            color: MaterialPalette.on_surface_variant;
             font-size: MaterialTypography.body_large.font_size;
-            text-cursor-width: 2px;
+            vertical-alignment: center;
+            overflow: elide;
             accessible-role: none;
-            accepted => { root.accepted(); }
-            // Keep the cursor in view in a long text.
-            cursor-position-changed(position) => {
-                if position.x + root.scroll-x < 0 {
-                    root.scroll-x = -position.x;
-                } else if position.x + root.scroll-x > parent.width - self.text-cursor-width {
-                    root.scroll-x = parent.width - position.x - self.text-cursor-width;
+        }
+        Rectangle {
+            x: root.inset;
+            width: parent.width - 2 * root.inset;
+            clip: true;
+
+            input := TextInput {
+                x: min(0px, max(parent.width - self.width - self.text-cursor-width, root.scroll-x));
+                width: max(parent.width - self.text-cursor-width, self.preferred-width);
+                height: 100%;
+                vertical-alignment: center;
+                single-line: true;
+                input-type: root.input-type;
+                color: MaterialPalette.on_surface;
+                selection-background-color: MaterialPalette.primary.with-alpha(0.5);
+                selection-foreground-color: self.color;
+                font-size: MaterialTypography.body_large.font_size;
+                text-cursor-width: 2px;
+                accessible-role: none;
+                accepted => { root.accepted(); }
+                // Keep the cursor in view in a long text.
+                cursor-position-changed(position) => {
+                    if position.x + root.scroll-x < 0 {
+                        root.scroll-x = -position.x;
+                    } else if position.x + root.scroll-x > parent.width - self.text-cursor-width {
+                        root.scroll-x = parent.width - position.x - self.text-cursor-width;
+                    }
                 }
             }
         }
     }
+
+    // The label: inside the frame while empty, in the gap of its top edge otherwise.
+    if root.show-label: Rectangle {
+        x: 12px;
+        y: root.raised ? root.top - self.height / 2 : frame.y + (frame.height - self.height) / 2;
+        width: min(caption.preferred-width + 8px, root.width - 24px);
+        height: caption.preferred-height;
+        background: root.raised ? Theme.background : transparent;
+
+        caption := Text {
+            x: 4px;
+            width: parent.width - 8px;
+            text: root.title;
+            color: input.has-focus ? MaterialPalette.primary : MaterialPalette.on_surface_variant;
+            font-size: root.raised ? MaterialTypography.body_small.font_size : MaterialTypography.body_large.font_size;
+            overflow: elide;
+            accessible-role: none;
+        }
+        animate y { duration: MaterialAnimations.standard_fast_duration; easing: MaterialAnimations.standard_easing; }
+    }
 }
 
-// Multi-line text field that scrolls with the cursor, filled like `Field`: the
-// placeholder sits inside while it is empty, and the label moves small to the top once it has focus or text.
+// Multi-line text field that scrolls with the cursor, outlined like `Field`: the placeholder (or the label) sits
+// in the frame while it is empty, and the label moves into the gap of its top edge once it has focus or text.
 export component TextArea inherits Rectangle {
     in property <string> label;
     in property <string> placeholder;
@@ -177,51 +201,63 @@ export component TextArea inherits Rectangle {
 
     property <bool> raised: input.has-focus || input.text != "";
 
-    height: 200px;
-    border-radius: MaterialStyleMetrics.border_radius_12;
-    background: Theme.surface;
-    border-width: input.has-focus ? 2px : 0;
-    border-color: MaterialPalette.primary;
+    height: 208px;
 
-    Text {
-        x: 20px;
-        y: root.raised ? 10px : 18px;
-        width: root.width - 40px;
-        text: root.raised ? root.label : root.placeholder != "" ? root.placeholder : root.label;
-        color: input.has-focus ? MaterialPalette.primary : MaterialPalette.on_surface_variant;
-        font-size: root.raised ? MaterialTypography.body_small.font_size : MaterialTypography.body_large.font_size;
-        wrap: word-wrap;
-        accessible-role: none;
-    }
+    frame := Rectangle {
+        y: 8px;
+        height: parent.height - 8px;
+        border-radius: MaterialStyleMetrics.border_radius_4;
+        border-width: input.has-focus ? 2px : 1px;
+        border-color: input.has-focus ? MaterialPalette.primary : MaterialPalette.outline;
 
-    flick := Flickable {
-        x: 20px;
-        y: 30px;
-        width: parent.width - 40px;
-        height: parent.height - 30px - 14px;
-        content-height: input.height;
+        flick := Flickable {
+            x: 16px;
+            y: 16px;
+            width: parent.width - 32px;
+            height: parent.height - 32px;
+            content-height: input.height;
 
-        input := TextInput {
-            width: flick.width;
-            height: max(flick.height, self.preferred-height);
-            single-line: false;
-            wrap: word-wrap;
-            color: MaterialPalette.on_surface;
-            selection-background-color: MaterialPalette.primary.with-alpha(0.5);
-            selection-foreground-color: self.color;
-            font-size: MaterialTypography.body_large.font_size;
-            text-cursor-width: 2px;
-            accessible-label: root.label;
-            accessible-placeholder-text: root.placeholder;
-            // Keep the cursor line visible.
-            cursor-position-changed(position) => {
-                if position.y + flick.content-y < 0 {
-                    flick.content-y = -position.y;
-                } else if position.y + flick.content-y > flick.height - self.font-size * 1.5 {
-                    flick.content-y = flick.height - self.font-size * 1.5 - position.y;
+            input := TextInput {
+                width: flick.width;
+                height: max(flick.height, self.preferred-height);
+                single-line: false;
+                wrap: word-wrap;
+                color: MaterialPalette.on_surface;
+                selection-background-color: MaterialPalette.primary.with-alpha(0.5);
+                selection-foreground-color: self.color;
+                font-size: MaterialTypography.body_large.font_size;
+                text-cursor-width: 2px;
+                accessible-label: root.label;
+                accessible-placeholder-text: root.placeholder;
+                // Keep the cursor line visible.
+                cursor-position-changed(position) => {
+                    if position.y + flick.content-y < 0 {
+                        flick.content-y = -position.y;
+                    } else if position.y + flick.content-y > flick.height - self.font-size * 1.5 {
+                        flick.content-y = flick.height - self.font-size * 1.5 - position.y;
+                    }
                 }
             }
         }
+    }
+
+    Rectangle {
+        x: 12px;
+        y: root.raised ? 8px - self.height / 2 : frame.y + 16px;
+        width: min(caption.preferred-width + 8px, root.width - 24px);
+        height: caption.preferred-height;
+        background: root.raised ? Theme.background : transparent;
+
+        caption := Text {
+            x: 4px;
+            width: parent.width - 8px;
+            text: root.raised || root.placeholder == "" ? root.label : root.placeholder;
+            color: input.has-focus ? MaterialPalette.primary : MaterialPalette.on_surface_variant;
+            font-size: root.raised ? MaterialTypography.body_small.font_size : MaterialTypography.body_large.font_size;
+            overflow: elide;
+            accessible-role: none;
+        }
+        animate y { duration: MaterialAnimations.standard_fast_duration; easing: MaterialAnimations.standard_easing; }
     }
 }
 
@@ -604,8 +640,6 @@ export component DialogButtons inherits HorizontalLayout {
 // Top bar with an optional back button, a title and trailing actions as children.
 export component TopBar inherits HorizontalLayout {
     in property <string> title;
-    // Small line above the title, e.g. the project of a part.
-    in property <string> subtitle;
     in property <bool> show-back: true;
     callback back();
 
@@ -627,12 +661,6 @@ export component TopBar inherits HorizontalLayout {
         alignment: center;
         horizontal-stretch: 1;
 
-        if root.subtitle != "": Text {
-            text: root.subtitle;
-            color: MaterialPalette.on_surface_variant;
-            font-size: MaterialTypography.label_medium.font_size;
-            overflow: elide;
-        }
         Text {
             text: root.title;
             color: MaterialPalette.on_surface;
@@ -647,8 +675,6 @@ export component TopBar inherits HorizontalLayout {
 // right confirms. The fields scroll above the on-screen keyboard; Slint keeps the focused one in view.
 export component Sheet inherits Rectangle {
     in property <string> title;
-    // What is being edited, e.g. the project of a part.
-    in property <string> subtitle;
     // No confirm button if empty, e.g. for a list that acts on a tap.
     in property <string> confirm-text;
     in property <bool> confirm-enabled: true;
@@ -674,7 +700,6 @@ export component Sheet inherits Rectangle {
     VerticalLayout {
         TopBar {
             title: root.title;
-            subtitle: root.subtitle;
             padding-right: 16px;
             back => { root.cancel(); }
 
@@ -784,46 +809,119 @@ export component Divider inherits Rectangle {
     }
 }
 
-// Extended FAB in Material's default color (primary container). The library's FloatingActionButton is always
+// FAB in Material's default color (primary container), with just its icon. The library's FloatingActionButton is always
 // filled with primary, which is too heavy for Flausch. Pages put it at the bottom right.
 export component Fab inherits Rectangle {
     in property <string> text;
     in property <image> icon;
     callback clicked();
 
-    width: content.preferred-width;
+    width: self.height;
     height: MaterialStyleMetrics.size_56;
     accessible-role: button;
+    // The text is only for TalkBack (and the tests); the button shows just its icon.
     accessible-label: root.text;
     accessible-action-default => { root.clicked(); }
 
-    Elevation {
-        width: 100%;
-        height: 100%;
+    // Material's elevation 3, but with a stronger shadow in dark mode, where the usual 15–30 % black doesn't show
+    // on the dark background and the button wouldn't look like it floats.
+    Rectangle {
         border-radius: MaterialStyleMetrics.border_radius_16;
         background: touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
-        level: 3;
+        drop-shadow-offset-y: Theme.dark ? 6px : 4px;
+        drop-shadow-blur: Theme.dark ? 14px : 8px;
+        drop-shadow-color: MaterialPalette.shadow_30.with-alpha(Theme.dark ? 0.8 : 0.25);
     }
-    content := HorizontalLayout {
-        padding-left: MaterialStyleMetrics.padding_16;
-        padding-right: MaterialStyleMetrics.padding_20;
-        spacing: MaterialStyleMetrics.spacing_12;
-        Image {
-            source: root.icon;
-            colorize: Theme.on-accent-soft;
-            width: MaterialStyleMetrics.icon_size_24;
-            height: self.width;
-            y: (parent.height - self.height) / 2;
-        }
-        Text {
-            text: root.text;
-            color: Theme.on-accent-soft;
-            font-size: MaterialTypography.label_large.font_size;
-            font-weight: MaterialTypography.label_large.font_weight;
-            vertical-alignment: center;
-        }
+    Image {
+        source: root.icon;
+        colorize: Theme.on-accent-soft;
+        width: MaterialStyleMetrics.icon_size_24;
+        height: self.width;
     }
     touch := TouchArea {
         clicked => { root.clicked(); }
+    }
+}
+
+// The top bar of the main areas (like a center-aligned Material top app bar): ☰ for the drawer with settings and
+// about (Back instead when the page was opened from further in, e.g. the glossary from the PDF view), the title
+// in the middle, and the page's actions as children, then the search. The
+// search icon turns the title into a search field right in the bar, and itself into ✕; Back closes it, too.
+export component MainTopBar inherits Rectangle {
+    in property <string> title;
+    in property <string> placeholder;
+    in-out property <string> text;
+    // No search, e.g. while the page has nothing to search.
+    in property <bool> can-search: true;
+    callback edited();
+
+    function close-search() {
+        Store.search-open = false;
+        root.text = "";
+    }
+
+    height: 64px;
+
+    // The title is centered on the whole bar, whatever the buttons on either side.
+    if !Store.search-open: Text {
+        x: 64px;
+        width: root.width - 128px;
+        height: root.height;
+        text: root.title;
+        color: MaterialPalette.on_surface;
+        font-size: MaterialTypography.title_large.font_size;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 4px;
+        spacing: 4px;
+
+        VerticalLayout {
+            alignment: center;
+            if Store.top-level: IconButton {
+                icon: @image-url("icons/menu.svg");
+                label: @tr("Menu");
+                clicked => { Store.drawer-open = true; }
+            }
+            if !Store.top-level: IconButton {
+                icon: @image-url("material/ui/icons/arrow_back.svg");
+                label: @tr("Back");
+                clicked => { Store.back(); }
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+
+            if Store.search-open: Field {
+                y: (parent.height - self.height) / 2;
+                height: MaterialStyleMetrics.size_48;
+                show-label: false;
+                inset: 4px;
+                label: @tr("Search");
+                placeholder: root.placeholder;
+                text <=> root.text;
+                changed text => { root.edited(); }
+                init => { self.focus-input(); }
+            }
+        }
+        // The page's actions; pages hide them while the search is open (`Store.search-open`).
+        @children
+        if root.can-search || Store.search-open: VerticalLayout {
+            alignment: center;
+            if !Store.search-open: IconButton {
+                icon: @image-url("icons/search.svg");
+                label: @tr("Search");
+                clicked => { Store.search-open = true; }
+            }
+            if Store.search-open: IconButton {
+                icon: @image-url("icons/close.svg");
+                label: @tr("Close search");
+                clicked => { root.close-search(); }
+            }
+        }
     }
 }

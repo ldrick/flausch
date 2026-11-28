@@ -1,8 +1,8 @@
 import { Palette } from "std-widgets.slint";
-import { MaterialPalette, MaterialWindow } from "@material";
+import { MaterialPalette, MaterialStyleMetrics, MaterialTypography, MaterialWindow, NavigationBar } from "@material";
 import { FlauschScheme, Theme, Appearance, LineColor } from "theme.slint";
 import { Store, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize } from "store.slint";
-import { Card, Dialog, DialogButtons, Field, IconButton, Keyboard, PillButton, ButtonKind, Chips, Sheet, TextArea } from "components.slint";
+import { Card, Dialog, DialogButtons, Field, Icon, IconButton, Keyboard, PillButton, ButtonKind, Chips, Sheet, TextArea } from "components.slint";
 import { ListPage } from "pages/list.slint";
 import { MaterialPicker, PatternCard, ProjectPage, SectionTitle, YarnGramsDialog } from "pages/project.slint";
 import { PartPage } from "pages/part.slint";
@@ -14,6 +14,120 @@ import { StashPage, YarnDialog, YarnLineDialog, YarnLinePage } from "pages/stash
 import { HooksPage, HookDialog } from "pages/hooks.slint";
 
 export { Store, Theme, Appearance, LineColor, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize }
+
+// The navigation bar of the main areas (Material), shown on their top level.
+component MainNavigation inherits NavigationBar {
+    items: [
+        { icon: @image-url("icons/projects.svg"), text: @tr("Projects") },
+        { icon: @image-url("icons/yarn.svg"), text: @tr("Yarn") },
+        { icon: @image-url("icons/hook.svg"), text: @tr("Hooks") },
+        { icon: @image-url("icons/book.svg"), text: @tr("Glossary") },
+    ];
+    current-index: Store.screen == Screen.stash ? 1 : Store.screen == Screen.hooks ? 2 : Store.screen == Screen.abbreviations ? 3 : 0;
+    index-changed(index) => {
+        Store.open-tab(index == 1 ? Screen.stash : index == 2 ? Screen.hooks : index == 3 ? Screen.abbreviations : Screen.list);
+    }
+}
+
+// An entry of the navigation drawer (Material): icon and label in a pill.
+component DrawerItem inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    callback clicked();
+
+    height: MaterialStyleMetrics.size_56;
+    border-radius: self.height / 2;
+    background: touch.pressed ? MaterialPalette.on_surface.with-alpha(10%) : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+
+    HorizontalLayout {
+        padding-left: MaterialStyleMetrics.padding_16;
+        padding-right: MaterialStyleMetrics.padding_24;
+        spacing: MaterialStyleMetrics.spacing_12;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                color: MaterialPalette.on_surface_variant;
+                width: MaterialStyleMetrics.icon_size_24;
+                height: self.width;
+            }
+        }
+        Text {
+            text: root.text;
+            color: MaterialPalette.on_surface_variant;
+            font-size: MaterialTypography.label_large.font_size;
+            font-weight: MaterialTypography.label_large.font_weight;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+// The modal navigation drawer (Material) behind ☰: the wordmark, settings and about. Our own, like the other
+// overlays: it keeps clear of the status bar, and Back closes it (in Rust).
+component Drawer inherits Rectangle {
+    in property <length> top-inset;
+    in property <length> left-inset;
+
+    background: Theme.scrim;
+    // The TalkBack bridge (src/a11y.rs) only exposes what lies inside the drawer.
+    accessible-role: groupbox;
+    accessible-id: "dialog";
+
+    TouchArea {
+        clicked => { Store.drawer-open = false; }
+    }
+    Rectangle {
+        x: 0;
+        width: min(360px, parent.width - 56px);
+        background: MaterialPalette.surface_container_low;
+        border-top-right-radius: MaterialStyleMetrics.border_radius_16;
+        border-bottom-right-radius: MaterialStyleMetrics.border_radius_16;
+
+        // Taps on the drawer don't close it.
+        TouchArea { }
+        VerticalLayout {
+            padding-top: root.top-inset + MaterialStyleMetrics.padding_12;
+            padding-left: root.left-inset + MaterialStyleMetrics.padding_12;
+            padding-right: MaterialStyleMetrics.padding_12;
+            alignment: start;
+
+            HorizontalLayout {
+                padding-left: MaterialStyleMetrics.padding_16;
+                height: 72px;
+                Text {
+                    text: "Flausch";
+                    color: Theme.accent;
+                    font-family: Theme.font-logo;
+                    font-size: 40px;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+            }
+            DrawerItem {
+                icon: @image-url("icons/settings.svg");
+                text: @tr("Settings");
+                clicked => {
+                    Store.drawer-open = false;
+                    Store.open-settings();
+                }
+            }
+            DrawerItem {
+                icon: @image-url("icons/info.svg");
+                text: @tr("About");
+                clicked => {
+                    Store.drawer-open = false;
+                    Store.open-page(Screen.info);
+                }
+            }
+        }
+    }
+}
 
 component SortDialog inherits Dialog {
     callback done();
@@ -122,7 +236,6 @@ component ProjectDialog inherits Sheet {
     property <string> part-quantity;
 
     title: root.editing ? @tr("Rename project") : @tr("New project");
-    subtitle: root.editing ? Store.current.name : "";
     confirm-text: root.editing ? @tr("Save") : @tr("Create");
     confirm-enabled: !name.text.is-empty;
     cancel => {
@@ -257,7 +370,6 @@ component PartDialog inherits Sheet {
     callback done();
 
     title: root.editing ? @tr("Edit part") : @tr("New part");
-    subtitle: Store.current.name;
     confirm-text: root.editing ? @tr("Save") : @tr("Add");
     confirm-enabled: !name.text.is-empty;
     delete-label: root.editing ? @tr("Delete part") : "";
@@ -314,7 +426,6 @@ component NotesDialog inherits Sheet {
     callback done();
 
     title: @tr("Notes");
-    subtitle: Store.current.name;
     confirm-text: @tr("Save");
     cancel => { root.done(); }
     confirm => {
@@ -340,7 +451,6 @@ component FolderDialog inherits Sheet {
     callback done();
 
     title: root.editing ? @tr("Rename folder") : @tr("New folder");
-    subtitle: root.editing ? Store.folder.name : "";
     confirm-text: root.editing ? @tr("Save") : @tr("Create");
     confirm-enabled: !name.text.is-empty;
     delete-label: root.editing ? @tr("Delete folder") : "";
@@ -419,7 +529,6 @@ component FolderPicker inherits Sheet {
     callback done();
 
     title: @tr("Move to folder");
-    subtitle: Store.current.name;
     cancel => { root.done(); }
 
     VerticalLayout {
@@ -457,18 +566,19 @@ export component App inherits MaterialWindow {
     property <bool> back-handled;
     property <bool> palette-forced;
     property <ColorScheme> system-scheme;
-    property <bool> searching: Store.searching;
     property <length> keyboard-height: self.virtual-keyboard-size.height > 0 ? max(0, self.height - self.virtual-keyboard-position.y) : 0;
     changed keyboard-height => {
         Keyboard.height = self.keyboard-height;
     }
-    changed searching => {
-        if !self.searching {
+    changed dialog => {
+        if self.dialog == DialogKind.none {
             scope.focus();
         }
     }
-    changed dialog => {
-        if self.dialog == DialogKind.none {
+    // The drawer takes the focus from a field below it (e.g. the open search), so its cursor and the keyboard go.
+    property <bool> drawer-open: Store.drawer-open;
+    changed drawer-open => {
+        if self.drawer-open {
             scope.focus();
         }
     }
@@ -505,6 +615,10 @@ export component App inherits MaterialWindow {
         capture-key-pressed(event) => {
             if event.text == Key.Back || event.text == Key.Escape {
                 root.back-handled = Store.back();
+                if root.back-handled {
+                    // E.g. Back cleared a search: the field lets go of the focus.
+                    scope.focus();
+                }
                 return root.back-handled ? accept : reject;
             }
             reject
@@ -524,20 +638,26 @@ export component App inherits MaterialWindow {
             width: root.width - root.safe-area-insets.left - root.safe-area-insets.right;
             height: root.height - root.safe-area-insets.top - root.safe-area-insets.bottom;
 
-            if Store.screen == Screen.list: ListPage { }
-            if Store.screen == Screen.project: ProjectPage { }
-            if Store.screen == Screen.part: PartPage { }
-            if Store.screen == Screen.pdf: PdfPage { }
-            if Store.screen == Screen.settings: SettingsPage { }
-            if Store.screen == Screen.backup: BackupPage { }
-            if Store.screen == Screen.info: InfoPage { }
-            if Store.screen == Screen.about: AboutPage { }
-            if Store.screen == Screen.changelog: ChangelogPage { }
-            if Store.screen == Screen.donate: DonatePage { }
-            if Store.screen == Screen.abbreviations: AbbreviationsPage { }
-            if Store.screen == Screen.stash: StashPage { }
-            if Store.screen == Screen.yarn-line: YarnLinePage { }
-            if Store.screen == Screen.hooks: HooksPage { }
+            VerticalLayout {
+                Rectangle {
+                    vertical-stretch: 1;
+                    if Store.screen == Screen.list: ListPage { }
+                    if Store.screen == Screen.project: ProjectPage { }
+                    if Store.screen == Screen.part: PartPage { }
+                    if Store.screen == Screen.pdf: PdfPage { }
+                    if Store.screen == Screen.settings: SettingsPage { }
+                    if Store.screen == Screen.backup: BackupPage { }
+                    if Store.screen == Screen.info: InfoPage { }
+                    if Store.screen == Screen.about: AboutPage { }
+                    if Store.screen == Screen.changelog: ChangelogPage { }
+                    if Store.screen == Screen.donate: DonatePage { }
+                    if Store.screen == Screen.abbreviations: AbbreviationsPage { }
+                    if Store.screen == Screen.stash: StashPage { }
+                    if Store.screen == Screen.yarn-line: YarnLinePage { }
+                    if Store.screen == Screen.hooks: HooksPage { }
+                }
+                if Store.top-level: MainNavigation { }
+            }
 
             // Text input gets a full screen, like a page.
             if Store.dialog == DialogKind.create || Store.dialog == DialogKind.edit: ProjectDialog {
@@ -622,6 +742,11 @@ export component App inherits MaterialWindow {
                     triggered => { Store.dismiss-notice(); }
                 }
             }
+        }
+
+        if Store.drawer-open: Drawer {
+            top-inset: root.safe-area-insets.top;
+            left-inset: root.safe-area-insets.left;
         }
 
         if Store.dialog == DialogKind.delete: Dialog {

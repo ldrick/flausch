@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, YarnItem, YarnLineItem } from "../store.slint";
-import { ButtonKind, Card, Fab, Chip, Field, Icon, IconButton, PillButton, Sheet, Suggestions, SwatchDot, TextArea, TopBar } from "../components.slint";
+import { ButtonKind, Card, Fab, Chip, Field, Icon, IconButton, PillButton, MainTopBar, Sheet, Suggestions, SwatchDot, TextArea, TopBar } from "../components.slint";
 
 global YarnText {
     // "a · b", leaving out empty parts.
@@ -183,54 +183,13 @@ component Expander inherits Rectangle {
 export component StashPage inherits Rectangle {
     property <bool> has-items: Store.yarn-lines.length + Store.used-up-lines.length > 0;
 
-    function close-search() {
-        Store.yarn-searching = false;
-        Store.yarn-query = "";
-        Store.yarn-query-changed();
-    }
-
     VerticalLayout {
-        if Store.yarn-searching: HorizontalLayout {
-            height: 72px;
-            padding-left: 4px;
-            padding-right: Theme.padding;
-            spacing: 4px;
-
-            VerticalLayout {
-                alignment: center;
-                IconButton {
-                    icon: @image-url("../icons/chevron-left.svg");
-                    label: @tr("Close search");
-                    clicked => { root.close-search(); }
-                }
-            }
-            VerticalLayout {
-                alignment: center;
-                horizontal-stretch: 1;
-                Field {
-                    height: 48px;
-                    show-label: false;
-                    label: @tr("Search");
-                    placeholder: @tr("Search yarn");
-                    text <=> Store.yarn-query;
-                    changed text => { Store.yarn-query-changed(); }
-                    init => { self.focus-input(); }
-                }
-            }
-        }
-
-        if !Store.yarn-searching: TopBar {
+        MainTopBar {
             title: @tr("Yarn stash");
-            back => { Store.back(); }
-
-            if Store.has-yarn: VerticalLayout {
-                alignment: center;
-                IconButton {
-                    icon: @image-url("../icons/search.svg");
-                    label: @tr("Search");
-                    clicked => { Store.yarn-searching = true; }
-                }
-            }
+            placeholder: @tr("Search yarn");
+            can-search: Store.has-yarn;
+            text <=> Store.yarn-query;
+            edited => { Store.yarn-query-changed(); }
         }
 
         // Filter by brand, once there is more than one.
@@ -454,7 +413,6 @@ export component YarnLinePage inherits Rectangle {
     VerticalLayout {
         TopBar {
             title: YarnText.title(root.line);
-            subtitle: YarnText.detail(root.line);
             back => { Store.back(); }
 
             VerticalLayout {
@@ -479,6 +437,13 @@ export component YarnLinePage inherits Rectangle {
                 spacing: Theme.spacing;
                 alignment: start;
 
+                // What the yarn is: fiber, weight and length per skein, hook sizes.
+                if YarnText.detail(root.line) != "": Text {
+                    text: YarnText.detail(root.line);
+                    color: Theme.text-muted;
+                    font-size: Theme.font-body;
+                    wrap: word-wrap;
+                }
                 // Notes on the yarn; a tap edits them with the yarn.
                 if root.line.form.notes != "": Card {
                     height: notes.preferred-height;
@@ -575,7 +540,6 @@ export component YarnLineDialog inherits Sheet {
         && (hook-to.text.is-empty || Store.valid-hook-size(hook-to.text));
 
     title: root.editing ? @tr("Edit yarn") : @tr("New yarn");
-    subtitle: root.editing ? YarnText.title(Store.current-yarn-line) : "";
     confirm-text: root.editing ? @tr("Save") : @tr("Add");
     confirm-enabled: root.valid;
     delete-label: root.editing ? @tr("Delete yarn") : "";
@@ -791,7 +755,6 @@ export component YarnDialog inherits Sheet {
     property <bool> named: !color.text.is-empty || !code.text.is-empty;
 
     title: root.editing ? @tr("Edit color") : @tr("New color");
-    subtitle: YarnText.title(Store.current-yarn-line);
     confirm-text: root.editing ? @tr("Save") : @tr("Add");
     confirm-enabled: root.named;
     delete-label: root.editing ? @tr("Delete color") : "";

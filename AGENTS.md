@@ -64,7 +64,7 @@ tests/ui.rs           UI tests: drive the app through accessibility labels; fixt
   storage.rs          JSON persistence (projects.json, settings.json, pdfs/, covers/) with atomic writes, ZIP backups – no slint
   abbreviations.rs    crochet abbreviations DE / US / UK (`TERMS`, ranked `search`) – no slint; for the
                       abbreviation page now and the pattern parser later
-  changes.rs          changelog (⋮ → About → Changelog): the F-Droid changelogs embedded by build.rs, version codes
+  changes.rs          changelog (☰ → About → Changelog): the F-Droid changelogs embedded by build.rs, version codes
   a11y.rs             Android only: TalkBack bridge (walks the Slint element tree, sends virtual views to Java)
   pdf.rs              render workers: viewer pages (newest request only) and PNG covers of page 1
   platform/mod.rs     picks android.rs or desktop.rs via cfg
@@ -119,8 +119,17 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   list → project → part → pdf (pdf also from project, and from the list's continue button, where Back returns to
   the list). Tapping a part makes it active and opens the PDF view if the project has a PDF, otherwise the part
   screen. The pencil on a part card opens the edit dialog (with delete) for that part via `Store.edited`, without
-  changing the active part. The ⋮ menu of the project list (`TopMenu`/`MenuItem`) holds, in this order, the yarn
-  stash, the crochet hooks, Abbreviations, Settings and About. About (`Screen.info`, `InfoPage` in
+  changing the active part. The four main areas are tabs of a Material `NavigationBar` (`MainNavigation` in
+  `app.slint`): Projects, Yarn (stash), Hooks and Glossary (the abbreviation table), shown only on their top level
+  (`Store.top-level`, `Controller::top_level`; `Store.open-tab` → `Controller::open_tab` sets `nav` to the list
+  plus that tab, so Back from a tab goes to the projects; the projects tab again closes an open folder). Their top
+  bar (`MainTopBar` in `components.slint`, like Ente Auth) has ☰ on the left, the title in the middle, the page's
+  actions and a search icon on the right; the icon turns the title
+  into a search field right in the bar (`Store.search-open`; ✕ or Back closes it and clears the query, a new tab
+  starts over, pages further in keep it). ☰ opens the navigation drawer (`Drawer`, `Store.drawer-open`, closed by
+  a tap outside, Back and every screen change) with the wordmark, Settings and About; opened from further in (the
+  abbreviations from the PDF view) it shows Back instead and there is no navigation bar. Top bars and sheets have
+  only a title, no subtitle. About (`Screen.info`, `InfoPage` in
   `pages/about.slint`) lists sub-pages (`NavRow` → `Store.open-page(Screen)`): About Flausch, Changelog and Donate
   (GitHub Sponsors and Liberapay, opened in the browser through
   `Store.open-url` → `platform::open_url`; the same links are in `.github/FUNDING.yml` and the F-Droid recipe),
@@ -128,8 +137,8 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   settings, in groups (`Group`: a `SectionTitle` over a `Card`) of uniform rows (`ChoiceRow` with a control below,
   `SwitchRow`, `NavRow`; `Divider` between them); anything bigger gets a sub-page behind a `NavRow`, like the backup
   (`Screen.backup`, `BackupPage`). The page must fit on the design window without scrolling; a UI test checks that.
-  Reference and info pages go into the ⋮ menu, not the settings. Both ⋮ menus (project list, PDF view)
-  open the abbreviation table (`Screen.abbreviations`, `pages/abbreviations.slint`): German, US and UK side by
+  Reference and info pages go into the drawer, not the settings. The navigation bar (Glossary) and the ⋮ menu
+  of the PDF view open the abbreviation table (`Screen.abbreviations`, `pages/abbreviations.slint`): German, US and UK side by
   side, UK terms that differ from US in pink (UK stitches are one taller), searched in Rust
   (`Store.abbreviation-query` → `abbreviations::search`), the search starting over each time it opens.
   New info pages get a `Screen` value and a row on the About page. The yarn stash is `Screen.stash`
@@ -144,10 +153,10 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   `migrate`); `migrate` turns the flat yarns of development builds into lines. The stash (`Store.yarn-lines`)
   shows a card per line with its colors; the line page (`Screen.yarn-line`, `Store.current-yarn-line`,
   `Controller::yarn_line`) lists all colors with −/+ (`Store.set-yarn-units`), a tap edits one (`Store.edited-yarn`).
-  The stash search (`Store.yarn-query`, Back closes it) matches lines and colors (a line matching only through a
+  The stash search (`Store.yarn-query`) matches lines and colors (a line matching only through a
   color shows only those colors), brand chips filter (`Store.yarn-brand-filter`); both start over when the stash
   opens. The brand field suggests brands from the stash (`Store.suggest-brand` → `suggestions`, `Suggestions`
-  chips). Forms delete inline (`DeleteQuestion`) instead of in a dialog. Hooks (`Library::hooks`) work the same
+  chips). Forms delete inline (`DeleteQuestion`) instead of in a dialog. Hooks (`Library::hooks`, searched by size, brand and type: `Store.hook-query`, `Hook::matches`) work the same
   way (`Store.edited-hook`; brand and type suggest those of the other hooks, only the types of the typed brand if it has any:
   `suggest-hook-brand`, `suggest-hook-kind`): a size in hundredths of a millimeter (the form takes "3.5" or "3,5"; shown with two
   decimals, "3,00" or "1,25", and a comma in German: `format_hook_size`, `Controller::decimal_comma`), brand and type, sorted by size; the US size comes from the Craft Yarn Council
@@ -227,10 +236,12 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   text and sizes (or the `Theme` names that map onto them), never hard-coded colors and not `Palette`. The colors
   come from `FlauschScheme` in `theme.slint` (seed #DF7FA5, primary #B24B73, light primary containers, nearly
   neutral surfaces: white cards and fields on a warm off-white); `Theme.dark` follows the appearance setting.
-  Main actions are tonal (soft pink with dark text: `PillButton` primary, `Fab`), not filled with primary.
+  Main actions are tonal (soft pink with dark text: `PillButton` primary, `Fab` with just its icon), not filled
+  with primary.
   Where the library doesn't fit on a phone, our own components keep the Material look: the overlays (`Sheet`,
   `Dialog`, `TopMenu`, notice), `Fab` (primary container), `Segmented` (equal segments), `Switch` (soft, fixed
-  size), `Field`/`TextArea` (filled, label moves to the top; search fields are pills). The gaps are collected
+  size), `Field`/`TextArea` (outlined like MUI, the label moves into the top edge; the search in `MainTopBar` is
+  bare). The gaps are collected
   for upstream issues at Slint.
 - No borders around cards and no hard shadows; layers differ by tone. Only floating elements (FAB, menus) get
   a soft Material elevation.
@@ -390,7 +401,7 @@ and `cargo deny` must pass, no force push. Release tags `v*` can't be moved or d
   (`prepare --keep`): new features and fixes are appended, and the German one gets `TODO` again. Other edits in the
   PR are overwritten. The German changelog
   starts with `TODO` and `cargo test` fails until it doesn't. These texts are also the changelog in the app
-  (⋮ → About → Changelog, all releases up to the running build; `src/changes.rs`, embedded by `build.rs`).
+  (☰ → About → Changelog, all releases up to the running build; `src/changes.rs`, embedded by `build.rs`).
 - Merging the release PR runs the `publish` job: it creates a draft release with the `CHANGELOG.md` section, builds
   and attaches the signed APK (secrets `RELEASE_KEYSTORE`, base64, and `RELEASE_KEYSTORE_PASSWORD`) and then
   publishes it, which creates the tag `vX.Y.Z`. Releases are immutable once published, so nothing can be added or

@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store } from "../store.slint";
-import { Card, Field, TopBar } from "../components.slint";
+import { Card, MainTopBar } from "../components.slint";
 
 // One language in a row: the abbreviation in bold, the word below it unless it is the same.
 component Cell inherits VerticalLayout {
@@ -40,23 +40,11 @@ export component AbbreviationsPage inherits Rectangle {
     property <length> column: (root.width - 2 * Theme.padding - 2 * root.row-padding - 2 * root.column-spacing) / 3;
 
     VerticalLayout {
-        TopBar {
-            title: @tr("Abbreviations");
-            back => { Store.back(); }
-        }
-        HorizontalLayout {
-            padding-left: Theme.padding;
-            padding-right: Theme.padding;
-            padding-bottom: 8px;
-
-            Field {
-                height: 48px;
-                show-label: false;
-                label: @tr("Search");
-                placeholder: @tr("Search abbreviations");
-                text <=> Store.abbreviation-query;
-                changed text => { Store.abbreviation-query-changed(); }
-            }
+        MainTopBar {
+            title: @tr("Glossary");
+            placeholder: @tr("Search abbreviations");
+            text <=> Store.abbreviation-query;
+            edited => { Store.abbreviation-query-changed(); }
         }
 
         Flickable {

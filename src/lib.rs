@@ -161,6 +161,12 @@ fn connect(app: &App) {
     store.on_open_page(|screen| {
         with(|c| c.navigate(screen));
     });
+    store.on_open_tab(|screen| {
+        with(|c| c.open_tab(screen));
+    });
+    store.on_hook_query_changed(|| {
+        with(|c| c.refresh());
+    });
     store.on_abbreviation_query_changed(|| {
         with(Controller::search_abbreviations);
     });
@@ -540,13 +546,16 @@ impl Controller {
         store.set_folder(self.folder_item(self.folder));
         store.set_show_folders(self.folder.is_none() && query.trim().is_empty());
         self.refresh_stash(&store);
+        let hook_query = store.get_hook_query();
         let hooks: Vec<HookItem> = self
             .library
             .sorted_hooks()
             .into_iter()
+            .filter(|h| h.matches(&hook_query))
             .map(|h| hook_item(h, self.decimal_comma))
             .collect();
         store.set_hooks(ModelRc::new(VecModel::from(hooks)));
+        store.set_has_hooks(!self.library.hooks.is_empty());
         if let Some(project) = self.current.and_then(|id| self.library.get(id)) {
             store.set_current(self.project_item(project));
             let parts: Vec<PartItem> = project.parts.iter().map(part_item).collect();
@@ -586,18 +595,26 @@ impl Controller {
         let app = self.app();
         let store = app.global::<Store>();
         store.set_screen(screen);
+        store.set_top_level(self.top_level());
         store.set_menu_open(false);
+        store.set_drawer_open(false);
         self.update_keep_screen_on();
         self.update_volume_keys();
     }
 
     fn navigate(&mut self, screen: Screen) {
+        if Self::is_tab(screen) && screen != self.screen() {
+            self.app().global::<Store>().set_search_open(false);
+        }
         if screen == Screen::Stash {
             let app = self.app();
             let store = app.global::<Store>();
-            store.set_yarn_searching(false);
             store.set_yarn_query("".into());
             store.set_yarn_brand_filter("".into());
+            self.refresh();
+        }
+        if screen == Screen::Hooks {
+            self.app().global::<Store>().set_hook_query("".into());
             self.refresh();
         }
         if screen == Screen::Abbreviations {
@@ -609,6 +626,52 @@ impl Controller {
         if self.screen() != screen {
             self.nav.push(screen);
             self.show();
+        }
+    }
+
+    /// The four main areas of the navigation bar.
+    fn is_tab(screen: Screen) -> bool {
+        matches!(
+            screen,
+            Screen::List | Screen::Stash | Screen::Hooks | Screen::Abbreviations
+        )
+    }
+
+    /// A main area opened from the navigation bar, not a page further in (e.g. the abbreviations from the
+    /// PDF view): it shows the navigation bar and the menu button.
+    fn top_level(&self) -> bool {
+        match self.nav.as_slice() {
+            [_] => true,
+            [Screen::List, tab] => Self::is_tab(*tab),
+            _ => false,
+        }
+    }
+
+    /// Switches to a main area from the navigation bar. Back from there returns to the project list. Its
+    /// search starts over; the projects tab again closes an open folder.
+    fn open_tab(&mut self, screen: Screen) {
+        if !Self::is_tab(screen) {
+            return;
+        }
+        if self.screen() == screen && self.top_level() {
+            if screen == Screen::List && self.folder.is_some() {
+                self.open_folder(0);
+            }
+            return;
+        }
+        if self.screen() == Screen::Pdf {
+            self.flush();
+        }
+        let app = self.app();
+        let store = app.global::<Store>();
+        store.set_query("".into());
+        store.set_search_open(false);
+        self.nav = vec![Screen::List];
+        if screen == Screen::List {
+            self.refresh();
+            self.show();
+        } else {
+            self.navigate(screen);
         }
     }
 
@@ -657,21 +720,44 @@ impl Controller {
             self.last_back = Some(now);
             return true;
         }
+        if store.get_drawer_open() {
+            store.set_drawer_open(false);
+            self.last_back = Some(now);
+            return true;
+        }
         if self.screen() == Screen::Pdf && store.get_counter_expanded() {
             store.set_counter_expanded(false);
             self.last_back = Some(now);
             return true;
         }
-        if self.screen() == Screen::List && store.get_searching() {
-            store.set_searching(false);
-            store.set_query("".into());
-            self.last_back = Some(now);
-            self.refresh();
-            return true;
+        // Back closes the search of a main area first. It stays open on the pages further in, so it is
+        // still there when coming back.
+        let open = Self::is_tab(self.screen()) && store.get_search_open();
+        if open {
+            store.set_search_open(false);
         }
-        if self.screen() == Screen::Stash && store.get_yarn_searching() {
-            store.set_yarn_searching(false);
-            store.set_yarn_query("".into());
+        let cleared = open
+            | match self.screen() {
+                Screen::List if !store.get_query().is_empty() => {
+                    store.set_query("".into());
+                    true
+                }
+                Screen::Stash if !store.get_yarn_query().is_empty() => {
+                    store.set_yarn_query("".into());
+                    true
+                }
+                Screen::Hooks if !store.get_hook_query().is_empty() => {
+                    store.set_hook_query("".into());
+                    true
+                }
+                Screen::Abbreviations if !store.get_abbreviation_query().is_empty() => {
+                    store.set_abbreviation_query("".into());
+                    self.search_abbreviations();
+                    true
+                }
+                _ => false,
+            };
+        if cleared {
             self.last_back = Some(now);
             self.refresh();
             return true;

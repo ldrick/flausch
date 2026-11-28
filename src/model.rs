@@ -643,6 +643,21 @@ const US_HOOK_SIZES: &[(u32, &str, bool)] = &[
 ];
 
 impl Hook {
+    /// The search on the hooks page: brand, type, or the size from its start ("3" finds 3 and 3.5 mm; "3,5"
+    /// and "3.50" find 3.5 mm).
+    pub fn matches(&self, query: &str) -> bool {
+        let size_query = query.trim().replace(',', ".");
+        let size_query = if size_query.contains('.') {
+            size_query.trim_end_matches('0').trim_end_matches('.')
+        } else {
+            &size_query
+        };
+        let size = format!("{}.{:02}", self.size / 100, self.size % 100);
+        let size = size.trim_end_matches('0').trim_end_matches('.');
+        contains(&[&self.brand, &self.kind], query)
+            || (!size_query.is_empty() && size.starts_with(size_query))
+    }
+
     fn edit(&mut self, spec: &HookSpec) {
         if let Some(size) = valid_hook_size(spec.size) {
             self.size = size;
@@ -2219,6 +2234,28 @@ mod tests {
             assert!(yarn.matches(query), "{query}");
         }
         assert!(!yarn.matches("drops"));
+    }
+
+    #[test]
+    fn hooks_match_brand_type_and_size() {
+        let hook = Hook {
+            id: 1,
+            size: 350,
+            brand: "Clover".into(),
+            kind: "Amour".into(),
+            created: 0,
+        };
+        assert!(hook.matches(""));
+        assert!(hook.matches("clov"));
+        assert!(hook.matches("amour"));
+        assert!(hook.matches("3"));
+        assert!(hook.matches("3,5"));
+        assert!(hook.matches("3.50"));
+        assert!(!hook.matches("3,25"));
+        assert!(!hook.matches("4"));
+        let whole = Hook { size: 1000, ..hook };
+        assert!(whole.matches("10,0"));
+        assert!(!whole.matches("1,5"));
     }
 
     #[test]
