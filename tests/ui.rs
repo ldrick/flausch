@@ -39,6 +39,7 @@ fn find(app: &App, role: AccessibleRole, label: &str) -> Option<ElementHandle> {
 /// A button, a project card or one option of a choice.
 fn control(app: &App, label: &str) -> Option<ElementHandle> {
     find(app, AccessibleRole::Button, label)
+        .or_else(|| find(app, AccessibleRole::Tab, label))
         .or_else(|| find(app, AccessibleRole::ListItem, label))
         .or_else(|| find(app, AccessibleRole::RadioButton, label))
 }
@@ -75,13 +76,26 @@ fn enter(app: &App) {
 /// (Android delivers one press twice).
 fn go_back(app: &App) {
     std::thread::sleep(Duration::from_millis(310));
-    tap(app, "Back");
+    if exists(app, "Back") {
+        tap(app, "Back");
+    } else {
+        // A main area has the menu button instead; the system Back still works.
+        store(app).invoke_back();
+        settle();
+    }
 }
 
-/// Opens an entry of the ⋮ menu on the project list.
+/// Opens a main area from the navigation bar, or settings and about from the drawer (☰).
 fn menu(app: &App, label: &str) {
-    tap(app, "More options");
-    tap(app, label);
+    match label {
+        "Yarn stash" => tap(app, "Yarn"),
+        "Crochet hooks" => tap(app, "Hooks"),
+        "Abbreviations" => tap(app, "Glossary"),
+        _ => {
+            tap(app, "Menu");
+            tap(app, label);
+        }
+    }
 }
 
 fn store(app: &App) -> Store<'_> {
@@ -583,6 +597,7 @@ fn the_abbreviation_table_translates_and_searches() {
     assert!(find(&app, AccessibleRole::Text, chain).is_some());
 
     // "dc" is a German Stäbchen in a US pattern, but a feste Masche in a UK one.
+    tap(&app, "Search");
     type_into(&app, "Search", "dc");
     let rows = |app: &App| {
         store(app)
@@ -606,6 +621,12 @@ fn the_abbreviation_table_translates_and_searches() {
     assert_eq!(rows(&app), Vec::<String>::new());
     assert!(find(&app, AccessibleRole::Text, "No matching abbreviations").is_some());
 
+    // Back clears the search first, then goes to the projects.
+    go_back(&app);
+    assert_eq!(rows(&app).len(), 34);
+    tap(&app, "Search");
+    type_into(&app, "Search", "dc");
+    go_back(&app);
     go_back(&app);
     assert_eq!(store(&app).get_screen(), Screen::List);
     menu(&app, "Abbreviations");
@@ -632,7 +653,7 @@ fn the_settings_hold_only_settings() {
             "{label} is there"
         );
     }
-    for label in ["Abbreviations", "About Flausch", "Donate", "Website"] {
+    for label in ["Glossary", "About Flausch", "Donate", "Website"] {
         assert!(!exists(&app, label), "{label} is in the menu now");
     }
 
@@ -681,11 +702,11 @@ fn add_color(app: &App, color: &[(&str, &str)]) {
 fn the_yarn_stash_keeps_yarn_lines_and_colors() {
     let (app, dir) = fresh();
     app.window().set_size(slint::LogicalSize::new(412., 2000.));
-    // The menu closes with Back, before anything else.
-    tap(&app, "More options");
-    assert!(store(&app).get_menu_open());
+    // The drawer closes with Back, before anything else.
+    tap(&app, "Menu");
+    assert!(store(&app).get_drawer_open());
     assert!(store(&app).invoke_back());
-    assert!(!store(&app).get_menu_open());
+    assert!(!store(&app).get_drawer_open());
     assert_eq!(store(&app).get_screen(), Screen::List);
 
     menu(&app, "Yarn stash");
@@ -850,7 +871,7 @@ fn the_yarn_stash_can_be_searched_and_filtered() {
     // Back closes the search first.
     std::thread::sleep(Duration::from_millis(310));
     assert!(store(&app).invoke_back());
-    assert!(!store(&app).get_yarn_searching());
+    assert_eq!(store(&app).get_yarn_query(), "");
     assert_eq!(store(&app).get_screen(), Screen::Stash);
     assert_eq!(store(&app).get_yarn_lines().row_count(), 3);
 }
@@ -885,6 +906,15 @@ fn crochet_hooks_get_their_us_size() {
     tap(&app, "Use Amour");
     tap(&app, "Add");
     assert!(exists(&app, "2.00 mm, US 4 (steel), Clover Amour"));
+
+    // The search finds hooks by size, brand or type.
+    tap(&app, "Search");
+    type_into(&app, "Search", "3,5");
+    assert_eq!(store(&app).get_hooks().row_count(), 1);
+    type_into(&app, "Search", "amour");
+    assert_eq!(store(&app).get_hooks().row_count(), 2);
+    tap(&app, "Close search");
+    assert_eq!(store(&app).get_hooks().row_count(), 3);
 
     let labels: Vec<_> = store(&app)
         .get_hooks()
@@ -1075,4 +1105,29 @@ fn yarn_is_counted_in_grams_and_used_up_yarn_is_tucked_away() {
         "1"
     );
     assert!(exists(&app, "Take one more skein"));
+}
+
+#[test]
+fn the_navigation_bar_and_the_drawer() {
+    let (app, _dir) = fresh();
+    for (tab, screen) in [
+        ("Yarn", Screen::Stash),
+        ("Hooks", Screen::Hooks),
+        ("Glossary", Screen::Abbreviations),
+        ("Projects", Screen::List),
+    ] {
+        tap(&app, tab);
+        assert_eq!(store(&app).get_screen(), screen);
+        assert!(exists(&app, "Menu"), "no Back on a main area");
+    }
+    tap(&app, "Hooks");
+    go_back(&app);
+    assert_eq!(store(&app).get_screen(), Screen::List);
+
+    tap(&app, "Menu");
+    tap(&app, "About");
+    assert_eq!(store(&app).get_screen(), Screen::Info);
+    assert!(!exists(&app, "Projects"), "no navigation bar further in");
+    go_back(&app);
+    assert_eq!(store(&app).get_screen(), Screen::List);
 }

@@ -271,7 +271,7 @@ export global Store {
     out property <[string]> status-names: [@tr("Planned"), @tr("In progress"), @tr("Paused"), @tr("Finished")];
     // Whether there are any projects at all, regardless of `query`.
     in property <bool> has-projects;
-    in-out property <bool> searching;
+    // The search bar of the project list; it searches while not empty.
     in-out property <string> query;
     in property <ProjectItem> current;
     // Parts of the current project, in the order they were added.
@@ -285,6 +285,9 @@ export global Store {
     // The part the edit and delete dialogs act on; set before opening them.
     in-out property <PartItem> edited;
     in property <Screen> screen: Screen.list;
+    // The screen is one of the four main areas (projects, yarn, hooks, abbreviations) opened from the
+    // navigation bar, not a page further in: it shows the navigation bar and the menu button.
+    in property <bool> top-level: true;
     in property <PdfView> pdf: { zoom: 1, aspect: 1.414 };
     in property <Notice> notice: Notice.none;
     in property <A11yFocus> a11y-focus;
@@ -294,7 +297,6 @@ export global Store {
     in property <[YarnLineItem]> used-up-lines;
     in-out property <bool> used-up-open;
     // Stash search and brand filter ("" for all); both start over when the stash opens.
-    in-out property <bool> yarn-searching;
     in-out property <string> yarn-query;
     in property <[string]> yarn-brands;
     in property <string> yarn-brand-filter;
@@ -309,8 +311,12 @@ export global Store {
     in property <int> yarn-grams;
     // The color the edit form acts on; set before opening it.
     in-out property <YarnItem> edited-yarn;
-    // The hooks from the smallest.
+    // The hooks from the smallest, matching `hook-query`.
     in property <[HookItem]> hooks;
+    // Whether there are any hooks at all, regardless of `hook-query`.
+    in property <bool> has-hooks;
+    // The search on the hooks page; starts over when the page opens.
+    in-out property <string> hook-query;
     // The hook the edit form acts on; set before opening it.
     in-out property <HookItem> edited-hook;
     // Yarns and hooks of the current project, in the order they were added.
@@ -347,12 +353,19 @@ export global Store {
     in-out property <bool> counter-expanded;
     // The menu (⋮) in the top bar of the current page is open.
     in-out property <bool> menu-open;
+    // The navigation drawer (☰, settings and about) is open.
+    in-out property <bool> drawer-open;
+    // The search field in the top bar of the current main area is open (closed on every screen change).
+    in-out property <bool> search-open;
 
     // Returns false if there is nothing to go back to.
     callback back() -> bool;
     callback open-settings();
     // A sub-page of the settings, e.g. about or changelog.
     callback open-page(Screen);
+    // One of the main areas from the navigation bar: list, stash, hooks or abbreviations.
+    callback open-tab(Screen);
+    callback hook-query-changed();
     callback abbreviation-query-changed();
     // Opens a web page in the browser.
     callback open-url(string);

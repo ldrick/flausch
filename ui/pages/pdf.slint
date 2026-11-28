@@ -548,7 +548,7 @@ export component PdfPage inherits Rectangle {
     if Store.menu-open: TopMenu {
         MenuItem {
             icon: @image-url("../icons/book.svg");
-            text: @tr("Abbreviations");
+            text: @tr("Glossary");
             clicked => {
                 Store.menu-open = false;
                 Store.open-page(Screen.abbreviations);

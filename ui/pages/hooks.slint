@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, HookItem, UsHookSize } from "../store.slint";
-import { ButtonKind, Card, Fab, Field, Icon, PillButton, Sheet, Suggestions, TopBar } from "../components.slint";
+import { ButtonKind, Card, Fab, Field, Icon, PillButton, MainTopBar, Sheet, Suggestions, TopBar } from "../components.slint";
 
 export global HookText {
     // "US E-4", "US 8 (steel)", or empty without a US size.
@@ -91,9 +91,12 @@ component HookCard inherits Card {
 
 export component HooksPage inherits Rectangle {
     VerticalLayout {
-        TopBar {
+        MainTopBar {
             title: @tr("Crochet hooks");
-            back => { Store.back(); }
+            placeholder: @tr("Search hooks");
+            can-search: Store.has-hooks;
+            text <=> Store.hook-query;
+            edited => { Store.hook-query-changed(); }
         }
 
         if Store.hooks.length > 0: Flickable {
@@ -118,7 +121,7 @@ export component HooksPage inherits Rectangle {
             }
         }
 
-        if Store.hooks.length == 0: VerticalLayout {
+        if !Store.has-hooks: VerticalLayout {
             vertical-stretch: 1;
             alignment: center;
             padding: 40px;

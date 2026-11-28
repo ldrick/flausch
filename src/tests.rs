@@ -252,13 +252,17 @@ fn the_abbreviations_open_from_the_pattern_and_go_back_to_it() {
     tap("More options");
 
     h.store().set_abbreviation_query("old".into());
-    tap("Abbreviations");
+    tap("Glossary");
     assert!(!h.store().get_menu_open());
     assert_eq!(h.store().get_screen(), Screen::Abbreviations);
     assert_eq!(
         h.store().get_abbreviation_query(),
         "",
         "a new search each time"
+    );
+    assert!(
+        !h.store().get_top_level(),
+        "Back, no menu button or navigation bar"
     );
     let all = h.store().get_abbreviations().row_count();
     assert_eq!(all, abbreviations::TERMS.len());
@@ -270,6 +274,10 @@ fn the_abbreviations_open_from_the_pattern_and_go_back_to_it() {
     assert!(first.uk_differs);
     assert!(h.store().get_abbreviations().row_count() < all);
 
+    // Back clears the search first, then returns to the pattern.
+    assert!(back());
+    assert_eq!(h.store().get_screen(), Screen::Abbreviations);
+    assert_eq!(h.store().get_abbreviations().row_count(), all);
     assert!(back());
     assert_eq!(h.store().get_screen(), Screen::Pdf);
     assert_eq!(h.store().get_part().name, "Head");
@@ -313,12 +321,10 @@ fn back_collapses_the_counter_and_ends_the_search() {
     assert!(back());
     assert_eq!(h.store().get_screen(), Screen::List);
 
-    h.store().set_searching(true);
     h.store().set_query("xyz".into());
     ctl(|c| c.refresh());
     assert_eq!(h.store().get_projects().row_count(), 0);
     assert!(back());
-    assert!(!h.store().get_searching());
     assert_eq!(h.store().get_query(), "");
     assert_eq!(h.store().get_projects().row_count(), 1);
 }
@@ -350,7 +356,6 @@ fn folders_on_the_list() {
 
     // The search covers every folder, but the folder stays open.
     ctl(|c| c.open_folder(toys));
-    h.store().set_searching(true);
     h.store().set_query("scarf".into());
     ctl(|c| c.refresh());
     assert_eq!(h.store().get_projects().row_data(0).unwrap().name, "Scarf");
@@ -954,4 +959,45 @@ fn skeins_have_one_decimal() {
     assert_eq!(parse_decimal("2"), Some(2.0));
     assert_eq!(parse_decimal("-1"), None);
     assert_eq!(parse_decimal("x"), None);
+}
+
+#[test]
+fn the_navigation_bar_switches_main_areas() {
+    let h = Harness::new();
+    ctl(|c| c.create_project(&named("Scarf")));
+    assert!(back());
+    assert!(h.store().get_top_level());
+
+    h.store().set_query("sc".into());
+    ctl(|c| c.open_tab(Screen::Hooks));
+    assert_eq!(h.store().get_screen(), Screen::Hooks);
+    assert!(h.store().get_top_level());
+    ctl(|c| c.open_tab(Screen::Stash));
+    assert_eq!(h.store().get_screen(), Screen::Stash);
+    assert!(h.store().get_top_level());
+
+    // Back from a main area goes to the projects, with a new search.
+    assert!(back());
+    assert_eq!(h.store().get_screen(), Screen::List);
+    assert_eq!(h.store().get_query(), "");
+    assert!(!back());
+
+    // The projects tab closes an open folder; a project page is no main area.
+    ctl(|c| c.create_folder("Toys"));
+    let toys = h.store().get_folder().id as u64;
+    ctl(|c| c.open_folder(toys));
+    ctl(|c| c.open_tab(Screen::List));
+    assert_eq!(h.store().get_folder().id, 0);
+    let scarf = h.store().get_projects().row_data(0).unwrap().id as u64;
+    ctl(|c| c.open_project(scarf));
+    assert!(!h.store().get_top_level());
+
+    // The drawer closes with Back and on every screen change.
+    ctl(|c| c.open_tab(Screen::Abbreviations));
+    h.store().set_drawer_open(true);
+    assert!(back());
+    assert!(!h.store().get_drawer_open());
+    h.store().set_drawer_open(true);
+    ctl(|c| c.navigate(Screen::Settings));
+    assert!(!h.store().get_drawer_open());
 }

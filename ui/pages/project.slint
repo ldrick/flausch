@@ -308,7 +308,6 @@ export component YarnGramsDialog inherits Sheet {
     property <bool> valid: Store.valid-yarn-amount(amount.text);
 
     title: @tr("Yarn used");
-    subtitle: Materials.yarn-title(root.item.yarn);
     confirm-text: @tr("Save");
     confirm-enabled: root.valid;
     cancel => { root.done(); }
@@ -412,7 +411,6 @@ export component MaterialPicker inherits Sheet {
     callback done();
 
     title: @tr("Add yarn or hook");
-    subtitle: Store.current.name;
     cancel => { root.done(); }
 
     if Store.other-yarns.length == 0 && Store.other-hooks.length == 0: Text {
