@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, YarnItem, YarnLineItem } from "../store.slint";
-import { ButtonKind, Card, Chip, Field, Icon, IconButton, PillButton, Sheet, Suggestions, SwatchDot, TextArea, TopBar } from "../components.slint";
+import { ButtonKind, Card, Fab, Chip, Field, Icon, IconButton, PillButton, Sheet, Suggestions, SwatchDot, TextArea, TopBar } from "../components.slint";
 
 global YarnText {
     // "a · b", leaving out empty parts.
@@ -70,11 +70,11 @@ component YarnLineCard inherits Card {
                 width: 56px;
                 height: 56px;
                 border-radius: self.height / 2;
-                background: root.has-some ? Theme.accent : Theme.surface-muted;
+                background: root.has-some ? Theme.accent-soft : Theme.surface-muted;
 
                 Icon {
                     source: @image-url("../icons/yarn.svg");
-                    color: root.has-some ? Theme.on-accent : Theme.text-muted;
+                    color: root.has-some ? Theme.on-accent-soft : Theme.text-muted;
                     width: 30px;
                     height: 30px;
                 }
@@ -343,15 +343,11 @@ export component StashPage inherits Rectangle {
         }
     }
 
-    PillButton {
-        x: (parent.width - self.width) / 2;
-        y: parent.height - self.height - 28px;
-        width: min(parent.width - 2 * Theme.padding, 360px);
+    Fab {
+        x: parent.width - self.width - Theme.padding;
+        y: parent.height - self.height - Theme.padding;
         text: @tr("Add yarn");
         icon: @image-url("../icons/plus.svg");
-        has-icon: true;
-        drop-shadow-offset-y: Theme.shadow-offset;
-        drop-shadow-color: Theme.shadow;
         clicked => { Store.dialog = DialogKind.add-yarn-line; }
     }
 }
@@ -524,15 +520,11 @@ export component YarnLinePage inherits Rectangle {
         }
     }
 
-    PillButton {
-        x: (parent.width - self.width) / 2;
-        y: parent.height - self.height - 28px;
-        width: min(parent.width - 2 * Theme.padding, 360px);
+    Fab {
+        x: parent.width - self.width - Theme.padding;
+        y: parent.height - self.height - Theme.padding;
         text: @tr("Add color");
         icon: @image-url("../icons/plus.svg");
-        has-icon: true;
-        drop-shadow-offset-y: Theme.shadow-offset;
-        drop-shadow-color: Theme.shadow;
         clicked => { Store.dialog = DialogKind.add-yarn; }
     }
 }

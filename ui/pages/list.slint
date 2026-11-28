@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, Screen, FolderItem, ProjectItem, ProjectStatus, StatusFilter } from "../store.slint";
-import { Card, Chips, Field, Icon, IconButton, MenuItem, PillButton, ProgressBar, TopBar, TopMenu } from "../components.slint";
+import { Card, Fab, Chips, Field, Icon, IconButton, MenuItem, PillButton, ProgressBar, TopBar, TopMenu } from "../components.slint";
 
 component FolderCard inherits Card {
     in property <FolderItem> folder;
@@ -87,7 +87,6 @@ component ProjectCard inherits Card {
 
     height: 104px;
     background: touch.pressed && !root.holding ? Theme.surface-muted : Theme.surface;
-    drop-shadow-offset-y: root.lifted ? 2 * Theme.shadow-offset : Theme.shadow-offset;
     accessible-role: list-item;
     accessible-label: root.project.status == ProjectStatus.active ? root.project.name : @tr("{} ({})", root.project.name, root.status-text);
     accessible-action-default => { root.clicked(); }
@@ -168,17 +167,17 @@ component ProjectCard inherits Card {
                 width: 56px;
                 height: 56px;
                 border-radius: self.height / 2;
-                background: Theme.accent;
+                background: Theme.accent-soft;
 
                 if root.project.has-active: Text {
                     text: root.project.active.row;
-                    color: Theme.on-accent;
+                    color: Theme.on-accent-soft;
                     font-size: 20px;
                     font-weight: 700;
                 }
                 if !root.project.has-active: Text {
                     text: "F";
-                    color: Theme.on-accent;
+                    color: Theme.on-accent-soft;
                     font-family: Theme.font-logo;
                     font-size: 34px;
                 }
@@ -205,14 +204,14 @@ component ProjectCard inherits Card {
                     Rectangle {
                         height: 22px;
                         border-radius: self.height / 2;
-                        background: root.project.status == ProjectStatus.finished ? Theme.accent : Theme.surface-muted;
+                        background: root.project.status == ProjectStatus.finished ? Theme.accent-soft : Theme.surface-muted;
 
                         HorizontalLayout {
                             padding-left: 8px;
                             padding-right: 8px;
                             Text {
                                 text: root.status-text;
-                                color: root.project.status == ProjectStatus.finished ? Theme.on-accent : Theme.text-muted;
+                                color: root.project.status == ProjectStatus.finished ? Theme.on-accent-soft : Theme.text-muted;
                                 font-size: Theme.font-small - 1px;
                                 font-weight: 600;
                                 vertical-alignment: center;
@@ -268,14 +267,14 @@ component ProjectCard inherits Card {
                 width: 44px;
                 height: 44px;
                 border-radius: self.height / 2;
-                background: continue-touch.pressed ? Theme.accent-pressed : Theme.accent;
+                background: continue-touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
                 accessible-role: button;
                 accessible-label: @tr("Continue {}", root.project.name);
                 accessible-action-default => { Store.continue-project(root.project.id); }
 
                 Icon {
                     source: @image-url("../icons/file.svg");
-                    color: Theme.on-accent;
+                    color: Theme.on-accent-soft;
                     width: 20px;
                     height: 20px;
                 }
@@ -513,11 +512,11 @@ export component ListPage inherits Rectangle {
 
         if Store.has-projects: Chips {
             options: [
-                { label: @tr("All") },
-                { label: @tr("In progress") },
-                { label: @tr("Planned") },
-                { label: @tr("Paused") },
-                { label: @tr("Finished") },
+                { text: @tr("All") },
+                { text: @tr("In progress") },
+                { text: @tr("Planned") },
+                { text: @tr("Paused") },
+                { text: @tr("Finished") },
             ];
             selected: Store.status-filter == StatusFilter.active ? 1
                 : Store.status-filter == StatusFilter.planned ? 2
@@ -720,15 +719,11 @@ export component ListPage inherits Rectangle {
         }
     }
 
-    PillButton {
-        x: (parent.width - self.width) / 2;
-        y: parent.height - self.height - 28px;
-        width: min(parent.width - 2 * Theme.padding, 360px);
+    Fab {
+        x: parent.width - self.width - Theme.padding;
+        y: parent.height - self.height - Theme.padding;
         text: @tr("New project");
         icon: @image-url("../icons/plus.svg");
-        has-icon: true;
-        drop-shadow-offset-y: Theme.shadow-offset;
-        drop-shadow-color: Theme.shadow;
         clicked => { Store.dialog = DialogKind.create; }
     }
 

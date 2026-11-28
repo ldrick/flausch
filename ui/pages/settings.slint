@@ -1,26 +1,29 @@
+import { ListTile, MaterialPalette, MaterialStyleMetrics, MaterialText, MaterialTypography, OutlineButton, SmallAppBar } from "@material";
+import { Segmented, Switch } from "../components.slint";
 import { Theme, Appearance, LineColor } from "../theme.slint";
 import { Store, Language, Screen } from "../store.slint";
-import { ButtonKind, Card, Divider, NavRow, PillButton, SectionTitle, Segmented, Switch, TopBar } from "../components.slint";
 
+// A reading line color to pick. The colors are data (they are drawn on the page), so this is no Material
+// component.
 component ColorSwatch inherits Rectangle {
     in property <LineColor> value;
     in property <string> label;
     in property <bool> selected;
     callback select();
 
-    width: Theme.touch;
-    height: Theme.touch;
+    width: MaterialStyleMetrics.size_48;
+    height: self.width;
     border-radius: self.height / 2;
     border-width: root.selected ? 3px : 0;
-    border-color: Theme.text;
-    accessible-role: button;
+    border-color: MaterialPalette.primary;
+    accessible-role: radio-button;
     accessible-label: root.label;
     accessible-checked: root.selected;
     accessible-action-default => { root.select(); }
 
     Rectangle {
-        width: 34px;
-        height: 34px;
+        width: MaterialStyleMetrics.size_32;
+        height: self.width;
         border-radius: self.height / 2;
         background: Theme.line-color(root.value);
     }
@@ -34,38 +37,24 @@ global SettingsScroll {
     in-out property <length> y;
 }
 
-// A setting that is switched on or off.
-component SwitchRow inherits HorizontalLayout {
-    in property <string> text;
-    in property <string> description;
+// The heading of a group of settings (an M3 list subheader).
+component Subheader inherits MaterialText {
+    style: MaterialTypography.title_small;
+    color: MaterialPalette.primary;
+}
+
+// A setting that is switched on or off. The whole row toggles it.
+component SwitchRow inherits ListTile {
     in property <bool> checked;
     callback toggled();
 
-    padding: 12px;
-    spacing: 16px;
+    clicked => { root.toggled(); }
 
-    VerticalLayout {
-        alignment: center;
-        spacing: 2px;
-
-        Text {
-            text: root.text;
-            color: Theme.text;
-            font-size: Theme.font-body;
-            wrap: word-wrap;
-        }
-        if root.description != "": Text {
-            text: root.description;
-            color: Theme.text-muted;
-            font-size: Theme.font-small;
-            wrap: word-wrap;
-        }
-    }
     VerticalLayout {
         alignment: center;
         Switch {
-            label: root.text;
             checked: root.checked;
+            label: root.text;
             toggled => { root.toggled(); }
         }
     }
@@ -75,43 +64,47 @@ component SwitchRow inherits HorizontalLayout {
 component ChoiceRow inherits VerticalLayout {
     in property <string> text;
 
-    padding: 12px;
-    spacing: 10px;
+    padding-left: MaterialStyleMetrics.padding_16;
+    padding-right: MaterialStyleMetrics.padding_16;
+    padding-top: MaterialStyleMetrics.padding_8;
+    padding-bottom: MaterialStyleMetrics.padding_12;
+    spacing: MaterialStyleMetrics.spacing_8;
 
-    Text {
+    MaterialText {
         text: root.text;
-        color: Theme.text;
-        font-size: Theme.font-body;
+        style: MaterialTypography.body_large;
+        color: MaterialPalette.on_surface;
     }
     @children
 }
 
-// A group of rows under a heading.
+// A group of rows under a heading (a flat Material list section).
 component Group inherits VerticalLayout {
     in property <string> title;
 
-    spacing: 8px;
-
-    SectionTitle {
-        text: root.title;
-    }
-    Card {
-        height: rows.preferred-height;
-
-        rows := VerticalLayout {
-            padding: 6px;
-            @children
+    HorizontalLayout {
+        padding-left: MaterialStyleMetrics.padding_16;
+        height: MaterialStyleMetrics.size_40;
+        Subheader {
+            text: root.title;
+            vertical-alignment: bottom;
         }
     }
+    @children
+}
+
+// The top bar of a sub-page: Back and a title.
+export component PageBar inherits SmallAppBar {
+    leading-button: { icon: @image-url("../material/ui/icons/arrow_back.svg"), tooltip: @tr("Back"), enabled: true };
+    leading-button-clicked => { Store.back(); }
 }
 
 // Only real settings live here; reference and info pages are in the menu of the project list. Groups
-// hold uniform rows, and anything bigger gets a sub-page behind a `NavRow`.
+// hold uniform rows, and anything bigger gets a sub-page behind a row with a chevron.
 export component SettingsPage inherits Rectangle {
     VerticalLayout {
-        TopBar {
+        PageBar {
             title: @tr("Settings");
-            back => { Store.back(); }
         }
 
         Flickable {
@@ -120,9 +113,7 @@ export component SettingsPage inherits Rectangle {
             content-y <=> SettingsScroll.y;
 
             content := VerticalLayout {
-                padding: Theme.padding;
-                padding-top: 4px;
-                spacing: Theme.spacing + 4px;
+                padding-bottom: MaterialStyleMetrics.padding_16;
                 alignment: start;
 
                 Group {
@@ -131,18 +122,17 @@ export component SettingsPage inherits Rectangle {
                     ChoiceRow {
                         text: @tr("Language");
                         Segmented {
-                            options: [{ label: @tr("System") }, { label: "Deutsch" }, { label: "English" }];
+                            items: [{ text: @tr("System") }, { text: "Deutsch" }, { text: "English" }];
                             selected: Store.language == Language.de ? 1 : Store.language == Language.en ? 2 : 0;
                             select(index) => {
                                 Store.set-language(index == 1 ? Language.de : index == 2 ? Language.en : Language.system);
                             }
                         }
                     }
-                    Divider { }
                     ChoiceRow {
                         text: @tr("Appearance");
                         Segmented {
-                            options: [{ label: @tr("System") }, { label: @tr("Light") }, { label: @tr("Dark") }];
+                            items: [{ text: @tr("System") }, { text: @tr("Light") }, { text: @tr("Dark") }];
                             selected: Store.appearance == Appearance.light ? 1 : Store.appearance == Appearance.dark ? 2 : 0;
                             select(index) => {
                                 Store.set-appearance(index == 1 ? Appearance.light : index == 2 ? Appearance.dark : Appearance.system);
@@ -156,14 +146,13 @@ export component SettingsPage inherits Rectangle {
 
                     SwitchRow {
                         text: @tr("Keep screen on");
-                        description: @tr("While a project or pattern is open");
+                        supporting-text: @tr("While a project or pattern is open");
                         checked: Store.keep-screen-on;
                         toggled => { Store.set-keep-screen-on(!Store.keep-screen-on); }
                     }
-                    Divider { }
                     SwitchRow {
                         text: @tr("Count with volume keys");
-                        description: @tr("Volume up counts a row, volume down goes back");
+                        supporting-text: @tr("Volume up counts a row, volume down goes back");
                         checked: Store.volume-keys;
                         toggled => { Store.set-volume-keys(!Store.volume-keys); }
                     }
@@ -175,7 +164,7 @@ export component SettingsPage inherits Rectangle {
                     ChoiceRow {
                         text: @tr("Count yarn in");
                         Segmented {
-                            options: [{ label: @tr("Skeins") }, { label: @tr("Grams") }];
+                            items: [{ text: @tr("Skeins") }, { text: @tr("Grams") }];
                             selected: Store.yarn-in-grams ? 1 : 0;
                             select(index) => { Store.set-yarn-in-grams(index == 1); }
                         }
@@ -208,9 +197,12 @@ export component SettingsPage inherits Rectangle {
                 Group {
                     title: @tr("Data");
 
-                    NavRow {
+                    ListTile {
                         text: @tr("Backup");
-                        detail: @tr("ZIP file");
+                        supporting-text: @tr("ZIP file");
+                        accessible-role: button;
+                        accessible-label: self.text;
+                        accessible-action-default => { Store.open-page(Screen.backup); }
                         clicked => { Store.open-page(Screen.backup); }
                     }
                 }
@@ -222,47 +214,36 @@ export component SettingsPage inherits Rectangle {
 // Settings → Data → Backup: export and import everything as a ZIP file.
 export component BackupPage inherits Rectangle {
     VerticalLayout {
-        TopBar {
+        PageBar {
             title: @tr("Backup");
-            back => { Store.back(); }
         }
 
         VerticalLayout {
             vertical-stretch: 1;
-            padding: Theme.padding;
-            padding-top: 4px;
+            padding: MaterialStyleMetrics.padding_16;
+            padding-top: 0;
+            spacing: MaterialStyleMetrics.spacing_16;
             alignment: start;
 
-            Card {
-                height: backup.preferred-height;
-
-                backup := VerticalLayout {
-                    padding: 18px;
-                    spacing: 14px;
-
-                    Text {
-                        text: @tr("Save projects, row counters, patterns, yarns and hooks as a ZIP file, for example before switching phones.");
-                        color: Theme.text-muted;
-                        font-size: Theme.font-small;
-                        wrap: word-wrap;
-                    }
-                    HorizontalLayout {
-                        spacing: 12px;
-                        PillButton {
-                            text: @tr("Export");
-                            kind: ButtonKind.secondary;
-                            horizontal-stretch: 1;
-                            enabled: !Store.backup-busy;
-                            clicked => { Store.export-backup(); }
-                        }
-                        PillButton {
-                            text: @tr("Import");
-                            kind: ButtonKind.secondary;
-                            horizontal-stretch: 1;
-                            enabled: !Store.backup-busy;
-                            clicked => { Store.import-backup(); }
-                        }
-                    }
+            MaterialText {
+                text: @tr("Save projects, row counters, patterns, yarns and hooks as a ZIP file, for example before switching phones.");
+                style: MaterialTypography.body_medium;
+                color: MaterialPalette.on_surface_variant;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: MaterialStyleMetrics.spacing_12;
+                OutlineButton {
+                    text: @tr("Export");
+                    horizontal-stretch: 1;
+                    enabled: !Store.backup-busy;
+                    clicked => { Store.export-backup(); }
+                }
+                OutlineButton {
+                    text: @tr("Import");
+                    horizontal-stretch: 1;
+                    enabled: !Store.backup-busy;
+                    clicked => { Store.import-backup(); }
                 }
             }
         }

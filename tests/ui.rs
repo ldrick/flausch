@@ -36,9 +36,11 @@ fn find(app: &App, role: AccessibleRole, label: &str) -> Option<ElementHandle> {
     ElementHandle::find_by_accessible_label(app, label).find(|e| e.accessible_role() == Some(role))
 }
 
-/// A button or a project card.
+/// A button, a project card or one option of a choice.
 fn control(app: &App, label: &str) -> Option<ElementHandle> {
-    find(app, AccessibleRole::Button, label).or_else(|| find(app, AccessibleRole::ListItem, label))
+    find(app, AccessibleRole::Button, label)
+        .or_else(|| find(app, AccessibleRole::ListItem, label))
+        .or_else(|| find(app, AccessibleRole::RadioButton, label))
 }
 
 fn exists(app: &App, label: &str) -> bool {

@@ -1,7 +1,8 @@
 import { Palette } from "std-widgets.slint";
-import { Theme, Appearance, LineColor } from "theme.slint";
+import { MaterialPalette, MaterialWindow } from "@material";
+import { FlauschScheme, Theme, Appearance, LineColor } from "theme.slint";
 import { Store, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize } from "store.slint";
-import { Card, Dialog, DialogButtons, Field, IconButton, Keyboard, PillButton, ButtonKind, Segmented, Sheet, TextArea } from "components.slint";
+import { Card, Dialog, DialogButtons, Field, IconButton, Keyboard, PillButton, ButtonKind, Chips, Sheet, TextArea } from "components.slint";
 import { ListPage } from "pages/list.slint";
 import { MaterialPicker, PatternCard, ProjectPage, SectionTitle, YarnGramsDialog } from "pages/project.slint";
 import { PartPage } from "pages/part.slint";
@@ -177,8 +178,9 @@ component ProjectDialog inherits Sheet {
         SectionTitle {
             text: @tr("Status");
         }
-        Segmented {
-            options: [{ label: @tr("Planned") }, { label: @tr("In progress") }, { label: @tr("Paused") }, { label: @tr("Finished") }];
+        Chips {
+            inset: 0;
+            options: [{ text: @tr("Planned") }, { text: @tr("In progress") }, { text: @tr("Paused") }, { text: @tr("Finished") }];
             selected: root.status == ProjectStatus.planned ? 0 : root.status == ProjectStatus.paused ? 2 : root.status == ProjectStatus.finished ? 3 : 1;
             select(index) => {
                 root.status = index == 0 ? ProjectStatus.planned : index == 2 ? ProjectStatus.paused : index == 3 ? ProjectStatus.finished : ProjectStatus.active;
@@ -442,7 +444,7 @@ component FolderPicker inherits Sheet {
     }
 }
 
-export component App inherits Window {
+export component App inherits MaterialWindow {
     title: "Flausch";
     preferred-width: 412px;
     preferred-height: 924px;
@@ -474,6 +476,7 @@ export component App inherits Window {
         scope.focus();
     }
     init => {
+        MaterialPalette.schemes = FlauschScheme.schemes;
         scope.focus();
         Theme.appearance = Store.appearance;
     }

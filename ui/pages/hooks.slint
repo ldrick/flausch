@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, HookItem, UsHookSize } from "../store.slint";
-import { ButtonKind, Card, Field, Icon, PillButton, Sheet, Suggestions, TopBar } from "../components.slint";
+import { ButtonKind, Card, Fab, Field, Icon, PillButton, Sheet, Suggestions, TopBar } from "../components.slint";
 
 export global HookText {
     // "US E-4", "US 8 (steel)", or empty without a US size.
@@ -46,20 +46,20 @@ component HookCard inherits Card {
                 width: 56px;
                 height: 56px;
                 border-radius: self.height / 2;
-                background: Theme.accent;
+                background: Theme.accent-soft;
 
                 VerticalLayout {
                     alignment: center;
                     Text {
                         text: root.hook.size;
-                        color: Theme.on-accent;
+                        color: Theme.on-accent-soft;
                         font-size: root.hook.size.character-count > 3 ? 16px : 20px;
                         font-weight: 700;
                         horizontal-alignment: center;
                     }
                     Text {
                         text: @tr("mm");
-                        color: Theme.on-accent;
+                        color: Theme.on-accent-soft;
                         font-size: 10px;
                         horizontal-alignment: center;
                     }
@@ -151,15 +151,11 @@ export component HooksPage inherits Rectangle {
         }
     }
 
-    PillButton {
-        x: (parent.width - self.width) / 2;
-        y: parent.height - self.height - 28px;
-        width: min(parent.width - 2 * Theme.padding, 360px);
+    Fab {
+        x: parent.width - self.width - Theme.padding;
+        y: parent.height - self.height - Theme.padding;
         text: @tr("Add hook");
         icon: @image-url("../icons/plus.svg");
-        has-icon: true;
-        drop-shadow-offset-y: Theme.shadow-offset;
-        drop-shadow-color: Theme.shadow;
         clicked => { Store.dialog = DialogKind.add-hook; }
     }
 }

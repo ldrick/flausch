@@ -1,56 +1,61 @@
 import { Palette } from "std-widgets.slint";
+import { MaterialAnimations, MaterialPalette, MaterialSchemes, MaterialStyleMetrics, MaterialTypography } from "@material";
 import "fonts/Montez-Regular.ttf";
 
 export enum Appearance { system, light, dark }
 
 export enum LineColor { magenta, red, orange, blue, green }
 
-// Soft, light and minimal. All colors, sizes and radii live here so the look can be changed in
-// one place. Components use `Theme`, never `Palette` directly.
 export global Theme {
     in-out property <Appearance> appearance: Appearance.system;
     out property <bool> dark: appearance == Appearance.system ? Palette.color-scheme == ColorScheme.dark : appearance == Appearance.dark;
 
-    out property <color> background: dark ? #1b1618 : #f3eef2;
-    out property <color> surface: dark ? #251f22 : #ffffff;
-    out property <color> surface-muted: dark ? #312a2d : #f8f3f6;
-    out property <color> border: dark ? #3d3438 : #e9dde4;
-    out property <color> text: dark ? #eee4e8 : #3b3034;
-    out property <color> text-muted: dark ? #a6969c : #9c8c92;
-    out property <color> accent: dark ? #f0b9ce : #df7fa5;
-    out property <color> accent-pressed: dark ? #df7fa5 : #b24b73;
-    out property <color> accent-soft: dark ? #4a2638 : #f0b9ce;
-    // Small pink text, readable on cards.
-    out property <color> accent-text: dark ? #f0b9ce : #b24b73;
+    // Everything below maps onto Material 3 (MaterialPalette with the Flausch scheme, see FlauschScheme).
+    // New code uses MaterialPalette, MaterialTypography and the Material components directly; these names
+    // only remain until every screen is moved over.
+    out property <color> background: MaterialPalette.surface;
+    // Cards: white on the soft off-white background (a lighter tone in dark mode).
+    out property <color> surface: dark ? MaterialPalette.surface_container_high : MaterialPalette.surface_container_lowest;
+    // Pressed cards and other areas a tone off the cards.
+    out property <color> surface-muted: MaterialPalette.surface_dim;
+    out property <color> border: MaterialPalette.outline_variant;
+    out property <color> text: MaterialPalette.on_surface;
+    out property <color> text-muted: MaterialPalette.on_surface_variant;
+    out property <color> accent: MaterialPalette.primary;
+    out property <color> accent-pressed: MaterialPalette.primary;
+    // Soft (tonal) fills for buttons, badges and selections, with on-accent-soft on top.
+    out property <color> accent-soft: MaterialPalette.primary_container;
+    out property <color> accent-soft-pressed: MaterialPalette.primary_container.mix(MaterialPalette.on_primary_container, 0.88);
+    out property <color> on-accent-soft: MaterialPalette.on_primary_container;
+    out property <color> accent-text: MaterialPalette.primary;
     // Frame around the element TalkBack has focused; has to stand out on every surface.
     out property <color> a11y-focus: dark ? #ffd54f : #1a5fd0;
-    out property <color> on-accent: dark ? #3a1427 : #ffffff;
-    // Text selection. On Android Slint also draws the text cursor in this color, so it needs contrast.
-    out property <color> selection: accent;
+    out property <color> on-accent: MaterialPalette.on_primary;
+    out property <color> selection: MaterialPalette.primary;
     // The heart in "Made with love in the Black Forest".
-    out property <color> heart: dark ? #ff5c6c : #e0243a;
-    out property <color> scrim: dark ? #000000a0 : #3b303466;
-    out property <color> shadow: dark ? #00000060 : #3b30341a;
-    // Hard drop shadows: no blur, only offset downwards (drop-shadow-blur stays 0 everywhere).
-    out property <length> shadow-offset: 6px;
-    out property <length> shadow-offset-small: 2px;
+    out property <color> heart: MaterialPalette.error;
+    out property <color> scrim: MaterialPalette.background_modal;
+    // Material separates layers by tone, not by shadows.
+    out property <color> shadow: transparent;
+    out property <length> shadow-offset: 0;
+    out property <length> shadow-offset-small: 0;
 
-    out property <length> radius-small: 12px;
-    out property <length> radius: 20px;
-    out property <length> radius-large: 28px;
-    out property <length> spacing: 12px;
-    out property <length> padding: 20px;
-    out property <length> touch: 48px;
+    out property <length> radius-small: MaterialStyleMetrics.border_radius_8;
+    out property <length> radius: MaterialStyleMetrics.border_radius_12;
+    out property <length> radius-large: MaterialStyleMetrics.border_radius_28;
+    out property <length> spacing: MaterialStyleMetrics.spacing_12;
+    out property <length> padding: MaterialStyleMetrics.padding_16;
+    out property <length> touch: MaterialStyleMetrics.size_48;
 
-    out property <length> font-small: 13px;
-    out property <length> font-body: 16px;
-    out property <length> font-title: 22px;
-    out property <length> font-headline: 30px;
+    out property <length> font-small: MaterialTypography.body_medium.font_size;
+    out property <length> font-body: MaterialTypography.body_large.font_size;
+    out property <length> font-title: MaterialTypography.title_large.font_size;
+    out property <length> font-headline: MaterialTypography.headline_medium.font_size;
     out property <length> font-counter: 112px;
     // The wordmark "Flausch" is set in Montez (ui/fonts, Apache 2.0); the icons come from tools/logo.py.
     out property <string> font-logo: "Montez";
 
-    out property <duration> animation: 180ms;
+    out property <duration> animation: MaterialAnimations.standard_accelerate_duration;
 
     // Reading line in the PDF view. It is drawn on the page, so the colors don't follow `dark`.
     out property <length> line-width: 3px;
@@ -75,4 +80,116 @@ export global Theme {
         }
         return #e6007e;
     }
+}
+
+// Material 3 color scheme of Flausch, generated with the Material Color Utilities from the seed #DF7FA5:
+// light is SchemeFidelity, with primary lifted to #B24B73 (still 5:1 on white, so text can sit on it) with soft containers and nearly
+// neutral surfaces (white cards and fields on a warm off-white, so they stand out without borders and nothing looks pink), dark is
+// SchemeTonalSpot (a dark container, so e.g. the track of a progress bar stays visible).
+// App hands it to MaterialPalette.schemes.
+export global FlauschScheme {
+    out property <MaterialSchemes> schemes: {
+        light: {
+            primary: #b24b73,
+            surfaceTint: #b24b73,
+            onPrimary: #ffffff,
+            primaryContainer: #ffd9e4,
+            onPrimaryContainer: #61173b,
+            secondary: #7c5361,
+            onSecondary: #ffffff,
+            secondaryContainer: #fbe4ec,
+            onSecondaryContainer: #5c3442,
+            tertiary: #428241,
+            onTertiary: #ffffff,
+            tertiaryContainer: #428241,
+            onTertiaryContainer: #ffffff,
+            error: #ba1a1a,
+            onError: #ffffff,
+            errorContainer: #ffdad6,
+            onErrorContainer: #93000a,
+            background: #f5f1f3,
+            onBackground: #21191c,
+            surface: #f5f1f3,
+            onSurface: #21191c,
+            surfaceVariant: #f2ecef,
+            onSurfaceVariant: #5a4f54,
+            outline: #8a7f84,
+            outlineVariant: #e4dbdf,
+            shadow: #000000,
+            scrim: #000000,
+            inverseSurface: #372e31,
+            inverseOnSurface: #fdedf0,
+            inversePrimary: #ffb0cc,
+            primaryFixed: #ffd9e4,
+            onPrimaryFixed: #3e0021,
+            primaryFixedDim: #ffb0cc,
+            onPrimaryFixedVariant: #782b4e,
+            secondaryFixed: #ffd9e4,
+            onSecondaryFixed: #30111e,
+            secondaryFixedDim: #edb9ca,
+            onSecondaryFixedVariant: #613b4a,
+            tertiaryFixed: #aef4a6,
+            onTertiaryFixed: #002204,
+            tertiaryFixedDim: #93d78c,
+            onTertiaryFixedVariant: #0e5218,
+            surfaceDim: #ebe6e9,
+            surfaceBright: #f5f1f3,
+            surfaceContainerLowest: #ffffff,
+            surfaceContainerLow: #f8f5f7,
+            surfaceContainer: #f5f2f4,
+            surfaceContainerHigh: #f3eff1,
+            surfaceContainerHighest: #f1edef,
+        },
+        dark: {
+            primary: #ffb0cc,
+            surfaceTint: #ffb0cc,
+            onPrimary: #541d35,
+            primaryContainer: #6f334c,
+            onPrimaryContainer: #ffd9e4,
+            secondary: #e2bdc8,
+            onSecondary: #412932,
+            secondaryContainer: #5a3f49,
+            onSecondaryContainer: #ffd9e4,
+            tertiary: #f0bc96,
+            onTertiary: #48290d,
+            tertiaryContainer: #b58764,
+            onTertiaryContainer: #000000,
+            error: #ffb4ab,
+            onError: #690005,
+            errorContainer: #93000a,
+            onErrorContainer: #ffdad6,
+            background: #191114,
+            onBackground: #eedfe2,
+            surface: #191114,
+            onSurface: #eedfe2,
+            surfaceVariant: #514347,
+            onSurfaceVariant: #d5c2c6,
+            outline: #9d8c91,
+            outlineVariant: #514347,
+            shadow: #000000,
+            scrim: #000000,
+            inverseSurface: #eedfe2,
+            inverseOnSurface: #372e31,
+            inversePrimary: #8a4a64,
+            primaryFixed: #ffd9e4,
+            onPrimaryFixed: #390720,
+            primaryFixedDim: #ffb0cc,
+            onPrimaryFixedVariant: #6f334c,
+            secondaryFixed: #ffd9e4,
+            onSecondaryFixed: #2a151d,
+            secondaryFixedDim: #e2bdc8,
+            onSecondaryFixedVariant: #5a3f49,
+            tertiaryFixed: #ffdcc4,
+            onTertiaryFixed: #2f1400,
+            tertiaryFixedDim: #f0bc96,
+            onTertiaryFixedVariant: #623e21,
+            surfaceDim: #191114,
+            surfaceBright: #403739,
+            surfaceContainerLowest: #130c0f,
+            surfaceContainerLow: #21191c,
+            surfaceContainer: #261d20,
+            surfaceContainerHigh: #31282a,
+            surfaceContainerHighest: #3c3235,
+        },
+    };
 }

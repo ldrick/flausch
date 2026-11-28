@@ -14,11 +14,9 @@ export component RoundButton inherits Rectangle {
     width: root.size;
     height: root.size;
     border-radius: self.height / 2;
-    background: root.primary ? (touch.pressed ? Theme.accent-pressed : Theme.accent) : (touch.pressed ? Theme.surface-muted : Theme.surface);
+    background: root.primary ? (touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft) : (touch.pressed ? Theme.surface-muted : Theme.surface);
     border-width: root.primary ? 0 : 1px;
     border-color: Theme.border;
-    drop-shadow-offset-y: Theme.shadow-offset;
-    drop-shadow-color: Theme.shadow;
     opacity: root.enabled ? 1 : 0.4;
     accessible-role: button;
     accessible-label: root.label;
@@ -26,7 +24,7 @@ export component RoundButton inherits Rectangle {
 
     Icon {
         source: root.icon;
-        color: root.primary ? Theme.on-accent : Theme.text;
+        color: root.primary ? Theme.on-accent-soft : Theme.text;
         width: root.size * 0.4;
         height: root.size * 0.4;
     }
