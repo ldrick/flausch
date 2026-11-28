@@ -1,7 +1,7 @@
 # AGENTS.md – Flausch
 
 Flausch is an Android crochet app (projects made of parts with their own row counters, PDF patterns) written in Rust
-(edition 2024) with a [Slint](https://slint.dev) 1.18 UI. The same code runs on the desktop via winit, so most
+(edition 2024) with a [Slint](https://slint.dev) 1.19 UI. The same code runs on the desktop via winit, so most
 development and checks happen with `cargo run`. APKs are built with `cargo-apk`. Only Android is a release target;
 there is no iOS.
 
@@ -78,8 +78,9 @@ ui/
   store.slint         Store global = the Rust↔UI contract (state properties, enums, structs, callbacks)
   theme.slint         Theme global (maps onto MaterialPalette), FlauschScheme (the Material color scheme), fonts
   components.slint    shared widgets (Card, PillButton, IconButton, Fab, TopBar, Dialog, Sheet, Field, Segmented, Switch, NavRow, Divider…)
-  material/           Slint Material Components 1.1.0 (MIT), vendored unchanged, imported as "@material" (build.rs);
-                      Dependabot doesn't know it, update it by hand from material.slint.dev
+  material/           Slint Material Components (MIT), vendored unchanged, imported as "@material" (build.rs): the
+                      `ui-libraries/material/src` folder of the Slint tag we use (v1.19.1); Dependabot doesn't
+                      know it, so copy it again with every Slint update
   counter.slint       row counter blocks (RowCount, CounterButtons) for the part screen and the PDF view
   pages/*.slint       list, project (parts + pattern), part (row counter), pdf, settings (and backup), about (the About hub and its sub-pages),
                       abbreviations, stash (yarn stash, the page of a yarn line and their forms), hooks (crochet hooks and their form)
@@ -297,7 +298,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
 Slint's Android backend has no accessibility support, so Flausch brings its own bridge:
 
 - `src/a11y.rs` polls the element tree every 300 ms while any accessibility service is on, using
-  `i-slint-backend-testing`'s `ElementHandle` API. It is pinned to the exact Slint version (`=1.18.x`); bump both
+  `i-slint-backend-testing`'s `ElementHandle` API. It is pinned to the exact Slint version (`=1.19.x`); bump both
   together. The walk needs Slint debug info, so `build.rs` sets `with_debug_info` for Android.
 - `FlauschHelper` exposes the nodes as virtual views through an `AccessibilityNodeProvider` on the NativeActivity
   content view; hover events (touch exploration) map to nodes. Actions (click, scroll = increment/decrement,
