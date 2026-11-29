@@ -31,6 +31,12 @@ global YarnText {
             : @tr("{} skein" | "{} skeins" % (yarn.amount.one ? 1 : 2), yarn.amount.skeins);
     }
 
+    // What unfinished projects plan to use of it, e.g. "2 skeins planned".
+    public pure function planned(yarn: YarnItem) -> string {
+        return yarn.planned.in-grams ? @tr("{} g planned", yarn.planned.grams)
+            : @tr("{} skein planned" | "{} skeins planned" % (yarn.planned.one ? 1 : 2), yarn.planned.skeins);
+    }
+
     public pure function total(line: YarnLineItem) -> string {
         return line.in-grams ? @tr("{} g", line.grams)
             : @tr("{} skein" | "{} skeins" % (line.skeins == "1" ? 1 : 2), line.skeins);
@@ -316,7 +322,9 @@ component ColorRow inherits Card {
     in property <YarnItem> yarn;
 
     property <bool> has-some: root.yarn.amount.units > 0;
-    property <string> used-in: root.yarn.projects == "" ? "" : @tr("Used in {}", root.yarn.projects);
+    property <string> used-in: YarnText.join(
+        root.yarn.planned.units > 0 ? YarnText.planned(root.yarn) : "",
+        root.yarn.projects == "" ? "" : @tr("Used in {}", root.yarn.projects));
 
     height: max(72px, row.preferred-height);
     accessible-role: groupbox;

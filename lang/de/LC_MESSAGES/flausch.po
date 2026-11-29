@@ -1503,11 +1503,6 @@ msgid_plural "{} skeins"
 msgstr[0] "{} Knäuel"
 msgstr[1] "{} Knäuel"
 
-#: ui/pages/project.slint:168
-msgctxt "Materials"
-msgid "{} left"
-msgstr "{} übrig"
-
 #: ui/pages/project.slint:249
 msgctxt "ProjectYarnCard"
 msgid "Change amount used"
@@ -1527,20 +1522,6 @@ msgstr "Knäuel verbraucht"
 msgctxt "YarnGramsDialog"
 msgid "Skeins used, e.g. 1.5"
 msgstr "Knäuel verbraucht, z. B. 1,5"
-
-#: ui/pages/project.slint:338
-msgctxt "YarnGramsDialog"
-msgid ""
-"{} more in the stash. Tip: weigh what is left and subtract it from what you "
-"started with."
-msgstr ""
-"Noch {} im Vorrat. Tipp: Wiege, was übrig ist, und zieh es vom "
-"Anfangsgewicht ab."
-
-#: ui/pages/project.slint:339
-msgctxt "YarnGramsDialog"
-msgid "{} more in the stash."
-msgstr "Noch {} im Vorrat."
 
 #: ui/components.slint:420
 msgctxt "Suggestions"
@@ -2045,3 +2026,29 @@ msgstr "Glossar"
 msgctxt "ListPage"
 msgid "Projects"
 msgstr "Projekte"
+
+msgctxt "YarnText"
+msgid "{} g planned"
+msgstr "{} g verplant"
+
+msgctxt "YarnText"
+msgid "{} skein planned"
+msgid_plural "{} skeins planned"
+msgstr[0] "{} Knäuel verplant"
+msgstr[1] "{} Knäuel verplant"
+
+msgctxt "Materials"
+msgid "{} free"
+msgstr "{} frei"
+
+msgctxt "YarnGramsDialog"
+msgid ""
+"{} more free in the stash. Tip: weigh what is left and subtract it from what"
+" you started with."
+msgstr ""
+"Noch {} frei im Vorrat. Tipp: Wiege, was übrig ist, und zieh es vom "
+"Anfangsgewicht ab."
+
+msgctxt "YarnGramsDialog"
+msgid "{} more free in the stash."
+msgstr "Noch {} frei im Vorrat."

@@ -163,9 +163,9 @@ global Materials {
         return a.in-grams ? @tr("{} g", a.grams) : @tr("{} skein" | "{} skeins" % (a.one ? 1 : 2), a.skeins);
     }
 
-    // The color (unless it is the title) and what is left in the stash.
+    // The color (unless it is the title) and what is free in the stash.
     public pure function yarn-detail(yarn: YarnItem) -> string {
-        return self.join(yarn.title != "" ? yarn.color : "", @tr("{} left", self.amount(yarn.amount)));
+        return self.join(yarn.title != "" ? yarn.color : "", @tr("{} free", self.amount(yarn.free)));
     }
 
     // "3.5 mm · US E-4".
@@ -283,7 +283,7 @@ component ProjectYarnCard inherits Card {
             IconButton {
                 icon: @image-url("../icons/plus.svg");
                 label: @tr("Take one more skein");
-                enabled: root.item.yarn.amount.units > 0;
+                enabled: root.item.yarn.free.units > 0;
                 clicked => { Store.set-project-yarn(root.item.yarn.id, root.used.units + root.used.unit); }
             }
         }
@@ -335,8 +335,8 @@ export component YarnGramsDialog inherits Sheet {
         accepted => { root.submit(); }
     }
     Text {
-        text: root.in-grams ? @tr("{} more in the stash. Tip: weigh what is left and subtract it from what you started with.", Materials.amount(root.item.yarn.amount))
-            : @tr("{} more in the stash.", Materials.amount(root.item.yarn.amount));
+        text: root.in-grams ? @tr("{} more free in the stash. Tip: weigh what is left and subtract it from what you started with.", Materials.amount(root.item.yarn.free))
+            : @tr("{} more free in the stash.", Materials.amount(root.item.yarn.free));
         color: Theme.text-muted;
         font-size: Theme.font-small;
         wrap: word-wrap;
@@ -430,16 +430,16 @@ export component MaterialPicker inherits Sheet {
         detail: Materials.yarn-detail(yarn);
         swatch: yarn.form.swatch;
         clicked => {
-            if yarn.amount.in-grams {
+            if yarn.free.in-grams {
                 // Asks for the grams right away; replaces the picker.
                 Store.edited-project-yarn = {
                     yarn: yarn,
-                    used: { unit: yarn.amount.unit, skeins: "0", in-grams: true },
+                    used: { unit: yarn.free.unit, skeins: "0", in-grams: true },
                 };
                 Store.dialog = DialogKind.yarn-grams;
             } else {
-                // One skein, or what is left.
-                Store.set-project-yarn(yarn.id, yarn.amount.unit);
+                // One skein, or what is free.
+                Store.set-project-yarn(yarn.id, yarn.free.unit);
                 root.done();
             }
         }

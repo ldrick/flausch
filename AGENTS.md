@@ -163,17 +163,21 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   table in `model::us_hook_size` (steel hooks for thread count the other way), and the form shows it while typing
   (`Store.us-hook-size`, a pure callback). Projects use yarns and hooks from the stash (`Project::yarns` with the
   skeins, `Project::hooks`; "Yarn & hooks" on the project screen, added through `MaterialPicker`, a `Sheet` with
-  `Store.other-yarns`/`other-hooks`). The yarn comes out of the stash right away (`Library::set_project_yarn`,
-  never more than the stash has). Each yarn counts in units (`model::units_per_skein`): grams with grams per
+  `Store.other-yarns`/`other-hooks`). An unfinished project only plans its yarn: it stays in the stash
+  (`Yarn::quantity` is what you own), `Library::planned` sums what unfinished projects plan and `Library::free` is the
+  rest, and a project never gets more than is free (`Library::set_project_yarn`). Finishing a project
+  (`Library::set_status`) takes its yarn out of the stash, opening it again puts it back; on a finished project a
+  changed amount changes the stash. Version 3 put yarn that older versions had taken out for unfinished projects
+  back (`migrate`). Each yarn counts in units (`model::units_per_skein`): grams with grams per
   skein, else tenths of a skein; `Yarn::quantity`/`opened` and `ProjectYarn::skeins`/`opened` are full skeins plus
   the opened one, and a new weight of the line converts them (`Library::edit_yarn_line`). The UI gets `YarnAmount`s: skeins with one
   decimal ("1,4", `format_skeins`), or grams. `Settings::yarn_in_grams` (Settings → Yarn) picks how to count, so the
   two never mix on a screen: in skeins with −/+ (one skein) or in grams with ✕ (only yarns with grams per skein); a
   tap on the amount types it in either way (`YarnGramsDialog`, in grams also right after picking a yarn). The color
   form takes decimal skeins and keeps the exact amount if they are saved unchanged (`skeins_to_units`). Deleting a
-  project keeps the stash as it is (the yarn counts as used). Deleting a yarn (line or color) or hook takes it off the
-  projects, and `migrate` drops links to missing ones. The line page shows the projects that use a color; lines
-  with nothing left sit in a collapsed section (`Store.used-up-lines`), and used up colors aren't offered to
+  project keeps the stash as it is (an unfinished one frees its yarn, a finished one used it). Deleting a yarn (line or color) or hook takes it off the
+  projects, and `migrate` drops links to missing ones. The line page shows the projects that use a color and what is planned; lines
+  with nothing left sit in a collapsed section (`Store.used-up-lines`), and only colors with something free are offered to
   projects. A project also has a `Status` (planned, in progress, paused, finished; shown as a
   badge in the list) and free-text `notes`. The list has filter chips (`Settings::project_filter`) and is grouped by status
   (`Library::sorted`: in progress, then planned and paused, then finished; within a group by

@@ -973,14 +973,14 @@ fn projects_take_yarn_from_the_stash_and_use_hooks() {
     create_project(&app, "Hat");
     tap(&app, "Add yarn or hook");
     assert_eq!(store(&app).get_dialog(), DialogKind::PickMaterial);
-    tap(&app, "Catania · Rosa · 3 skeins left");
-    // One skein comes out of the stash.
+    tap(&app, "Catania · Rosa · 3 skeins free");
+    // One skein is planned for the project; it stays in the stash until the project is finished.
     assert_eq!(store(&app).get_dialog(), DialogKind::None);
     let skeins = |app: &App| {
-        let yarns = store(app).get_current_yarns();
+        let yarn = store(app).get_current_yarns().row_data(0).unwrap();
         (
-            yarns.row_data(0).unwrap().used.skeins.to_string(),
-            store(app).get_yarn_skeins().to_string(),
+            yarn.used.skeins.to_string(),
+            yarn.yarn.free.skeins.to_string(),
         )
     };
     let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
@@ -997,6 +997,7 @@ fn projects_take_yarn_from_the_stash_and_use_hooks() {
     assert_eq!(skeins(&app), pair("1.5", "1.5"));
     tap(&app, "Take one more skein");
     assert_eq!(skeins(&app), pair("2.5", "0.5"));
+    assert_eq!(store(&app).get_yarn_skeins(), "3");
 
     tap(&app, "Add yarn or hook");
     tap(&app, "3.50 mm · US E-4");
@@ -1007,21 +1008,30 @@ fn projects_take_yarn_from_the_stash_and_use_hooks() {
     assert_eq!(store(&app).get_other_hooks().row_count(), 0);
     go_back(&app);
 
-    // Kept after a restart; the stash shows where the yarn went.
+    // Kept after a restart; the stash shows what is planned, and where.
     let app = launch(dir.path());
     app.window().set_size(slint::LogicalSize::new(412., 2000.));
     store(&app).invoke_set_language(Language::En);
     settle();
     menu(&app, "Yarn stash");
-    tap(&app, "Catania, 0.5 skeins");
+    tap(&app, "Catania, 3 skeins");
     let color = control(&app, "Edit Rosa").unwrap();
-    assert_eq!(color.accessible_description().unwrap(), "Used in Hat");
+    assert_eq!(
+        color.accessible_description().unwrap(),
+        "2.5 skeins planned · Used in Hat"
+    );
     go_back(&app);
     go_back(&app);
     tap(&app, "Hat");
     assert_eq!(skeins(&app), pair("2.5", "0.5"));
 
-    // Taking things off gives the yarn back.
+    // Finished: now the yarn is used up; opened again, it is only planned.
+    tap(&app, "Finished");
+    assert_eq!(store(&app).get_yarn_skeins(), "0.5");
+    tap(&app, "In progress");
+    assert_eq!(store(&app).get_yarn_skeins(), "3");
+
+    // Taking things off frees the yarn.
     tap(&app, "Take hook off the project");
     assert_eq!(store(&app).get_current_hooks().row_count(), 0);
     tap(&app, "Put one skein back");
@@ -1054,7 +1064,7 @@ fn yarn_is_counted_in_grams_and_used_up_yarn_is_tucked_away() {
     // Adding asks for the grams right away.
     create_project(&app, "Hat");
     tap(&app, "Add yarn or hook");
-    tap(&app, "Paris · Black · 120 g left");
+    tap(&app, "Paris · Black · 120 g free");
     assert_eq!(store(&app).get_dialog(), DialogKind::YarnGrams);
     type_into(&app, "Grams used", "80");
     tap(&app, "Save");
@@ -1065,12 +1075,15 @@ fn yarn_is_counted_in_grams_and_used_up_yarn_is_tucked_away() {
             .map(|y| y.used.grams)
     };
     assert_eq!(used(&app), Some(80));
-    assert_eq!(store(&app).get_yarn_grams(), 40);
+    assert_eq!(store(&app).get_yarn_grams(), 120, "only planned");
     // Weighed again: all of it.
     tap(&app, "Change amount used");
     type_into(&app, "Grams used", "500");
     tap(&app, "Save");
     assert_eq!(used(&app), Some(120), "no more than the stash had");
+    // Finished: it is used up.
+    tap(&app, "Finished");
+    assert_eq!(store(&app).get_yarn_grams(), 0);
     go_back(&app);
 
     // Nothing left: the yarn moves into the collapsed "Used up" section.
@@ -1083,8 +1096,9 @@ fn yarn_is_counted_in_grams_and_used_up_yarn_is_tucked_away() {
     tap(&app, "Hide used up yarns (1)");
     go_back(&app);
 
-    // ✕ puts it all back.
-    tap(&app, "Hat");
+    // ✕ on the finished project puts it all back.
+    tap(&app, "Show finished projects (1)");
+    tap(&app, "Hat (Finished)");
     tap(&app, "Take off the project");
     assert_eq!(used(&app), None);
     assert_eq!(store(&app).get_yarn_grams(), 120);
@@ -1093,7 +1107,7 @@ fn yarn_is_counted_in_grams_and_used_up_yarn_is_tucked_away() {
     store(&app).invoke_set_yarn_in_grams(false);
     settle();
     tap(&app, "Add yarn or hook");
-    tap(&app, "Paris · Black · 2.4 skeins left");
+    tap(&app, "Paris · Black · 2.4 skeins free");
     // One skein: the rest stays in the stash.
     assert_eq!(
         store(&app)

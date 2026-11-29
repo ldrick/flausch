@@ -24,7 +24,7 @@
 <li>Large buttons for one-handed use, count with the volume keys, the screen stays on while you work</li>
 <li>Yarn stash: each yarn once with brand, fiber and skein size, hook sizes and notes, then its colors (name, number, swatch, notes) and the skeins left; search and brand filter</li>
 <li>Crochet hooks by size, with the US size added</li>
-<li>Yarn and hooks per project; what is used (in skeins or grams) comes out of the stash</li>
+<li>Yarn and hooks per project; it is planned from the stash (in skeins or grams) and used up when the project is finished</li>
 <li>Backup and restore of all data as a ZIP file, e.g. when you switch phones</li>
 <li>Light and dark mode, English and German, works with TalkBack</li>
 </ul>
