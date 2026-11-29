@@ -64,7 +64,7 @@ tests/ui.rs           UI tests: drive the app through accessibility labels; fixt
   storage.rs          JSON persistence (projects.json, settings.json, pdfs/, covers/) with atomic writes, ZIP backups – no slint
   abbreviations.rs    crochet abbreviations DE / US / UK (`TERMS`, ranked `search`) – no slint; for the
                       abbreviation page now and the pattern parser later
-  changes.rs          changelog (☰ → About → Changelog): the F-Droid changelogs embedded by build.rs, version codes
+  changes.rs          changelog (☰ → Changelog): the F-Droid changelogs embedded by build.rs, version codes
   a11y.rs             Android only: TalkBack bridge (walks the Slint element tree, sends virtual views to Java)
   pdf.rs              render workers: viewer pages (newest request only) and PNG covers of page 1
   platform/mod.rs     picks android.rs or desktop.rs via cfg
@@ -127,13 +127,13 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   actions and a search icon on the right; the icon turns the title
   into a search field right in the bar (`Store.search-open`; ✕ or Back closes it and clears the query, a new tab
   starts over, pages further in keep it). ☰ opens the navigation drawer (`Drawer`, `Store.drawer-open`, closed by
-  a tap outside, Back and every screen change) with the wordmark, Settings and About; opened from further in (the
+  a tap outside, Back and every screen change) with the wordmark, Settings, a divider and the info pages (Back from a page opened there opens the drawer
+  again: `Controller::from_drawer`); opened from further in (the
   abbreviations from the PDF view) it shows Back instead and there is no navigation bar. Top bars and sheets have
-  only a title, no subtitle. About (`Screen.info`, `InfoPage` in
-  `pages/about.slint`) lists sub-pages (`NavRow` → `Store.open-page(Screen)`): About Flausch, Changelog and Donate
-  (GitHub Sponsors and Liberapay, opened in the browser through
-  `Store.open-url` → `platform::open_url`; the same links are in `.github/FUNDING.yml` and the F-Droid recipe),
-  plus a Website row that opens the browser directly. The settings (`pages/settings.slint`) hold only real
+  only a title, no subtitle. The info pages (`pages/about.slint`, opened with
+  `Store.open-page(Screen)`) are About Flausch, Changelog and Donate (GitHub Sponsors and Liberapay, opened in the
+  browser through `Store.open-url` → `platform::open_url`; the same links are in `.github/FUNDING.yml` and the
+  F-Droid recipe), plus a Website entry that opens the browser directly. The settings (`pages/settings.slint`) hold only real
   settings, in groups (`Group`: a `SectionTitle` over a `Card`) of uniform rows (`ChoiceRow` with a control below,
   `SwitchRow`, `NavRow`; `Divider` between them); anything bigger gets a sub-page behind a `NavRow`, like the backup
   (`Screen.backup`, `BackupPage`). The page must fit on the design window without scrolling; a UI test checks that.
@@ -141,7 +141,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   of the PDF view open the abbreviation table (`Screen.abbreviations`, `pages/abbreviations.slint`): German, US and UK side by
   side, UK terms that differ from US in pink (UK stitches are one taller), searched in Rust
   (`Store.abbreviation-query` → `abbreviations::search`), the search starting over each time it opens.
-  New info pages get a `Screen` value and a row on the About page. The yarn stash is `Screen.stash`
+  New info pages get a `Screen` value and an entry in the drawer. The yarn stash is `Screen.stash`
   (`pages/stash.slint`), the crochet hooks `Screen.hooks` (`pages/hooks.slint`). The stash has two levels: a
   `YarnLine` (`Library::yarn_lines`: brand, name, fiber, grams and meters per skein, the suggested hook sizes
   `YarnLine::hooks` and notes, entered once) and its colors (`Library::yarns`, `Yarn::line`: color name, maker's
@@ -190,7 +190,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   `Store.folder`, Back closes it) and new projects go into the open folder. The search ignores folders and
   matches in all of them. The folder's top bar renames it and deletes it on a sheet; deleting keeps the projects
   (back to the top level). Holding a project card and dropping it on a folder card moves it there
-  (`Store.move-to-folder`); inside a folder, dragging it onto the strip at the left edge ("Main list") takes it out. For TalkBack, a quiet
+  (`Store.move-to-folder`); inside a folder, dragging it onto the strip at the left edge ("Main list", written along it) takes it out. For TalkBack, a quiet
   button at the bottom of the project screen opens a full-screen folder picker (only once a folder exists). Finished projects have no continue button. A part can be made several times (`Part::quantity`, e.g. 4 legs): `pieces_done` counts
   finished pieces, "Next piece" (`Library::next_piece`) starts the next one at row 0, Previous row at row 0 goes
   back to the last row of the piece before, Reset starts over, and progress counts `goal × quantity` rows; the UI
@@ -405,7 +405,7 @@ and `cargo deny` must pass, no force push. Release tags `v*` can't be moved or d
   (`prepare --keep`): new features and fixes are appended, and the German one gets `TODO` again. Other edits in the
   PR are overwritten. The German changelog
   starts with `TODO` and `cargo test` fails until it doesn't. These texts are also the changelog in the app
-  (☰ → About → Changelog, all releases up to the running build; `src/changes.rs`, embedded by `build.rs`).
+  (☰ → Changelog, all releases up to the running build; `src/changes.rs`, embedded by `build.rs`).
 - Merging the release PR runs the `publish` job: it creates a draft release with the `CHANGELOG.md` section, builds
   and attaches the signed APK (secrets `RELEASE_KEYSTORE`, base64, and `RELEASE_KEYSTORE_PASSWORD`) and then
   publishes it, which creates the tag `vX.Y.Z`. Releases are immutable once published, so nothing can be added or

@@ -161,6 +161,13 @@ fn status_and_notes() {
     settle();
     tap(&app, "Bunny (Paused)");
     assert_eq!(store(&app).get_current().notes, "4 mm hook");
+
+    // ✕ clears long notes at once.
+    tap(&app, "Edit notes");
+    tap(&app, "Clear Notes");
+    tap(&app, "Save");
+    assert_eq!(store(&app).get_current().notes, "");
+    assert!(exists(&app, "Add notes"));
 }
 
 #[test]
@@ -491,9 +498,7 @@ fn the_language_setting_is_applied_and_kept() {
 fn donating_opens_the_page_in_the_browser() {
     let (app, _dir) = fresh();
     app.window().set_size(slint::LogicalSize::new(412., 2000.));
-    menu(&app, "About");
-    assert_eq!(store(&app).get_screen(), Screen::Info);
-    tap(&app, "Donate");
+    menu(&app, "Donate");
     assert_eq!(store(&app).get_screen(), Screen::Donate);
     // Don't start a browser in the test.
     let opened = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
@@ -509,19 +514,27 @@ fn donating_opens_the_page_in_the_browser() {
         ]
     );
     go_back(&app);
-    assert_eq!(store(&app).get_screen(), Screen::Info);
+    assert_eq!(store(&app).get_screen(), Screen::List);
 }
 
 #[test]
 fn the_website_opens_in_the_browser() {
     let (app, _dir) = fresh();
-    menu(&app, "About");
     let opened = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let log = opened.clone();
     store(&app).on_open_url(move |url| log.borrow_mut().push(url.to_string()));
+    tap(&app, "Menu");
+    assert_eq!(
+        control(&app, "Website")
+            .unwrap()
+            .accessible_description()
+            .unwrap(),
+        "Opens in the browser"
+    );
     tap(&app, "Website");
     assert_eq!(*opened.borrow(), ["https://ldrick.github.io/flausch/"]);
-    assert_eq!(store(&app).get_screen(), Screen::Info);
+    assert_eq!(store(&app).get_screen(), Screen::List);
+    assert!(!store(&app).get_drawer_open());
 }
 
 #[test]
@@ -529,9 +542,14 @@ fn about_pages_show_the_app_and_the_changelog() {
     let (app, _dir) = fresh();
     assert_eq!(store(&app).get_dialog(), DialogKind::None);
     app.window().set_size(slint::LogicalSize::new(412., 924.));
-    menu(&app, "About");
-    tap(&app, "About Flausch");
+    menu(&app, "About Flausch");
     assert_eq!(store(&app).get_screen(), Screen::About);
+    assert!(!store(&app).get_drawer_open());
+    // Back returns to the drawer it came from.
+    go_back(&app);
+    assert_eq!(store(&app).get_screen(), Screen::List);
+    assert!(store(&app).get_drawer_open());
+    tap(&app, "About Flausch");
     let description = "A crochet companion. Flausch is German for fluff and sounds like “fl”, then “ow” as in “now”, then “sh”.";
     assert!(find(&app, AccessibleRole::Text, description).is_some());
     assert!(
@@ -543,7 +561,7 @@ fn about_pages_show_the_app_and_the_changelog() {
         .is_some()
     );
     go_back(&app);
-    assert_eq!(store(&app).get_screen(), Screen::Info);
+    assert_eq!(store(&app).get_screen(), Screen::List);
 
     let text = "Longer text that has to wrap onto several lines on the page, ".repeat(3);
     let points = |points: &[&str]| {
@@ -564,7 +582,7 @@ fn about_pages_show_the_app_and_the_changelog() {
             points: points(&["First release"]),
         },
     ])));
-    tap(&app, "Changelog");
+    menu(&app, "Changelog");
     assert_eq!(store(&app).get_screen(), Screen::Changelog);
     let point = find(&app, AccessibleRole::Text, &text).expect("the point is listed");
     // The row must be tall enough for the wrapped text.
@@ -582,8 +600,6 @@ fn about_pages_show_the_app_and_the_changelog() {
             "{label} is listed"
         );
     }
-    go_back(&app);
-    assert_eq!(store(&app).get_screen(), Screen::Info);
     go_back(&app);
     assert_eq!(store(&app).get_screen(), Screen::List);
 }
@@ -1139,9 +1155,23 @@ fn the_navigation_bar_and_the_drawer() {
     assert_eq!(store(&app).get_screen(), Screen::List);
 
     tap(&app, "Menu");
-    tap(&app, "About");
-    assert_eq!(store(&app).get_screen(), Screen::Info);
+    tap(&app, "About Flausch");
+    assert_eq!(store(&app).get_screen(), Screen::About);
     assert!(!exists(&app, "Projects"), "no navigation bar further in");
     go_back(&app);
     assert_eq!(store(&app).get_screen(), Screen::List);
+    assert!(store(&app).get_drawer_open());
+
+    // From a sub-page, Back goes through the page to the drawer.
+    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    tap(&app, "Settings");
+    tap(&app, "Backup");
+    assert_eq!(store(&app).get_screen(), Screen::Backup);
+    go_back(&app);
+    assert!(!store(&app).get_drawer_open());
+    go_back(&app);
+    assert_eq!(store(&app).get_screen(), Screen::List);
+    assert!(store(&app).get_drawer_open());
+    go_back(&app);
+    assert!(!store(&app).get_drawer_open());
 }

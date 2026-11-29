@@ -74,6 +74,7 @@ pub fn start(app: &App, data_dir: PathBuf) -> Result<(), slint::PlatformError> {
         new_parts: Vec::new(),
         decimal_comma: false,
         last_back: None,
+        from_drawer: None,
     };
     CONTROLLER.with_borrow_mut(|c| *c = Some(controller));
     with(|c| {
@@ -441,6 +442,9 @@ struct Controller {
     /// The language writes decimals with a comma (German).
     decimal_comma: bool,
     last_back: Option<Instant>,
+    /// A page opened from the drawer and the depth of `nav` with it on top: Back from it opens the
+    /// drawer again.
+    from_drawer: Option<(usize, Screen)>,
 }
 
 fn now() -> u64 {
@@ -624,7 +628,11 @@ impl Controller {
             self.search_abbreviations();
         }
         if self.screen() != screen {
+            let drawer = self.app().global::<Store>().get_drawer_open();
             self.nav.push(screen);
+            if drawer {
+                self.from_drawer = Some((self.nav.len(), screen));
+            }
             self.show();
         }
     }
@@ -771,11 +779,20 @@ impl Controller {
             return false;
         }
         self.last_back = Some(now);
+        let drawer = self.from_drawer == Some((self.nav.len(), self.screen()));
+        if drawer
+            || self
+                .from_drawer
+                .is_some_and(|(depth, _)| depth > self.nav.len())
+        {
+            self.from_drawer = None;
+        }
         if self.nav.pop() == Some(Screen::Pdf) {
             self.flush();
         }
         self.refresh();
         self.show();
+        store.set_drawer_open(drawer);
         true
     }
 

@@ -8,7 +8,7 @@ import { MaterialPicker, PatternCard, ProjectPage, SectionTitle, YarnGramsDialog
 import { PartPage } from "pages/part.slint";
 import { PdfPage } from "pages/pdf.slint";
 import { BackupPage, SettingsPage } from "pages/settings.slint";
-import { AboutPage, ChangelogPage, DonatePage, InfoPage } from "pages/about.slint";
+import { AboutPage, ChangelogPage, DonatePage } from "pages/about.slint";
 import { AbbreviationsPage } from "pages/abbreviations.slint";
 import { StashPage, YarnDialog, YarnLineDialog, YarnLinePage } from "pages/stash.slint";
 import { HooksPage, HookDialog } from "pages/hooks.slint";
@@ -33,6 +33,8 @@ component MainNavigation inherits NavigationBar {
 component DrawerItem inherits Rectangle {
     in property <image> icon;
     in property <string> text;
+    // Leaves the app (e.g. opens the browser): an icon at the end says so.
+    in property <bool> external;
     callback clicked();
 
     height: MaterialStyleMetrics.size_56;
@@ -40,6 +42,7 @@ component DrawerItem inherits Rectangle {
     background: touch.pressed ? MaterialPalette.on_surface.with-alpha(10%) : transparent;
     accessible-role: button;
     accessible-label: root.text;
+    accessible-description: root.external ? @tr("Opens in the browser") : "";
     accessible-action-default => { root.clicked(); }
 
     HorizontalLayout {
@@ -61,6 +64,16 @@ component DrawerItem inherits Rectangle {
             font-size: MaterialTypography.label_large.font_size;
             font-weight: MaterialTypography.label_large.font_weight;
             vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if root.external: VerticalLayout {
+            alignment: center;
+            Icon {
+                source: @image-url("icons/open-external.svg");
+                color: MaterialPalette.on_surface_variant;
+                width: MaterialStyleMetrics.icon_size_18;
+                height: self.width;
+            }
         }
     }
     touch := TouchArea {
@@ -68,7 +81,7 @@ component DrawerItem inherits Rectangle {
     }
 }
 
-// The modal navigation drawer (Material) behind ☰: the wordmark, settings and about. Our own, like the other
+// The modal navigation drawer (Material) behind ☰: the wordmark, settings and the about pages. Our own, like the other
 // overlays: it keeps clear of the status bar, and Back closes it (in Rust).
 component Drawer inherits Rectangle {
     in property <length> top-inset;
@@ -112,17 +125,34 @@ component Drawer inherits Rectangle {
             DrawerItem {
                 icon: @image-url("icons/settings.svg");
                 text: @tr("Settings");
-                clicked => {
-                    Store.drawer-open = false;
-                    Store.open-settings();
+                // Rust closes the drawer, and opens it again on Back.
+                clicked => { Store.open-settings(); }
+            }
+            Rectangle {
+                height: MaterialStyleMetrics.size_16;
+                Rectangle {
+                    x: MaterialStyleMetrics.padding_16;
+                    width: parent.width - 2 * MaterialStyleMetrics.padding_16;
+                    height: 1px;
+                    background: MaterialPalette.outline_variant;
                 }
             }
+            for page in [
+                { icon: @image-url("icons/info.svg"), text: @tr("About Flausch"), screen: Screen.about },
+                { icon: @image-url("icons/history.svg"), text: @tr("Changelog"), screen: Screen.changelog },
+                { icon: @image-url("icons/heart-outline.svg"), text: @tr("Donate"), screen: Screen.donate },
+            ]: DrawerItem {
+                icon: page.icon;
+                text: page.text;
+                clicked => { Store.open-page(page.screen); }
+            }
             DrawerItem {
-                icon: @image-url("icons/info.svg");
-                text: @tr("About");
+                icon: @image-url("icons/globe.svg");
+                text: @tr("Website");
+                external: true;
                 clicked => {
                     Store.drawer-open = false;
-                    Store.open-page(Screen.info);
+                    Store.open-url("https://ldrick.github.io/flausch/");
                 }
             }
         }
@@ -647,7 +677,6 @@ export component App inherits MaterialWindow {
                     if Store.screen == Screen.pdf: PdfPage { }
                     if Store.screen == Screen.settings: SettingsPage { }
                     if Store.screen == Screen.backup: BackupPage { }
-                    if Store.screen == Screen.info: InfoPage { }
                     if Store.screen == Screen.about: AboutPage { }
                     if Store.screen == Screen.changelog: ChangelogPage { }
                     if Store.screen == Screen.donate: DonatePage { }

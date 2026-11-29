@@ -189,6 +189,7 @@ export component Field inherits Rectangle {
 
 // Multi-line text field that scrolls with the cursor, outlined like `Field`: the placeholder (or the label) sits
 // in the frame while it is empty, and the label moves into the gap of its top edge once it has focus or text.
+// With text, a ✕ clears it.
 export component TextArea inherits Rectangle {
     in property <string> label;
     in property <string> placeholder;
@@ -213,7 +214,8 @@ export component TextArea inherits Rectangle {
         flick := Flickable {
             x: 16px;
             y: 16px;
-            width: parent.width - 32px;
+            // Leaves room for the clear button.
+            width: parent.width - 32px - (input.text != "" ? 32px : 0);
             height: parent.height - 32px;
             content-height: input.height;
 
@@ -237,6 +239,18 @@ export component TextArea inherits Rectangle {
                         flick.content-y = flick.height - self.font-size * 1.5 - position.y;
                     }
                 }
+            }
+        }
+
+        // Long notes would take forever to delete key by key. A sheet's Back still keeps the old text.
+        if input.text != "": IconButton {
+            x: parent.width - self.width;
+            y: 0;
+            icon: @image-url("icons/close.svg");
+            label: @tr("Clear {}", root.label);
+            clicked => {
+                input.text = "";
+                root.focus-input();
             }
         }
     }
