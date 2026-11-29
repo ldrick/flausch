@@ -1,0 +1,56 @@
+name: Slint updates
+
+# Dependabot can't update Slint: `i-slint-backend-testing` is pinned to the exact Slint version, so slint,
+# slint-build and it only move together, and Dependabot gives up on each of them ("update_not_possible").
+# The vendored Material library (ui/material) and fontique have to follow by hand anyway. So: look for a new
+# Slint release once a week and open (or update) an issue with the steps.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare with the newest Slint release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Slint update available
+          # Same minimum age as registry.global-min-publish-age in .cargo/config.toml.
+          MIN_AGE_DAYS: 3
+        run: |
+          current=$(grep -A1 '^name = "slint"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+          # The newest stable version that is old enough; crates.io wants a user agent.
+          newest=$(curl -sf -A "flausch-ci (https://github.com/${{ github.repository }})" \
+              "https://crates.io/api/v1/crates/slint/versions?per_page=30" \
+            | jq -r --argjson days "$MIN_AGE_DAYS" '
+                [.versions[] | select(.yanked | not) | select(.num | test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))
+                 | select((.created_at | sub("\\.[0-9]+"; "") | fromdateiso8601) < now - $days * 86400)]
+                | .[0].num')
+          echo "Slint: $current, newest: $newest"
+          if [ -z "$newest" ] || [ "$newest" = null ] || [ "$newest" = "$current" ] \
+            || [ "$(printf '%s\n%s\n' "$current" "$newest" | sort -V | tail -1)" != "$newest" ]; then
+            echo "Up to date"
+            exit 0
+          fi
+          body="Slint $newest is out (we use $current): https://github.com/slint-ui/slint/releases/tag/v$newest
+
+          - [ ] \`slint\`, \`slint-build\` and \`i-slint-backend-testing\` (\`=$newest\`) in \`Cargo.toml\` and \`android/dev/Cargo.toml\`
+          - [ ] \`fontique\`: the version Slint uses (\`cargo tree -i fontique\`)
+          - [ ] Copy \`ui-libraries/material/src\` of tag \`v$newest\` into \`ui/material\` (unchanged) and update the tag in AGENTS.md
+          - [ ] Check which gaps of the Material library are fixed (slint-ui/slint#15235 to slint-ui/slint#15244)
+          - [ ] Check whether Android accessibility through AccessKit is in (#48)
+          - [ ] \`make ci\`, \`make apk TARGET=x86_64-linux-android\` and a look on the emulator"
+          echo "$body"
+          number=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body "$body"
+          else
+            gh issue create --title "$TITLE" --body "$body"
+          fi
