@@ -1169,6 +1169,8 @@ impl Controller {
                 notes: yarn.notes.as_str().into(),
             },
             amount: self.amount(yarn.units(), yarn),
+            planned: self.amount(self.library.planned(yarn), yarn),
+            free: self.amount(self.library.free(yarn), yarn),
             projects: projects.join(", ").into(),
         }
     }
@@ -1283,7 +1285,7 @@ impl Controller {
         }
     }
 
-    /// The yarns of the current project, and the stash yarns it could still get.
+    /// The yarns of the current project, and the stash yarns with something free it could still get.
     fn refresh_project_yarns(&self, store: &Store, project: &model::Project) {
         let yarns: Vec<ProjectYarnItem> = project
             .yarns
@@ -1301,7 +1303,9 @@ impl Controller {
             .library
             .sorted_yarns()
             .into_iter()
-            .filter(|y| !y.used_up() && !project.yarns.iter().any(|used| used.yarn == y.id))
+            .filter(|y| {
+                self.library.free(y) > 0 && !project.yarns.iter().any(|used| used.yarn == y.id)
+            })
             .map(|y| self.yarn_item(y))
             .collect();
         store.set_other_yarns(ModelRc::new(VecModel::from(yarns)));

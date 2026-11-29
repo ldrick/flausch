@@ -133,8 +133,11 @@ export struct YarnItem {
     // Color name and number, e.g. "Black 112".
     color: string,
     form: YarnForm,
-    // What is in the stash.
+    // What is in the stash, including what unfinished projects plan to use.
     amount: YarnAmount,
+    // Planned for unfinished projects, and what is free for others.
+    planned: YarnAmount,
+    free: YarnAmount,
     // The projects that use it, e.g. "Hat, Scarf".
     projects: string,
 }

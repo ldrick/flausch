@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-pub const LIBRARY_VERSION: u32 = 2;
+pub const LIBRARY_VERSION: u32 = 3;
 pub const SETTINGS_VERSION: u32 = 1;
 
 pub const MIN_ZOOM: f32 = 1.0;
@@ -305,7 +305,8 @@ impl Project {
 }
 
 /// A yarn used in a project: full `skeins` and part of one (`opened`, in the yarn's units: grams or
-/// tenths of a skein) came out of the stash.
+/// tenths of a skein). Until the project is finished it is only planned and still in the stash; a
+/// finished project used it up.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProjectYarn {
     pub yarn: u64,
@@ -485,7 +486,7 @@ pub struct Yarn {
     pub swatch: Option<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub notes: String,
-    /// Full skeins in the stash.
+    /// Full skeins in the stash, including what unfinished projects plan to use.
     #[serde(default)]
     pub quantity: u32,
     /// What is left of an opened skein, in units (`units_per_skein`): grams, or tenths of a skein.
@@ -753,6 +754,22 @@ impl Library {
             }
         }
         self.migrate_yarn_lines();
+        // Until version 2, yarn came out of the stash as soon as a project got it; now only when the
+        // project is finished.
+        if self.version < 3 {
+            for project in self
+                .projects
+                .iter()
+                .filter(|p| p.status != Status::Finished)
+            {
+                for used in &project.yarns {
+                    if let Some(yarn) = self.yarns.iter_mut().find(|y| y.id == used.yarn) {
+                        let units = yarn.units().saturating_add(used.units(yarn.unit()));
+                        yarn.set_units(units);
+                    }
+                }
+            }
+        }
         // Links to yarns and hooks that are gone.
         let yarns: Vec<u64> = self.yarns.iter().map(|y| y.id).collect();
         let hooks: Vec<u64> = self.hooks.iter().map(|h| h.id).collect();
@@ -815,8 +832,30 @@ impl Library {
             .is_some()
     }
 
+    /// Finishing a project takes its yarn out of the stash; opening it again puts the yarn back.
     pub fn set_status(&mut self, id: u64, status: Status, now: u64) -> bool {
-        self.touch(id, now).map(|p| p.status = status).is_some()
+        let Some(project) = self.touch(id, now) else {
+            return false;
+        };
+        let finished = (
+            project.status == Status::Finished,
+            status == Status::Finished,
+        );
+        project.status = status;
+        let used = project.yarns.clone();
+        if finished.0 != finished.1 {
+            for used in used {
+                if let Some(yarn) = self.yarns.iter_mut().find(|y| y.id == used.yarn) {
+                    let units = used.units(yarn.unit());
+                    yarn.set_units(if finished.1 {
+                        yarn.units().saturating_sub(units)
+                    } else {
+                        yarn.units().saturating_add(units)
+                    });
+                }
+            }
+        }
+        true
     }
 
     /// Keeps line breaks, but drops whitespace at the start and end.
@@ -1157,9 +1196,26 @@ impl Library {
         Some(self.yarns.remove(index))
     }
 
-    /// Sets how much of a stash yarn a project uses, in the yarn's units (`Yarn::unit`), taking it out of
-    /// the stash or putting it back. It can't take more than the stash has; 0 takes the yarn off the
-    /// project. Returns what the project uses now, or `None` if the project or the yarn doesn't exist.
+    /// What unfinished projects plan to use of a yarn, in its units.
+    pub fn planned(&self, yarn: &Yarn) -> u32 {
+        self.projects
+            .iter()
+            .filter(|p| p.status != Status::Finished)
+            .flat_map(|p| &p.yarns)
+            .filter(|u| u.yarn == yarn.id)
+            .map(|u| u.units(yarn.unit()))
+            .fold(0, u32::saturating_add)
+    }
+
+    /// What is in the stash of a yarn and not planned for a project, in its units.
+    pub fn free(&self, yarn: &Yarn) -> u32 {
+        yarn.units().saturating_sub(self.planned(yarn))
+    }
+
+    /// Sets how much of a stash yarn a project uses, in the yarn's units (`Yarn::unit`). It can't be more
+    /// than is free in the stash; 0 takes the yarn off the project. An unfinished project only plans
+    /// it, so the stash stays; a finished one used it, so the stash changes with it. Returns what the
+    /// project uses now, or `None` if the project or the yarn doesn't exist.
     pub fn set_project_yarn(
         &mut self,
         project: u64,
@@ -1167,16 +1223,16 @@ impl Library {
         units: u32,
         now: u64,
     ) -> Option<ProjectYarn> {
-        let stash = self.yarns.iter().find(|y| y.id == yarn)?;
-        let (unit, in_stash) = (stash.unit(), stash.units());
-        let used = self
-            .get(project)?
+        let stash = self.yarn(yarn)?;
+        let (unit, free) = (stash.unit(), self.free(stash));
+        let current = self.get(project)?;
+        let finished = current.status == Status::Finished;
+        let used = current
             .yarns
             .iter()
             .find(|y| y.yarn == yarn)
             .map_or(0, |y| y.units(unit));
-        let available = in_stash.saturating_add(used);
-        let units = units.min(available);
+        let units = units.min(free.saturating_add(used));
         let mut new = ProjectYarn {
             yarn,
             skeins: 0,
@@ -1184,10 +1240,11 @@ impl Library {
         };
         new.set_units(units, unit);
 
-        self.yarns
-            .iter_mut()
-            .find(|y| y.id == yarn)?
-            .set_units(available - units);
+        if finished {
+            let stash = self.yarns.iter_mut().find(|y| y.id == yarn)?;
+            let left = stash.units().saturating_add(used).saturating_sub(units);
+            stash.set_units(left);
+        }
         let project = self.touch(project, now)?;
         let index = project.yarns.iter().position(|y| y.yarn == yarn);
         match index {
@@ -1962,26 +2019,30 @@ mod tests {
     }
 
     #[test]
-    fn projects_take_yarn_out_of_the_stash() {
+    fn projects_plan_yarn_and_use_it_when_finished() {
         let mut lib = Library::default();
         let hat = lib.create("Hat", 1);
         let scarf = lib.create("Scarf", 1);
         // No weight: counted in tenths of a skein.
         let line = add_line(&mut lib, "", "Catania", None);
         let catania = add_color(&mut lib, line, "Rosa", 30);
-        let stash = |lib: &Library| lib.yarn(catania).unwrap().units();
+        let stash = |lib: &Library| {
+            let yarn = lib.yarn(catania).unwrap();
+            (yarn.units(), lib.planned(yarn), lib.free(yarn))
+        };
         let used = |lib: &mut Library, project, units| {
             lib.set_project_yarn(project, catania, units, 5)
                 .map(|u| (u.skeins, u.opened))
         };
 
+        // Planned yarn stays in the stash.
         assert_eq!(used(&mut lib, hat, 15), Some((1, 5)), "1.5 skeins");
-        assert_eq!(stash(&lib), 15);
+        assert_eq!(stash(&lib), (30, 15, 15));
         assert_eq!(lib.get(hat).unwrap().updated, 5);
-        // No more than the stash has.
+        // No more than is free.
         assert_eq!(used(&mut lib, scarf, 40), Some((1, 5)));
-        assert!(lib.yarn(catania).unwrap().used_up());
-        assert_eq!(used(&mut lib, hat, 30), Some((1, 5)), "none left");
+        assert_eq!(stash(&lib), (30, 30, 0));
+        assert_eq!(used(&mut lib, hat, 30), Some((1, 5)), "none free");
         let users: Vec<_> = lib
             .projects_with_yarn(catania)
             .iter()
@@ -1991,16 +2052,74 @@ mod tests {
 
         // Giving some back, and 0 takes the yarn off the project.
         assert_eq!(used(&mut lib, hat, 5), Some((0, 5)));
-        assert_eq!(stash(&lib), 10);
+        assert_eq!(stash(&lib), (30, 20, 10));
         assert_eq!(used(&mut lib, scarf, 0), Some((0, 0)));
-        assert_eq!(stash(&lib), 25);
+        assert_eq!(stash(&lib), (30, 5, 25));
         assert_eq!(lib.get(scarf).unwrap().yarns, []);
         assert_eq!(used(&mut lib, 99, 1), None);
         assert_eq!(lib.set_project_yarn(hat, 99, 1, 6), None);
 
+        // Finishing the hat uses its yarn up; paused is still unfinished.
+        assert!(lib.set_status(hat, Status::Paused, 6));
+        assert_eq!(stash(&lib), (30, 5, 25));
+        assert!(lib.set_status(hat, Status::Finished, 7));
+        assert_eq!(stash(&lib), (25, 0, 25));
+        assert!(lib.set_status(hat, Status::Finished, 7));
+        assert_eq!(stash(&lib), (25, 0, 25), "only once");
+        // A finished project changes the stash with what it used.
+        assert_eq!(used(&mut lib, hat, 10), Some((1, 0)));
+        assert_eq!(stash(&lib), (20, 0, 20));
+        assert_eq!(
+            used(&mut lib, hat, 40),
+            Some((3, 0)),
+            "no more than is left"
+        );
+        assert_eq!(stash(&lib), (0, 0, 0));
+        assert_eq!(used(&mut lib, hat, 20), Some((2, 0)));
+        assert_eq!(stash(&lib), (10, 0, 10));
+        // Opening it again puts the yarn back, planned.
+        assert!(lib.set_status(hat, Status::Active, 8));
+        assert_eq!(stash(&lib), (30, 20, 10));
+
+        // Deleting an unfinished project frees its yarn, a finished one keeps the stash as it is.
+        lib.set_project_yarn(scarf, catania, 10, 9);
+        lib.remove(scarf);
+        assert_eq!(stash(&lib), (30, 20, 10));
+        lib.set_status(hat, Status::Finished, 9);
+        lib.remove(hat);
+        assert_eq!(stash(&lib), (10, 0, 10));
+
+        // Taking yarn out by hand can leave less than is planned.
+        let shawl = lib.create("Shawl", 10);
+        lib.set_project_yarn(shawl, catania, 10, 10);
+        lib.set_yarn_units(catania, 5);
+        assert_eq!(stash(&lib), (5, 10, 0));
+
         // Deleting the yarn takes it off the projects.
         lib.remove_yarn(catania);
-        assert_eq!(lib.get(hat).unwrap().yarns, []);
+        assert_eq!(lib.get(shawl).unwrap().yarns, []);
+    }
+
+    #[test]
+    fn migrate_puts_planned_yarn_back_into_the_stash() {
+        // Version 2 took the yarn out of the stash when a project got it.
+        let json = r#"{"version":2,"next_id":5,"projects":[
+            {"id":1,"name":"Hat","created":1,"updated":1,"yarns":[{"yarn":4,"skeins":1}]},
+            {"id":2,"name":"Scarf","status":"finished","created":1,"updated":1,"yarns":[{"yarn":4,"skeins":2}]}],
+            "yarn_lines":[{"id":3,"name":"Catania"}],
+            "yarns":[{"id":4,"line":3,"color":"Rosa","quantity":1,"opened":5}]}"#;
+        let mut lib: Library = serde_json::from_str(json).unwrap();
+        lib.migrate();
+        let yarn = lib.yarn(4).unwrap();
+        assert_eq!(
+            (yarn.quantity, yarn.opened),
+            (2, 5),
+            "the hat's skein is back"
+        );
+        assert_eq!(lib.planned(yarn), 10);
+        assert_eq!(lib.version, LIBRARY_VERSION);
+        lib.migrate();
+        assert_eq!(lib.yarn(4).unwrap().quantity, 2, "only once");
     }
 
     #[test]
@@ -2015,7 +2134,11 @@ mod tests {
             let y = lib.yarn(paris).unwrap();
             (y.quantity, y.opened, y.grams())
         };
-        assert_eq!(stash(&lib), (1, 4, None), "1.4 skeins");
+        assert_eq!(
+            stash(&lib),
+            (2, 4, None),
+            "2.4 skeins, the hat only plans one"
+        );
 
         // The weight of the line becomes known: all its colors and what the hat used turn into
         // grams.
@@ -2026,13 +2149,17 @@ mod tests {
             ..YarnLineSpec::default()
         };
         assert!(lib.edit_yarn_line(line, &spec));
-        assert_eq!(stash(&lib), (1, 20, Some(70)));
+        assert_eq!(stash(&lib), (2, 20, Some(120)));
         assert_eq!(lib.yarn(white).unwrap().grams(), Some(50));
         assert_eq!(lib.get(hat).unwrap().yarns[0].units(50), 50);
 
         let used = lib.set_project_yarn(hat, paris, 83, 3).unwrap();
         assert_eq!((used.skeins, used.opened), (1, 33));
-        assert_eq!(stash(&lib), (0, 37, Some(37)));
+        assert_eq!(
+            stash(&lib),
+            (2, 20, Some(120)),
+            "planned, still in the stash"
+        );
         assert_eq!(convert_units(83, 50, 10), 17, "1.66 skeins are 1.7");
         assert!(!lib.edit_yarn_line(99, &spec));
     }
@@ -2167,7 +2294,8 @@ mod tests {
             [
                 ("Green", "", 10),
                 ("", "001", 100),
-                ("Black 112", "", 20),
+                // The hat's skein is back: it is only planned.
+                ("Black 112", "", 70),
                 ("7", "8", 0)
             ]
         );
