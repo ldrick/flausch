@@ -1297,31 +1297,6 @@ msgctxt "HookDialog"
 msgid "Type, e.g. ergonomic or Tunisian"
 msgstr "Art, z. B. ergonomisch oder tunesisch"
 
-#: ui/pages/about.slint:40
-msgctxt "InfoPage"
-msgid "About"
-msgstr "Info"
-
-#: ui/pages/about.slint:57
-msgctxt "InfoPage"
-msgid "About Flausch"
-msgstr "Über Flausch"
-
-#: ui/pages/about.slint:63
-msgctxt "InfoPage"
-msgid "Changelog"
-msgstr "Versionsverlauf"
-
-#: ui/pages/about.slint:68
-msgctxt "InfoPage"
-msgid "Donate"
-msgstr "Spenden"
-
-#: ui/pages/about.slint:73
-msgctxt "InfoPage"
-msgid "Website"
-msgstr "Website"
-
 #: ui/pages/settings.slint:120
 msgctxt "SettingsPage"
 msgid "General"
@@ -1967,11 +1942,6 @@ msgctxt "Drawer"
 msgid "Settings"
 msgstr "Einstellungen"
 
-#: ui/app.slint:122
-msgctxt "Drawer"
-msgid "About"
-msgstr "Info"
-
 #: ui/pages/hooks.slint:96
 msgctxt "HooksPage"
 msgid "Search hooks"
@@ -2052,3 +2022,27 @@ msgstr ""
 msgctxt "YarnGramsDialog"
 msgid "{} more free in the stash."
 msgstr "Noch {} frei im Vorrat."
+
+msgctxt "Drawer"
+msgid "About Flausch"
+msgstr "Über Flausch"
+
+msgctxt "Drawer"
+msgid "Changelog"
+msgstr "Versionsverlauf"
+
+msgctxt "Drawer"
+msgid "Donate"
+msgstr "Spenden"
+
+msgctxt "Drawer"
+msgid "Website"
+msgstr "Website"
+
+msgctxt "TextArea"
+msgid "Clear {}"
+msgstr "{} leeren"
+
+msgctxt "DrawerItem"
+msgid "Opens in the browser"
+msgstr "Öffnet sich im Browser"

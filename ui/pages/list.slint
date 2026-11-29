@@ -633,28 +633,28 @@ export component ListPage inherits Rectangle {
         border-color: Theme.accent;
         opacity: root.over-strip ? 0.9 : 0.45;
 
-        VerticalLayout {
-            alignment: center;
-            padding: 4px;
-            spacing: 6px;
-
-            HorizontalLayout {
-                alignment: center;
-                Icon {
-                    source: @image-url("../icons/chevron-left.svg");
-                    color: Theme.text;
-                    width: 22px;
-                    height: 22px;
-                }
-            }
-            Text {
-                text: @tr("Main list");
-                color: Theme.text;
-                font-size: Theme.font-small - 1px;
-                font-weight: 600;
-                horizontal-alignment: center;
-                wrap: word-wrap;
-            }
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: 12px;
+            source: @image-url("../icons/chevron-left.svg");
+            color: Theme.text;
+            width: 22px;
+            height: 22px;
+        }
+        // Along the strip, read from bottom to top, so it doesn't wrap.
+        Text {
+            width: parent.height - 56px;
+            height: root.strip-width;
+            x: (parent.width - self.width) / 2;
+            y: 34px + (parent.height - 34px - self.height) / 2;
+            transform-rotation: -90deg;
+            text: @tr("Main list");
+            color: Theme.text;
+            font-size: Theme.font-small;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
         }
     }
 
