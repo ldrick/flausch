@@ -211,6 +211,9 @@ export component PdfPage inherits Rectangle {
     property <bool> landscape: root.width > root.height;
 
     HorizontalLayout {
+        // Keeps the layout out of the page's own size, which `landscape` reads (else a binding loop).
+        x: 0;
+        y: 0;
         VerticalLayout {
             TopBar {
                 title: Store.current.pdf-title;

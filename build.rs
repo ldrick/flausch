@@ -3,18 +3,12 @@ use std::path::PathBuf;
 
 fn main() {
     let android = env::var("TARGET").unwrap().contains("android");
+    // The main file, the edition and the "@material" library come from slint-project.json.
     // The TalkBack bridge (src/a11y.rs) and the UI tests walk the element tree, which needs debug info.
-    // Slint's Material 3 components, vendored unchanged in ui/material (imported as "@material").
-    let manifest = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
-    let library_paths = std::collections::HashMap::from([(
-        "material".to_string(),
-        manifest.join("ui/material/material.slint"),
-    )]);
     let config = slint_build::CompilerConfiguration::new()
         .with_bundled_translations("lang")
-        .with_library_paths(library_paths)
         .with_debug_info(true);
-    slint_build::compile_with_config("ui/app.slint", config).expect("Slint build failed");
+    slint_build::compile_with_config(".", config).expect("Slint build failed");
     println!("cargo:rerun-if-changed=lang");
     embed_changelogs();
 

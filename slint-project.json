@@ -1,0 +1,9 @@
+{
+    // Read by build.rs and by Slint tools (slint-lsp, slint-viewer, the Slint plugin for coding agents).
+    "edition": "1.19",
+    "main": "ui/app.slint",
+    "library-paths": {
+        // Slint's Material 3 components, vendored unchanged.
+        "material": "ui/material/material.slint"
+    }
+}
