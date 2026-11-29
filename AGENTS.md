@@ -44,6 +44,9 @@ Versions are pinned, nothing floats:
   `target_sdk_version` in `Cargo.toml` and the F-Droid recipe repeat them; `cargo test` checks that they match.
   Dependabot doesn't know the SDK, so `android-sdk.yml` opens an issue once a month when newer stable versions
   exist. Raise the platform and `target_sdk_version` together.
+- Slint can't be updated by Dependabot: `i-slint-backend-testing` is pinned to the exact Slint version, so
+  `slint`, `slint-build` and it only move together (Dependabot logs "update_not_possible"). `slint-updates.yml`
+  opens an issue with the steps once a week when a new Slint release is at least 3 days old.
 - cargo-apk 0.10.0 in CI and in the F-Droid recipe.
 - Release APKs are reproducible, so F-Droid can ship our signature: the F-Droid recipe, `release.yml` and
   `make apk-release` build with the same `--remap-path-prefix` flags; change them together (`fdroid/README.md`).
