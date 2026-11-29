@@ -11,10 +11,17 @@ AVD              ?= flausch
 export ANDROID_HOME ANDROID_NDK_ROOT JAVA_HOME ANDROID_PLATFORM ANDROID_BUILD_TOOLS_VERSION
 export PATH := $(HOME)/.cargo/bin:$(PATH)
 
-.PHONY: run test check check-android deny ci apk apk-release install emulator site clean
+.PHONY: run run-mcp test check check-android deny ci apk apk-release install emulator site clean
 
 run:            ## Run the app on the desktop
 	cargo run
+
+# Slint's MCP server: agents read the element tree, send input and take screenshots over
+# http://127.0.0.1:$(MCP_PORT)/mcp. Desktop only (Android would need the INTERNET permission).
+# SLINT_BACKEND=headless runs it without a window.
+MCP_PORT ?= 8080
+run-mcp:        ## Run the app on the desktop with Slint's MCP server for coding agents
+	SLINT_EMIT_DEBUG_INFO=1 SLINT_MCP_PORT=$(MCP_PORT) cargo run --features slint/mcp
 
 test:           ## Run unit tests
 	cargo test

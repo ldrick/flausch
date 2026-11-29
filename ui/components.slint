@@ -145,7 +145,6 @@ export component Field inherits Rectangle {
                 width: max(parent.width - self.text-cursor-width, self.preferred-width);
                 height: 100%;
                 vertical-alignment: center;
-                single-line: true;
                 input-type: root.input-type;
                 color: MaterialPalette.on_surface;
                 selection-background-color: MaterialPalette.primary.with-alpha(0.5);
@@ -661,7 +660,6 @@ export component TopBar inherits HorizontalLayout {
     padding-left: root.show-back ? 4px : Theme.padding;
     padding-right: 8px;
     spacing: 4px;
-    alignment: stretch;
 
     if root.show-back: VerticalLayout {
         alignment: center;

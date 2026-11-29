@@ -15,6 +15,7 @@ line. If `cargo` is not on `PATH`, prefix commands with `export PATH=$HOME/.carg
 
 ```sh
 make run                 # desktop window (cargo run)
+make run-mcp             # the same with Slint's MCP server on 127.0.0.1:8080 (see "Driving the desktop app")
 make test                # cargo test: unit, controller (src/tests.rs) and UI tests (tests/)
 cargo test <name>        # run a single test (substring match)
 make check               # cargo fmt --check && cargo clippy --all-targets -- -D warnings
@@ -76,12 +77,13 @@ tests/ui.rs           UI tests: drive the app through accessibility labels; fixt
 android/java/.../FlauschHelper.java   Java helper (compiled by build.rs with javac + d8, embedded as classes.dex)
 android/dev/           "Flausch Dev": wrapper crate for debug APKs (own package id, label, icon with a "dev" badge)
 android/res/          launcher icon (knitted PNG layers; the monochrome themed icon is the vector wordmark)
+slint-project.json    edition (1.19), main file and the "@material" library; read by build.rs and Slint tools
 ui/
   app.slint           root window App: page switch, dialogs, notice, Back key, safe-area insets
   store.slint         Store global = the Rust↔UI contract (state properties, enums, structs, callbacks)
   theme.slint         Theme global (maps onto MaterialPalette), FlauschScheme (the Material color scheme), fonts
   components.slint    shared widgets (Card, PillButton, IconButton, Fab, TopBar, Dialog, Sheet, Field, Segmented, Switch, NavRow, Divider…)
-  material/           Slint Material Components (MIT), vendored unchanged, imported as "@material" (build.rs): the
+  material/           Slint Material Components (MIT), vendored unchanged, imported as "@material" (slint-project.json): the
                       `ui-libraries/material/src` folder of the Slint tag we use (v1.19.1); Dependabot doesn't
                       know it, so copy it again with every Slint update
   counter.slint       row counter blocks (RowCount, CounterButtons) for the part screen and the PDF view
@@ -366,8 +368,28 @@ The AVD uses Quick Boot (start in about 4 s instead of a cold boot) and the host
 start it with `-no-snapshot-save`/`-no-snapshot`. Shut it down with SIGTERM/SIGINT (stopping the process, Ctrl+C) so
 it saves the snapshot; a SIGKILL leaves the snapshot empty and the next start is a cold boot.
 
-On the desktop under Wayland, `env -u WAYLAND_DISPLAY` forces X11 so you can take screenshots with
-`import -window`. Synthetic clicks don't work there, so test interactions on the emulator.
+## Driving the desktop app (MCP)
+
+Most UI changes can be checked on the desktop: `make run-mcp` builds with `--features slint/mcp` and starts
+Slint's embedded MCP server at `http://127.0.0.1:8080/mcp` (`MCP_PORT=…` for another port). It lists the element
+tree, finds elements by `accessible-label` (the same labels TalkBack and `tests/ui.rs` use), clicks, types,
+scrolls and takes screenshots. With `SLINT_BACKEND=headless` it needs no window and renders at the design size
+(412×924); `FLAUSCH_DATA_DIR` keeps the real data out of it. Run it in the background and call the tools with curl:
+
+```sh
+FLAUSCH_DATA_DIR=$(mktemp -d) SLINT_BACKEND=headless make run-mcp   # background; wait for "MCP server listening"
+mcp() { curl -s -X POST http://127.0.0.1:8080/mcp -H 'Content-Type: application/json' \
+  -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$1\",\"arguments\":$2}}"; }
+W='{"index":"1","generation":"1"}'   # the window and its root element (from list_windows / get_window_properties)
+mcp query_element_descendants "{\"elementHandle\":$W,\"queryStack\":[{\"matchDescendants\":true},{\"matchElementAccessibleLabel\":\"Yarn\"}]}"
+mcp click_element '{"elementHandle":{"index":"2","generation":"1"}}'   # handle from the query
+mcp take_screenshot "{\"windowHandle\":$W}"                            # base64 PNG in result.content[].data
+```
+
+`tools/list` shows all tools. Never build the feature into an APK: on Android the server needs the INTERNET
+permission. Android-specific behavior (keyboard, Back, TalkBack, volume keys, PDF rendering) still needs the
+emulator. Without MCP, `env -u WAYLAND_DISPLAY` forces X11 under Wayland so `import -window` can take screenshots;
+synthetic clicks don't work there.
 
 ## Style
 
