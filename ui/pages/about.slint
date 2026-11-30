@@ -55,54 +55,55 @@ export component AboutPage inherits Rectangle {
 
                     about := VerticalLayout {
                         padding: 18px;
-                        spacing: 8px;
+                        spacing: 14px;
 
-                        HorizontalLayout {
-                            spacing: 12px;
-                            alignment: start;
+                        // The wordmark with how to say it and the version, centered like on the donate page.
+                        VerticalLayout {
+                            spacing: 2px;
                             Text {
                                 text: "Flausch";
                                 color: Theme.accent;
                                 font-family: Theme.font-logo;
-                                font-size: 40px;
-                                vertical-alignment: center;
+                                font-size: 56px;
+                                horizontal-alignment: center;
                             }
                             Text {
                                 text: "/flaʊʃ/";
                                 color: Theme.text-muted;
                                 font-size: Theme.font-body;
-                                vertical-alignment: center;
+                                horizontal-alignment: center;
                                 accessible-role: none;
                             }
                             Text {
                                 text: Store.version;
                                 color: Theme.text-muted;
-                                font-size: Theme.font-body;
+                                font-size: Theme.font-small;
                                 font-weight: 600;
-                                vertical-alignment: center;
+                                horizontal-alignment: center;
                             }
                         }
                         Text {
                             text: @tr("A crochet companion. Flausch is German for fluff and sounds like “fl”, then “ow” as in “now”, then “sh”.");
-                            color: Theme.text-muted;
-                            font-size: Theme.font-small;
+                            color: Theme.text;
+                            font-size: Theme.font-body;
                             wrap: word-wrap;
+                        }
+                        VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: @tr("Logo font: Montez by Astigmatic, Apache License 2.0");
+                                color: Theme.text-muted;
+                                font-size: Theme.font-small;
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                text: @tr("Icons: Material Symbols by Google, Apache License 2.0, and Tabler Icons, MIT License");
+                                color: Theme.text-muted;
+                                font-size: Theme.font-small;
+                                wrap: word-wrap;
+                            }
                         }
                         MadeWithLove { }
-                        Text {
-                            text: @tr("Logo font: Montez by Astigmatic, Apache License 2.0");
-                            color: Theme.text-muted;
-                            font-size: Theme.font-small;
-                            horizontal-alignment: center;
-                            wrap: word-wrap;
-                        }
-                        Text {
-                            text: @tr("Icons: Material Symbols by Google, Apache License 2.0, and Tabler Icons, MIT License");
-                            color: Theme.text-muted;
-                            font-size: Theme.font-small;
-                            horizontal-alignment: center;
-                            wrap: word-wrap;
-                        }
                         Rectangle {
                             height: 120px;
                             background: Theme.surface-muted;
