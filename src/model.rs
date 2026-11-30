@@ -796,7 +796,8 @@ impl Library {
             parts: Vec::new(),
             active_part: None,
             pdf: None,
-            status: Status::default(),
+            // A new project is planned; `Status::default()` is for data saved before projects had a status.
+            status: Status::Planned,
             notes: String::new(),
             created: now,
             updated: now,
@@ -1715,6 +1716,16 @@ mod tests {
     }
 
     #[test]
+    fn new_projects_are_planned_and_old_ones_without_status_in_progress() {
+        let mut lib = Library::default();
+        let id = lib.create("Hat", 1);
+        assert_eq!(lib.get(id).unwrap().status, Status::Planned);
+        let old: Project =
+            serde_json::from_str(r#"{"id":1,"name":"Old","created":1,"updated":1}"#).unwrap();
+        assert_eq!(old.status, Status::Active);
+    }
+
+    #[test]
     fn recent_groups_and_filters_by_status() {
         let mut lib = Library::default();
         let done = lib.create("Done", 1);
@@ -1725,6 +1736,8 @@ mod tests {
         lib.set_status(done, Status::Finished, 10);
         lib.set_status(planned, Status::Planned, 6);
         lib.set_status(paused, Status::Paused, 7);
+        lib.set_status(active, Status::Active, 8);
+        lib.set_status(newest, Status::Active, 9);
         let ids = |filter| -> Vec<u64> {
             lib.sorted(filter, ProjectSort::Recent)
                 .iter()
