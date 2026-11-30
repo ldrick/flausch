@@ -1071,6 +1071,11 @@ msgctxt "App"
 msgid "Folder deleted. Its projects are back in the main list."
 msgstr "Ordner gelöscht. Seine Projekte sind zurück in der Hauptliste."
 
+#: ui/app.slint
+msgctxt "App"
+msgid "Your data comes from a newer version of Flausch. A copy was kept. Please update the app."
+msgstr "Deine Daten stammen aus einer neueren Version von Flausch. Eine Kopie wurde aufbewahrt. Bitte aktualisiere die App."
+
 #: ui/pages/list.slint:15
 msgctxt "FolderCard"
 msgid "Folder {}, {n} project"

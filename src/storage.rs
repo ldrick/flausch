@@ -5,12 +5,12 @@ use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
-use serde::Serialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
-use crate::model::{LIBRARY_VERSION, Library, Settings};
+use crate::model::{LIBRARY_VERSION, Library, SETTINGS_VERSION, Settings};
 
 const LIBRARY_FILE: &str = "projects.json";
 const SETTINGS_FILE: &str = "settings.json";
@@ -73,7 +73,9 @@ impl Storage {
     }
 
     pub fn load_library(&self) -> Library {
-        let mut library: Library = load_or_default(&self.dir.join(LIBRARY_FILE));
+        let path = self.dir.join(LIBRARY_FILE);
+        keep_newer(&path, LIBRARY_VERSION);
+        let mut library: Library = load_or_default(&path);
         library.migrate();
         library
     }
@@ -83,7 +85,19 @@ impl Storage {
     }
 
     pub fn load_settings(&self) -> Settings {
-        load_or_default(&self.dir.join(SETTINGS_FILE))
+        let path = self.dir.join(SETTINGS_FILE);
+        keep_newer(&path, SETTINGS_VERSION);
+        let mut settings: Settings = load_or_default(&path);
+        settings.migrate();
+        settings
+    }
+
+    /// True if the projects or the settings were written by a newer Flausch (e.g. after going back to an older
+    /// version). Loading them keeps a copy of each first (`keep_newer`), because this version drops what it doesn't
+    /// know when it saves.
+    pub fn has_newer_data(&self) -> bool {
+        file_version(&self.dir.join(LIBRARY_FILE)) > LIBRARY_VERSION
+            || file_version(&self.dir.join(SETTINGS_FILE)) > SETTINGS_VERSION
     }
 
     pub fn save_settings(&self, settings: &Settings) -> io::Result<()> {
@@ -194,7 +208,13 @@ impl Storage {
                 project.pdf = None;
             }
         }
-        let settings = read_json(&mut zip, SETTINGS_FILE);
+        // Settings from a newer version are left out; the current ones stay.
+        let settings = read_json::<Settings>(&mut zip, SETTINGS_FILE)
+            .filter(|s| s.version <= SETTINGS_VERSION)
+            .map(|mut s| {
+                s.migrate();
+                s
+            });
         Ok(Backup { library, settings })
     }
 
@@ -271,6 +291,34 @@ fn remove_file(path: &Path) {
         && e.kind() != io::ErrorKind::NotFound
     {
         eprintln!("flausch: cannot remove {}: {e}", path.display());
+    }
+}
+
+/// The `version` of a JSON data file, 0 if it has none or can't be read.
+fn file_version(path: &Path) -> u32 {
+    #[derive(Deserialize)]
+    struct Versioned {
+        #[serde(default)]
+        version: u32,
+    }
+    fs::read(path)
+        .ok()
+        .and_then(|data| serde_json::from_slice::<Versioned>(&data).ok())
+        .map_or(0, |v| v.version)
+}
+
+/// Copies a data file from a newer version than `current` to `<name>.v<version>.json` (once), so nothing is lost
+/// when this version saves over it.
+fn keep_newer(path: &Path, current: u32) {
+    let version = file_version(path);
+    if version <= current {
+        return;
+    }
+    let copy = path.with_extension(format!("v{version}.json"));
+    if !copy.exists()
+        && let Err(e) = fs::copy(path, &copy)
+    {
+        eprintln!("flausch: cannot keep {}: {e}", path.display());
     }
 }
 
@@ -474,5 +522,271 @@ mod tests {
         let settings = storage.load_settings();
         assert!(settings.keep_screen_on);
         assert_eq!(settings.line_color, LineColor::Magenta);
+    }
+
+    /// Golden backups: one real backup per released data version, written by that release
+    /// (`write_golden_backup`). Exports from every earlier version must stay importable.
+    fn golden_backups() -> Vec<PathBuf> {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/backups");
+        let mut files: Vec<PathBuf> = fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|e| e == "zip"))
+            .collect();
+        files.sort();
+        files
+    }
+
+    /// The first data version that was released (1.0.0).
+    const FIRST_RELEASED_LIBRARY_VERSION: u32 = 2;
+
+    #[test]
+    fn every_released_data_version_has_a_golden_backup() {
+        let versions: Vec<u32> = golden_backups()
+            .iter()
+            .map(|path| {
+                let mut zip = ZipArchive::new(fs::File::open(path).unwrap()).unwrap();
+                read_json::<serde_json::Value>(&mut zip, LIBRARY_FILE).unwrap()["version"]
+                    .as_u64()
+                    .unwrap() as u32
+            })
+            .collect();
+        // The current version gets its backup in the release PR that ships it (see the release skill).
+        for version in FIRST_RELEASED_LIBRARY_VERSION..LIBRARY_VERSION {
+            assert!(
+                versions.contains(&version),
+                "no golden backup for data version {version}"
+            );
+        }
+    }
+
+    #[test]
+    fn golden_backups_restore() {
+        for path in golden_backups() {
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            let dir = tempfile::tempdir().unwrap();
+            let storage = Storage::new(dir.path().to_path_buf()).unwrap();
+            let backup = storage
+                .restore(&path)
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(backup.library.version, LIBRARY_VERSION, "{name}");
+            assert_eq!(storage.load_library(), backup.library, "{name}");
+            for pdf in backup
+                .library
+                .projects
+                .iter()
+                .filter_map(|p| p.pdf.as_ref())
+            {
+                assert!(storage.pdf_path(&pdf.file).exists(), "{name}: {}", pdf.file);
+            }
+            if name == "v1.0.1.zip" {
+                check_v1_0_1(&backup);
+            }
+        }
+    }
+
+    /// What 1.0.1 knew: projects with parts (also several pieces), status, notes and a PDF with a
+    /// reading line; settings.
+    fn check_v1_0_1(backup: &Backup) {
+        use crate::model::{Appearance, ProjectSort, Status};
+        let library = &backup.library;
+        let names: Vec<&str> = library.projects.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(
+            names,
+            ["Amigurumi bunny", "Winter hat", "Blanket", "Old scarf"]
+        );
+        let bunny = &library.projects[0];
+        assert_eq!(bunny.status, Status::Active);
+        assert_eq!(bunny.notes, "Safety eyes 8 mm");
+        let parts: Vec<(&str, u32, Option<u32>)> = bunny
+            .parts
+            .iter()
+            .map(|p| (p.name.as_str(), p.row, p.row_goal))
+            .collect();
+        assert_eq!(
+            parts,
+            [
+                ("Head", 9, Some(17)),
+                ("Leg", 5, Some(12)),
+                ("Ears", 3, None)
+            ]
+        );
+        assert_eq!(
+            (bunny.parts[1].quantity, bunny.parts[1].pieces_done),
+            (4, 1)
+        );
+        assert_eq!(bunny.active().unwrap().name, "Head");
+        let pdf = bunny.pdf.as_ref().unwrap();
+        assert_eq!(pdf.title, "Bunny pattern.pdf");
+        assert!(pdf.show_line);
+        assert_eq!(pdf.lines.get(&0), Some(&0.4));
+        let statuses: Vec<Status> = library.projects.iter().map(|p| p.status).collect();
+        assert_eq!(
+            statuses,
+            [
+                Status::Active,
+                Status::Finished,
+                Status::Planned,
+                Status::Paused
+            ]
+        );
+        assert!(library.folders.is_empty() && library.yarns.is_empty() && library.hooks.is_empty());
+        let settings = backup.settings.as_ref().unwrap();
+        assert_eq!(settings.version, SETTINGS_VERSION);
+        assert_eq!(settings.language, Language::De);
+        assert_eq!(settings.appearance, Appearance::Dark);
+        assert!(!settings.keep_screen_on && settings.volume_keys);
+        assert_eq!(settings.line_color, LineColor::Blue);
+        assert_eq!(settings.project_sort, ProjectSort::Name);
+    }
+
+    #[test]
+    fn data_from_a_newer_version_is_kept_before_it_is_saved_over() {
+        let dir = tempfile::tempdir().unwrap();
+        let storage = Storage::new(dir.path().to_path_buf()).unwrap();
+        let newer = LIBRARY_VERSION + 1;
+        let json = format!(r#"{{"version":{newer},"next_id":1,"projects":[],"knitting":"yes"}}"#);
+        fs::write(dir.path().join(LIBRARY_FILE), &json).unwrap();
+        assert!(storage.has_newer_data());
+        let library = storage.load_library();
+        storage.save_library(&library).unwrap();
+        let copy = dir.path().join(format!("projects.v{newer}.json"));
+        assert_eq!(fs::read_to_string(copy).unwrap(), json);
+        assert!(!storage.has_newer_data());
+
+        let settings = format!(r#"{{"version":{}}}"#, SETTINGS_VERSION + 1);
+        fs::write(dir.path().join(SETTINGS_FILE), &settings).unwrap();
+        assert!(storage.has_newer_data());
+        storage.load_settings();
+        let copy = dir
+            .path()
+            .join(format!("settings.v{}.json", SETTINGS_VERSION + 1));
+        assert_eq!(fs::read_to_string(copy).unwrap(), settings);
+    }
+
+    #[test]
+    fn settings_from_a_newer_version_are_left_out_of_a_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("backup.zip");
+        let library = r#"{"version":2,"next_id":1,"projects":[]}"#;
+        let settings = format!(r#"{{"version":{}}}"#, SETTINGS_VERSION + 1);
+        zip_with(
+            &path,
+            &[
+                (LIBRARY_FILE, library.as_bytes()),
+                (SETTINGS_FILE, settings.as_bytes()),
+            ],
+        );
+        assert_eq!(Storage::read_backup(&path).unwrap().settings, None);
+    }
+
+    /// Writes the golden backup of the current data version, with everything it knows, to
+    /// `$GOLDEN_OUT`. Run it before a release that changes the data version (see the release
+    /// skill), and extend it with every new kind of data:
+    /// `GOLDEN_OUT=tests/fixtures/backups/vX.Y.Z.zip cargo test --lib write_golden_backup -- --ignored`
+    #[test]
+    #[ignore = "writes a fixture for a release"]
+    fn write_golden_backup() {
+        use crate::model::{
+            Appearance, HookSpec, ProjectSort, Status, StatusFilter, YarnLineSpec, YarnSpec,
+            YarnUnit,
+        };
+        let out = std::env::var_os("GOLDEN_OUT").expect("GOLDEN_OUT");
+        let dir = tempfile::tempdir().unwrap();
+        let storage = Storage::new(dir.path().to_path_buf()).unwrap();
+        let mut lib = Library::default();
+        let now = 1_770_000_000;
+
+        let bunny = lib.create("Amigurumi bunny", now);
+        lib.set_notes(bunny, "Safety eyes 8 mm", now);
+        let head = lib
+            .add_part(bunny, &PartSpec::new("Head", Some(17)), now)
+            .unwrap();
+        let leg = lib
+            .add_part(
+                bunny,
+                &PartSpec {
+                    name: "Leg",
+                    row_goal: Some(12),
+                    quantity: 4,
+                },
+                now,
+            )
+            .unwrap();
+        for _ in 0..12 {
+            lib.increment(bunny, leg, now);
+        }
+        lib.next_piece(bunny, leg, now);
+        for _ in 0..9 {
+            lib.increment(bunny, head, now);
+        }
+        lib.activate_part(bunny, head);
+        let file = Storage::new_pdf_file(bunny, 1);
+        fs::copy(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pattern.pdf"),
+            storage.pdf_path(&file),
+        )
+        .unwrap();
+        let mut pdf = Pdf::new(file, "Bunny pattern.pdf".into());
+        pdf.show_line = true;
+        pdf.set_line(0, 0.4);
+        lib.get_mut(bunny).unwrap().pdf = Some(pdf);
+
+        let toys = lib.create_folder("Toys");
+        lib.move_to_folder(bunny, Some(toys));
+
+        let line = lib.add_yarn_line(
+            &YarnLineSpec {
+                brand: "Schachenmayr",
+                name: "Catania",
+                fiber: "Cotton",
+                weight: Some(50),
+                length: Some(125),
+                hooks: (Some(250), Some(350)),
+                notes: "",
+            },
+            now,
+        );
+        let white = lib
+            .add_yarn(
+                line,
+                &YarnSpec {
+                    color: "White",
+                    color_code: "106",
+                    swatch: Some("white"),
+                    notes: "",
+                    amount: 150,
+                },
+                now,
+            )
+            .unwrap();
+        lib.set_project_yarn(bunny, white, 50, now);
+        let hook = lib
+            .add_hook(
+                &HookSpec {
+                    size: Some(300),
+                    brand: "Clover",
+                    kind: "Amour",
+                },
+                now,
+            )
+            .unwrap();
+        lib.set_project_hook(bunny, hook, true, now);
+
+        let hat = lib.create("Winter hat", now + 1);
+        lib.set_status(hat, Status::Finished, now + 1);
+
+        let settings = Settings {
+            language: Language::De,
+            appearance: Appearance::Dark,
+            line_color: LineColor::Blue,
+            volume_keys: true,
+            haptics: false,
+            yarn_unit: YarnUnit::Grams,
+            project_filter: StatusFilter::All,
+            project_sort: ProjectSort::Name,
+            ..Settings::default()
+        };
+        storage.export(&lib, &settings, Path::new(&out)).unwrap();
     }
 }

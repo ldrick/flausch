@@ -54,6 +54,7 @@ pub fn start(app: &App, data_dir: PathBuf) -> Result<(), slint::PlatformError> {
         });
     });
 
+    let newer_data = storage.has_newer_data();
     let controller = Controller {
         app: app.as_weak(),
         library: storage.load_library(),
@@ -83,6 +84,9 @@ pub fn start(app: &App, data_dir: PathBuf) -> Result<(), slint::PlatformError> {
         c.refresh();
         c.create_missing_covers();
         c.check_incoming();
+        if newer_data {
+            c.notify(Notice::DataTooNew);
+        }
     });
     connect(app);
     platform::set_dark_theme(app.global::<Theme>().get_dark());
