@@ -284,11 +284,19 @@ fn search_finds_projects_by_part_name() {
     assert!(exists(&app, "Bunny") && exists(&app, "Scarf"));
 
     tap(&app, "Search");
+    assert!(!exists(&app, "Clear search"), "nothing to clear yet");
     type_into(&app, "Search", "ears");
     assert!(exists(&app, "Bunny"));
     assert!(!exists(&app, "Scarf"));
 
+    // ✕ clears the query but keeps the search open; ← closes it.
+    tap(&app, "Clear search");
+    assert!(store(&app).get_search_open());
+    assert_eq!(store(&app).get_query(), "");
+    assert!(exists(&app, "Scarf"));
+    type_into(&app, "Search", "ears");
     tap(&app, "Close search");
+    assert!(!store(&app).get_search_open());
     assert!(exists(&app, "Scarf"));
 }
 
@@ -944,6 +952,17 @@ fn crochet_hooks_get_their_us_size() {
     assert_eq!(store(&app).get_hooks().row_count(), 1);
     type_into(&app, "Search", "amour");
     assert_eq!(store(&app).get_hooks().row_count(), 2);
+    // Nothing found: a hint, and the page keeps its height (the navigation bar stays at the bottom).
+    type_into(&app, "Search", "xyz");
+    assert_eq!(store(&app).get_hooks().row_count(), 0);
+    assert!(find(&app, AccessibleRole::Text, "No matching hooks").is_some());
+    let tab = find(&app, AccessibleRole::Tab, "Hooks").unwrap();
+    let height = app
+        .window()
+        .size()
+        .to_logical(app.window().scale_factor())
+        .height;
+    assert!(tab.absolute_position().y > height / 2.0);
     tap(&app, "Close search");
     assert_eq!(store(&app).get_hooks().row_count(), 3);
 

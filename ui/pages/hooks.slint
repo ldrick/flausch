@@ -121,6 +121,21 @@ export component HooksPage inherits Rectangle {
             }
         }
 
+        // A search without results; it also keeps the page at full height.
+        if Store.has-hooks && Store.hooks.length == 0: VerticalLayout {
+            vertical-stretch: 1;
+            alignment: start;
+            padding: 40px;
+
+            Text {
+                text: @tr("No matching hooks");
+                color: Theme.text-muted;
+                font-size: Theme.font-body;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+
         if !Store.has-hooks: VerticalLayout {
             vertical-stretch: 1;
             alignment: center;

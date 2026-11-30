@@ -17,6 +17,8 @@ import android.graphics.pdf.PdfRenderer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import android.util.Log;
@@ -33,6 +35,7 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
+import android.widget.PopupWindow;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -85,11 +88,16 @@ public class FlauschHelper {
             public void onActivityResumed(Activity a) {
                 if (a == mActivity) {
                     onResumed();
+                    mHandler.removeCallbacks(mHandleWatch);
+                    mHandler.postDelayed(mHandleWatch, HANDLE_POLL_MS);
                 }
             }
 
             @Override
             public void onActivityPaused(Activity a) {
+                if (a == mActivity) {
+                    mHandler.removeCallbacks(mHandleWatch);
+                }
             }
 
             @Override
@@ -100,6 +108,7 @@ public class FlauschHelper {
             public void onActivityDestroyed(Activity a) {
             }
         });
+        mHandler.postDelayed(mHandleWatch, HANDLE_POLL_MS);
     }
 
     static native void onDocumentDone(int status, String text);
@@ -340,25 +349,88 @@ public class FlauschHelper {
     }
 
     public void hideTextHandles() {
-        mActivity.runOnUiThread(new Runnable() {
+        Runnable hide = new Runnable() {
             @Override
             public void run() {
-                try {
-                    View input = findView(mActivity.getWindow().getDecorView(), "SlintInputView");
-                    if (input == null) {
-                        return;
-                    }
-                    Class<?> view = input.getClass();
-                    Class<?> helper = Class.forName("SlintAndroidJavaHelper", true, view.getClassLoader());
-                    Method update = helper.getMethod("updateText", String.class, int.class, int.class, int.class,
-                            int.class);
-                    update.invoke(null, field(view, input, "mText"), field(view, input, "mCursorPosition"),
-                            field(view, input, "mAnchorPosition"), 0, 0);
-                } catch (ReflectiveOperationException | RuntimeException e) {
-                    Log.w("flausch", "cannot hide the text handles", e);
-                }
+                hideTextHandlesNow();
             }
-        });
+        };
+        mActivity.runOnUiThread(hide);
+        // Slint registers a field that was just focused with the input method only afterwards, and shows the
+        // handle again then (after a tap); hide it once more when that is done.
+        mHandler.postDelayed(hide, 150);
+    }
+
+    /**
+     * Hides the handles of Slint's text input (on the UI thread). {@code updateText} with the unchanged text makes
+     * Slint forget that the last touch was a tap, so it doesn't show them again with the next update; {@code
+     * hideCursor} hides them right away.
+     */
+    private void hideTextHandlesNow() {
+        try {
+            View input = findView(mActivity.getWindow().getDecorView(), "SlintInputView");
+            if (input == null) {
+                return;
+            }
+            Class<?> view = input.getClass();
+            // In the same package as the input view (dev.slint.android since Slint 1.19).
+            String name = view.getName();
+            String helperName = name.substring(0, name.length() - "SlintInputView".length()) + "SlintAndroidJavaHelper";
+            Class<?> helper = Class.forName(helperName, true, view.getClassLoader());
+            Method update = helper.getMethod("updateText", String.class, int.class, int.class, int.class,
+                    int.class);
+            update.invoke(null, field(view, input, "mText"), field(view, input, "mCursorPosition"),
+                    field(view, input, "mAnchorPosition"), 0, 0);
+            view.getMethod("hideCursor").invoke(input);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Log.w("flausch", "cannot hide the text handles", e);
+        }
+    }
+
+    // Android hides the cursor handle (the drop below the cursor) after a few seconds without input; Slint keeps
+    // it until the next key. Every HANDLE_POLL_MS while the app is in front, this checks whether the cursor handle
+    // shows and the text and cursor stayed the same, and hides it after HANDLE_TIMEOUT_MS.
+    private static final int HANDLE_POLL_MS = 500;
+    private static final int HANDLE_TIMEOUT_MS = 4000;
+    private final Handler mHandler = new Handler(Looper.getMainLooper());
+    private int mHandleShownMs;
+    private Object mHandleText;
+    private Object mHandleCursor;
+    private final Runnable mHandleWatch = new Runnable() {
+        @Override
+        public void run() {
+            checkCursorHandle();
+            mHandler.postDelayed(this, HANDLE_POLL_MS);
+        }
+    };
+
+    private void checkCursorHandle() {
+        try {
+            View input = findView(mActivity.getWindow().getDecorView(), "SlintInputView");
+            Object handle = input == null ? null : field(input.getClass(), input, "mCursorHandle");
+            PopupWindow popup = handle == null ? null : (PopupWindow) field(handle.getClass(), handle, "mPopupWindow");
+            if (popup == null || !popup.isShowing()) {
+                mHandleShownMs = 0;
+                return;
+            }
+            Object text = field(input.getClass(), input, "mText");
+            Object cursor = field(input.getClass(), input, "mCursorPosition");
+            if (mHandleShownMs == 0 || !text.equals(mHandleText) || !cursor.equals(mHandleCursor)) {
+                mHandleText = text;
+                mHandleCursor = cursor;
+                mHandleShownMs = HANDLE_POLL_MS;
+                return;
+            }
+            mHandleShownMs += HANDLE_POLL_MS;
+            if (mHandleShownMs >= HANDLE_TIMEOUT_MS) {
+                mHandleShownMs = 0;
+                hideTextHandlesNow();
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // Slint's input view changed: keep its behavior.
+            mHandler.removeCallbacks(mHandleWatch);
+            Log.w("flausch", "cannot watch the text handles", e);
+        }
     }
 
     // ---- Accessibility -------------------------------------------------------------------------
@@ -753,7 +825,8 @@ public class FlauschHelper {
     }
 
     private static View findView(View view, String className) {
-        if (view.getClass().getName().equals(className)) {
+        // The simple name: Slint's classes moved into a package (dev.slint.android) with 1.19.
+        if (view.getClass().getSimpleName().equals(className)) {
             return view;
         }
         if (view instanceof ViewGroup) {

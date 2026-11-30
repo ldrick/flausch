@@ -1575,6 +1575,11 @@ msgctxt "StashPage"
 msgid "No matching yarn"
 msgstr "Kein passendes Garn"
 
+#: ui/pages/hooks.slint
+msgctxt "HooksPage"
+msgid "No matching hooks"
+msgstr "Keine passenden Nadeln"
+
 #: ui/pages/stash.slint:296
 msgctxt "StashPage"
 msgid ""
@@ -1987,10 +1992,20 @@ msgctxt "MainTopBar"
 msgid "Search"
 msgstr "Suchen"
 
-#: ui/components.slint:922
-msgctxt "MainTopBar"
+#: ui/components.slint
+msgctxt "SearchPill"
 msgid "Close search"
 msgstr "Suche schließen"
+
+#: ui/components.slint
+msgctxt "SearchPill"
+msgid "Search"
+msgstr "Suchen"
+
+#: ui/components.slint
+msgctxt "SearchPill"
+msgid "Clear search"
+msgstr "Suche leeren"
 
 #: ui/app.slint:24
 msgctxt "MainNavigation"

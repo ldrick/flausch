@@ -91,7 +91,7 @@ export component ProgressBar inherits LinearProgressIndicator { }
 
 // An outlined text field (Material, like MUI's outlined variant): a frame whose label sits in it while the field is
 // empty and moves into a gap in its top edge once it has focus or text. Fields sit on the page background, which
-// also fills that gap. Without `show-label` (the search in `MainTopBar`) it is bare: no frame, and the placeholder
+// also fills that gap. Without `show-label` (the search in `SearchPill`) it is bare: no frame, and the placeholder
 // is only a hint that disappears when typing.
 export component Field inherits Rectangle {
     in property <string> label;
@@ -110,6 +110,10 @@ export component Field inherits Rectangle {
         // Cursor at the end, no select-all: the keyboard's Enter would replace a selection.
         input.set-selection-offsets(2147483647, 2147483647);
         Store.hide-text-handles();
+    }
+
+    public function clear-input-focus() {
+        input.clear-focus();
     }
 
     property <string> title: root.placeholder != "" ? root.placeholder : root.label;
@@ -884,10 +888,64 @@ export component Fab inherits Rectangle {
     }
 }
 
+// The search field of `MainTopBar`: a filled pill (like Signal's) with Back to close the search and, while there is
+// text, a button that clears it.
+component SearchPill inherits Rectangle {
+    in property <string> placeholder;
+    in-out property <string> text;
+    // False while the search closes: the field gives up the focus, so the keyboard goes away at once.
+    in property <bool> open;
+    callback close();
+    callback edited();
+
+    background: Theme.surface;
+    border-radius: self.height / 2;
+
+    changed open => {
+        if !root.open {
+            field.clear-input-focus();
+        }
+    }
+
+    HorizontalLayout {
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: @image-url("icons/back.svg");
+                label: @tr("Close search");
+                clicked => { root.close(); }
+            }
+        }
+        field := Field {
+            height: root.height;
+            horizontal-stretch: 1;
+            show-label: false;
+            inset: 4px;
+            label: @tr("Search");
+            placeholder: root.placeholder;
+            text <=> root.text;
+            changed text => { root.edited(); }
+            init => { self.focus-input(); }
+        }
+        if root.text != "": VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: @image-url("icons/close.svg");
+                label: @tr("Clear search");
+                clicked => {
+                    root.text = "";
+                    field.focus-input();
+                }
+            }
+        }
+    }
+}
+
 // The top bar of the main areas (like a center-aligned Material top app bar): ☰ for the drawer with settings and
 // about (Back instead when the page was opened from further in, e.g. the glossary from the PDF view), the title
-// in the middle, and the page's actions as children, then the search. The
-// search icon turns the title into a search field right in the bar, and itself into ✕; Back closes it, too.
+// in the middle, the page's actions as children, then the search and optionally ⋮. The search icon opens a
+// `SearchPill` over the whole bar with a circular reveal from the icon, like Signal; Back closes it, too, and the
+// circle shrinks back into the icon.
 export component MainTopBar inherits Rectangle {
     in property <string> title;
     in property <string> placeholder;
@@ -904,75 +962,104 @@ export component MainTopBar inherits Rectangle {
         root.text = "";
     }
 
+    // How far the search is open, 0 → 1 (Material's "linear out, slow in", as in Signal).
+    property <float> reveal: Store.search-open ? 1 : 0;
+    animate reveal {
+        duration: Theme.anim(400ms);
+        easing: cubic-bezier(0, 0, 0.2, 1);
+    }
+    // The circle grows from the middle of the search icon until it covers the farthest corner.
+    property <length> reveal-x: root.width - (root.has-menu ? 80px : 28px);
+    property <length> reveal-radius: sqrt(pow(max(root.reveal-x, root.width - root.reveal-x) / 1px, 2) + pow(root.height / 2px, 2)) * 1px;
+
     height: 64px;
 
-    // The title is centered on the whole bar, whatever the buttons on either side.
-    if !Store.search-open: Text {
-        x: 64px;
-        width: root.width - 128px;
-        height: root.height;
-        text: root.title;
-        color: MaterialPalette.on_surface;
-        font-size: MaterialTypography.title_large.font_size;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-        overflow: elide;
+    // The bar itself; hidden (also from TalkBack) once the search covers it.
+    Rectangle {
+        visible: root.reveal < 1;
+
+        // The title is centered on the whole bar, whatever the buttons on either side.
+        Text {
+            x: 64px;
+            width: root.width - 128px;
+            height: root.height;
+            text: root.title;
+            color: MaterialPalette.on_surface;
+            font-size: MaterialTypography.title_large.font_size;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        HorizontalLayout {
+            padding-left: 4px;
+            padding-right: 4px;
+            spacing: 4px;
+
+            VerticalLayout {
+                alignment: center;
+                if Store.top-level: IconButton {
+                    icon: @image-url("icons/menu.svg");
+                    label: @tr("Menu");
+                    clicked => { Store.drawer-open = true; }
+                }
+                if !Store.top-level: IconButton {
+                    icon: @image-url("icons/back.svg");
+                    label: @tr("Back");
+                    clicked => { Store.back(); }
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+            // The page's actions.
+            @children
+            if root.can-search: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("icons/search.svg");
+                    label: @tr("Search");
+                    clicked => { Store.search-open = true; }
+                }
+            }
+            if root.has-menu: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("icons/more.svg");
+                    label: @tr("More options");
+                    clicked => { root.open-menu(); }
+                }
+            }
+        }
     }
 
-    HorizontalLayout {
-        padding-left: 4px;
-        padding-right: 4px;
-        spacing: 4px;
+    // The search, inside a circle that grows from the search icon.
+    if root.reveal > 0: Rectangle {
+        property <length> radius: root.reveal * root.reveal-radius;
+        x: root.reveal-x - self.radius;
+        y: root.height / 2 - self.radius;
+        width: 2 * self.radius;
+        height: self.width;
+        border-radius: self.radius;
+        clip: true;
 
-        VerticalLayout {
-            alignment: center;
-            if Store.top-level: IconButton {
-                icon: @image-url("icons/menu.svg");
-                label: @tr("Menu");
-                clicked => { Store.drawer-open = true; }
-            }
-            if !Store.top-level: IconButton {
-                icon: @image-url("icons/back.svg");
-                label: @tr("Back");
-                clicked => { Store.back(); }
-            }
-        }
         Rectangle {
-            horizontal-stretch: 1;
+            x: -parent.x;
+            y: -parent.y;
+            width: root.width;
+            height: root.height;
+            background: Theme.background;
 
-            if Store.search-open: Field {
+            SearchPill {
+                x: 16px;
                 y: (parent.height - self.height) / 2;
+                width: parent.width - 32px;
                 height: MaterialStyleMetrics.size_48;
-                show-label: false;
-                inset: 4px;
-                label: @tr("Search");
                 placeholder: root.placeholder;
+                open: Store.search-open;
                 text <=> root.text;
-                changed text => { root.edited(); }
-                init => { self.focus-input(); }
-            }
-        }
-        // The page's actions; pages hide them while the search is open (`Store.search-open`).
-        @children
-        if root.can-search || Store.search-open: VerticalLayout {
-            alignment: center;
-            if !Store.search-open: IconButton {
-                icon: @image-url("icons/search.svg");
-                label: @tr("Search");
-                clicked => { Store.search-open = true; }
-            }
-            if Store.search-open: IconButton {
-                icon: @image-url("icons/close.svg");
-                label: @tr("Close search");
-                clicked => { root.close-search(); }
-            }
-        }
-        if root.has-menu && !Store.search-open: VerticalLayout {
-            alignment: center;
-            IconButton {
-                icon: @image-url("icons/more.svg");
-                label: @tr("More options");
-                clicked => { root.open-menu(); }
+                edited => { root.edited(); }
+                close => { root.close-search(); }
             }
         }
     }
