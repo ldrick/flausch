@@ -33,8 +33,9 @@ git switch -c <type>/<n>-<short-name>   # e.g. feat/5-crochet-hooks
 - Model changes in `model.rs` (no slint) with unit tests; new data stays optional on disk
   (`serde(default, skip_serializing_if)`), or add a migration with a test.
 - UI reads `Store` and calls callbacks; logic stays in Rust.
-- New icons: 24×24 stroke SVGs like the others in `ui/icons/`. Render and look at them before using them, e.g.
-  with `resvg-py` in a venv in the scratchpad (ImageMagick renders them blank).
+- New icons: Material Symbols Rounded (24px, weight 400) like the others in `ui/icons/`, or another free set
+  when Material lacks one (see "Icons" in `AGENTS.md`). Render and look at them before using them, e.g. with
+  `resvg` (ImageMagick renders stroke SVGs blank).
 - A flow in `tests/ui.rs` through accessibility labels, plus controller tests in `src/tests.rs` where useful.
 - Every new string translated in `lang/de/LC_MESSAGES/flausch.po` (see "Translations" in `AGENTS.md`;
   German uses "du"). Check that German labels fit, especially sheet titles next to the trash icon.

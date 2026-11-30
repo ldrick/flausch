@@ -342,6 +342,8 @@ export global Store {
     in property <bool> keep-screen-on: true;
     in property <LineColor> line-color: LineColor.magenta;
     in property <bool> volume-keys;
+    // A short vibration when a tab or a counter button is tapped (`tap-feedback`).
+    in property <bool> haptics: true;
     // Yarn is counted in grams instead of skeins (yarns with grams per skein only).
     in property <bool> yarn-in-grams;
     // A backup is being written, chosen or restored.
@@ -475,6 +477,9 @@ export global Store {
     callback set-keep-screen-on(bool);
     callback set-line-color(LineColor);
     callback set-volume-keys(bool);
+    callback set-haptics(bool);
+    // A tab or a counter button was touched: vibrates briefly if `haptics` is on.
+    callback tap-feedback();
     callback set-yarn-in-grams(bool);
     callback export-backup();
     // Lets the user choose a backup, then opens the restore dialog.

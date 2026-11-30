@@ -57,6 +57,17 @@ export global Theme {
 
     out property <duration> animation: MaterialAnimations.standard_accelerate_duration;
 
+    // Motion. False when Android's "Remove animations" is on (set from Rust on start and resume); every duration
+    // goes through `anim`, so everything then jumps straight to its end state.
+    in property <bool> motion: true;
+    public pure function anim(d: duration) -> duration {
+        return motion ? d : 0ms;
+    }
+    // Overlays coming in (drawer, sheet, dialog, notice; easing `MaterialAnimations.emphasized_easing`) and the
+    // menu, from Material 3's motion tokens.
+    out property <duration> enter-duration: MaterialAnimations.standard_decelerate_duration;
+    out property <duration> menu-duration: MaterialAnimations.standard_fast_duration;
+
     // Reading line in the PDF view. It is drawn on the page, so the colors don't follow `dark`.
     out property <length> line-width: 3px;
     out property <color> on-line: #ffffff;

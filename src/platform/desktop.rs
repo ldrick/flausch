@@ -26,6 +26,13 @@ pub fn keep_screen_on(_on: bool) {}
 
 pub fn set_dark_theme(_dark: bool) {}
 
+pub fn tap_feedback() {}
+
+/// Animations are on unless `FLAUSCH_NO_ANIMATIONS` is set (to try how the app behaves without them).
+pub fn animations_enabled() -> bool {
+    std::env::var_os("FLAUSCH_NO_ANIMATIONS").is_none()
+}
+
 pub fn hide_text_handles() {}
 
 pub fn set_volume_keys(_on: bool) {}

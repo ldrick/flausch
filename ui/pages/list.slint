@@ -337,7 +337,7 @@ component ProjectList inherits VerticalLayout {
                 : index > root.dragged && index <= root.target ? -root.step
                 : index < root.dragged && index >= root.target ? root.step : 0;
             animate y {
-                duration: root.dragged >= 0 && index != root.dragged ? 150ms : 0ms;
+                duration: root.dragged >= 0 && index != root.dragged ? Theme.anim(150ms) : 0ms;
             }
             width: parent.width;
             // See-through above a drop target, so the target shows.
@@ -531,7 +531,7 @@ export component ListPage inherits Rectangle {
                     height: 32px;
                     // A dragged active card can't go there; out of its way, so it doesn't pass under it.
                     opacity: active-list.dragged >= 0 ? 0 : 1;
-                    animate opacity { duration: 150ms; }
+                    animate opacity { duration: Theme.anim(150ms); }
                     accessible-role: button;
                     accessible-label: Store.finished-open ? @tr("Hide finished projects ({})", Store.finished.length) : @tr("Show finished projects ({})", Store.finished.length);
                     accessible-expandable: true;
@@ -566,7 +566,7 @@ export component ListPage inherits Rectangle {
                 finished-list := ProjectList {
                     items: Store.finished-open ? Store.finished : [];
                     opacity: active-list.dragged >= 0 ? 0 : 1;
-                    animate opacity { duration: 150ms; }
+                    animate opacity { duration: Theme.anim(150ms); }
                     drop-target: root.drop-target;
                     drag-done => { flick.drag-done(); }
                 }

@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use flausch::{App, ChangeItem, DialogKind, Language, ProjectSort, Screen, Store};
+use flausch::{App, ChangeItem, DialogKind, Language, ProjectSort, Screen, Store, Theme};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use slint::platform::{Key, WindowEvent};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
@@ -14,6 +14,8 @@ fn launch(dir: &Path) -> App {
     flausch::stop();
     let app = App::new().unwrap();
     flausch::start(&app, dir.to_path_buf()).unwrap();
+    // Without animations, elements stand where they end up right away (`settle` only advances 1 ms).
+    app.global::<Theme>().set_motion(false);
     app
 }
 
@@ -679,6 +681,12 @@ fn the_settings_hold_only_settings() {
         .invoke_accessible_default_action();
     settle();
     assert!(!store(&app).get_keep_screen_on());
+    assert!(store(&app).get_haptics());
+    find(&app, AccessibleRole::Switch, "Vibrate on tap")
+        .unwrap()
+        .invoke_accessible_default_action();
+    settle();
+    assert!(!store(&app).get_haptics());
     tap(&app, "Backup");
     assert_eq!(store(&app).get_screen(), Screen::Backup);
     assert!(exists(&app, "Export") && exists(&app, "Import"));
@@ -1174,4 +1182,43 @@ fn the_navigation_bar_and_the_drawer() {
     assert!(store(&app).get_drawer_open());
     go_back(&app);
     assert!(!store(&app).get_drawer_open());
+}
+
+#[test]
+fn the_navigation_bar_marks_the_open_tab() {
+    let (app, _dir) = fresh();
+    let selected = |label| {
+        find(&app, AccessibleRole::Tab, label)
+            .unwrap()
+            .accessible_item_selected()
+    };
+    assert_eq!(selected("Projects"), Some(true));
+    assert_eq!(selected("Yarn"), Some(false));
+    tap(&app, "Yarn");
+    assert_eq!(store(&app).get_screen(), Screen::Stash);
+    assert_eq!(selected("Yarn"), Some(true));
+    assert_eq!(selected("Projects"), Some(false));
+    tap(&app, "Glossary");
+    assert_eq!(store(&app).get_screen(), Screen::Abbreviations);
+    assert_eq!(selected("Glossary"), Some(true));
+    tap(&app, "Projects");
+    assert_eq!(store(&app).get_screen(), Screen::List);
+    assert_eq!(selected("Projects"), Some(true));
+}
+
+#[test]
+fn overlays_slide_in_unless_animations_are_off() {
+    let (app, _dir) = fresh();
+    let settings_x = |app: &App| control(app, "Settings").map(|e| e.absolute_position().x);
+    // Off (Android's "Remove animations"): the drawer is in place at once.
+    tap(&app, "Menu");
+    let rest = settings_x(&app).unwrap();
+    store(&app).set_drawer_open(false);
+    settle();
+    // On: it slides in from the left.
+    app.global::<Theme>().set_motion(true);
+    tap(&app, "Menu");
+    assert!(settings_x(&app).is_none_or(|x| x < rest));
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(600));
+    assert_eq!(settings_x(&app), Some(rest));
 }
