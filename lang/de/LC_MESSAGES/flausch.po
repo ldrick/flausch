@@ -1972,6 +1972,11 @@ msgctxt "MainTopBar"
 msgid "Menu"
 msgstr "Menü"
 
+#: ui/components.slint
+msgctxt "MainTopBar"
+msgid "More options"
+msgstr "Weitere Optionen"
+
 #: ui/components.slint:892
 msgctxt "MainTopBar"
 msgid "Back"

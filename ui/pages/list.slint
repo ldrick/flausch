@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, Screen, FolderItem, ProjectItem, ProjectStatus, StatusFilter } from "../store.slint";
-import { Card, Fab, Chips, Icon, IconButton, PillButton, MainTopBar, ProgressBar, TopBar } from "../components.slint";
+import { Card, Fab, Chips, Icon, IconButton, MenuItem, PillButton, MainTopBar, ProgressBar, TopBar, TopMenu } from "../components.slint";
 
 component FolderCard inherits Card {
     in property <FolderItem> folder;
@@ -419,30 +419,15 @@ export component ListPage inherits Rectangle {
             }
         }
 
-        // At the top level: new folder, sort and the search.
+        // At the top level: the search and a ⋮ menu with new folder and sort (at the end of the page).
         if !root.in-folder: MainTopBar {
             title: @tr("Projects");
             placeholder: @tr("Search projects");
             can-search: Store.has-projects;
+            has-menu: !root.empty;
             text <=> Store.query;
             edited => { Store.query-changed(); }
-
-            if !root.empty && !Store.search-open: VerticalLayout {
-                alignment: center;
-                IconButton {
-                    icon: @image-url("../icons/folder-plus.svg");
-                    label: @tr("New folder");
-                    clicked => { Store.dialog = DialogKind.create-folder; }
-                }
-            }
-            if Store.has-projects && !Store.search-open: VerticalLayout {
-                alignment: center;
-                IconButton {
-                    icon: @image-url("../icons/sort.svg");
-                    label: @tr("Sort");
-                    clicked => { Store.dialog = DialogKind.sort; }
-                }
-            }
+            open-menu => { Store.menu-open = true; }
         }
         if Store.has-projects: Chips {
             options: [
@@ -664,5 +649,25 @@ export component ListPage inherits Rectangle {
         text: @tr("New project");
         icon: @image-url("../icons/plus.svg");
         clicked => { Store.dialog = DialogKind.create; }
+    }
+
+    // The ⋮ menu of the top bar.
+    if Store.menu-open && !root.in-folder: TopMenu {
+        MenuItem {
+            icon: @image-url("../icons/folder-plus.svg");
+            text: @tr("New folder");
+            clicked => {
+                Store.menu-open = false;
+                Store.dialog = DialogKind.create-folder;
+            }
+        }
+        if Store.has-projects: MenuItem {
+            icon: @image-url("../icons/sort.svg");
+            text: @tr("Sort");
+            clicked => {
+                Store.menu-open = false;
+                Store.dialog = DialogKind.sort;
+            }
+        }
     }
 }

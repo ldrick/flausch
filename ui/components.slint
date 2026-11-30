@@ -894,7 +894,10 @@ export component MainTopBar inherits Rectangle {
     in-out property <string> text;
     // No search, e.g. while the page has nothing to search.
     in property <bool> can-search: true;
+    // A ⋮ button right of the search that calls `open-menu` (the page shows a `TopMenu`).
+    in property <bool> has-menu;
     callback edited();
+    callback open-menu();
 
     function close-search() {
         Store.search-open = false;
@@ -962,6 +965,14 @@ export component MainTopBar inherits Rectangle {
                 icon: @image-url("icons/close.svg");
                 label: @tr("Close search");
                 clicked => { root.close-search(); }
+            }
+        }
+        if root.has-menu && !Store.search-open: VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: @image-url("icons/more.svg");
+                label: @tr("More options");
+                clicked => { root.open-menu(); }
             }
         }
     }

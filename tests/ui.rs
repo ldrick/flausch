@@ -304,8 +304,11 @@ fn projects_are_organized_in_folders() {
         "no folder row without folders"
     );
 
-    // A new folder opens right away, and projects created in it stay there.
+    // A new folder (from the ⋮ menu) opens right away, and projects created in it stay there.
+    tap(&app, "More options");
+    assert!(store(&app).get_menu_open());
     tap(&app, "New folder");
+    assert!(!store(&app).get_menu_open());
     type_into(&app, "Name", "Toys");
     tap(&app, "Create");
     assert_eq!(store(&app).get_folder().name, "Toys");
@@ -400,6 +403,7 @@ fn the_list_can_be_sorted_by_name() {
     };
     assert_eq!(names(&app), ["Hat", "bunny"]);
 
+    tap(&app, "More options");
     tap(&app, "Sort");
     assert_eq!(store(&app).get_dialog(), DialogKind::Sort);
     tap(&app, "Name");

@@ -130,7 +130,8 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   (`Store.top-level`, `Controller::top_level`; `Store.open-tab` → `Controller::open_tab` sets `nav` to the list
   plus that tab, so Back from a tab goes to the projects; the projects tab again closes an open folder). Their top
   bar (`MainTopBar` in `components.slint`, like Ente Auth) has ☰ on the left, the title in the middle, the page's
-  actions and a search icon on the right; the icon turns the title
+  actions and a search icon on the right (optionally followed by a ⋮ menu: `has-menu`, a `TopMenu` on the page; the
+  project list keeps New folder and Sort there); the icon turns the title
   into a search field right in the bar (`Store.search-open`; ✕ or Back closes it and clears the query, a new tab
   starts over, pages further in keep it). ☰ opens the navigation drawer (`Drawer`, `Store.drawer-open`, closed by
   a tap outside, Back and every screen change) with the wordmark, Settings, a divider and the info pages (Back from a page opened there opens the drawer
