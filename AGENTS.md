@@ -109,7 +109,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   own row counter and an optional row goal. `active_part` is the part opened last; the counter in the PDF view
   counts it (switchable there, and expandable to a large counter: `Store.counter-expanded`, Back collapses it;
   below the page in portrait, beside it in landscape),
-  and the project list shows it. Adding a part makes it active but stays on the project screen. The "New project" form also sets status, parts,
+  and the project list shows it. Adding a part makes it active but stays on the project screen. The "New project" form also sets status (planned by default, like every new project), parts,
   notes and the PDF (picked into `pdfs/0-….pdf` and kept in `Controller::new_pdf`, the parts in `Controller::new_parts`
   until Create; Back or cancel drops both). A part typed in but not added yet is added on Create; the first part is
   active. The PDF view has a

@@ -104,10 +104,13 @@ fn store(app: &App) -> Store<'_> {
     app.global::<Store>()
 }
 
+/// Creates a project in progress (new ones are planned).
 fn create_project(app: &App, name: &str) {
     tap(app, "New project");
     type_into(app, "Name", name);
     tap(app, "Create");
+    // On the project screen.
+    tap(app, "In progress");
 }
 
 fn add_part(app: &App, name: &str, rows: &str) {
@@ -1221,4 +1224,14 @@ fn overlays_slide_in_unless_animations_are_off() {
     assert!(settings_x(&app).is_none_or(|x| x < rest));
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(600));
     assert_eq!(settings_x(&app), Some(rest));
+}
+
+#[test]
+fn new_projects_start_as_planned() {
+    let (app, _dir) = fresh();
+    tap(&app, "New project");
+    type_into(&app, "Name", "Blanket");
+    tap(&app, "Create");
+    go_back(&app);
+    assert!(exists(&app, "Blanket (Planned)"));
 }
