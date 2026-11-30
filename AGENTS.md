@@ -131,9 +131,10 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   plus that tab, so Back from a tab goes to the projects; the projects tab again closes an open folder). Their top
   bar (`MainTopBar` in `components.slint`, like Ente Auth) has ☰ on the left, the title in the middle, the page's
   actions and a search icon on the right (optionally followed by a ⋮ menu: `has-menu`, a `TopMenu` on the page; the
-  project list keeps New folder and Sort there); the icon turns the title
-  into a search field right in the bar (`Store.search-open`; ✕ or Back closes it and clears the query, a new tab
-  starts over, pages further in keep it). ☰ opens the navigation drawer (`Drawer`, `Store.drawer-open`, closed by
+  project list keeps New folder and Sort there); the icon opens a search field over the whole bar, like Signal: a
+  filled pill (`SearchPill`) with ← to close and ✕ to clear while there is text, revealed by a circle that grows
+  from the search icon in 400 ms and shrinks back into it (`Store.search-open`; ← or Back closes it and clears the
+  query, a new tab starts over, pages further in keep it). ☰ opens the navigation drawer (`Drawer`, `Store.drawer-open`, closed by
   a tap outside, Back and every screen change) with the wordmark, Settings, a divider and the info pages (Back from a page opened there opens the drawer
   again: `Controller::from_drawer`); opened from further in (the
   abbreviations from the PDF view) it shows Back instead and there is no navigation bar. Top bars and sheets have
@@ -335,10 +336,14 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   the keyboard (Slint keeps the focused field in view).
 - `Field.focus-input()` puts the cursor at the end instead of selecting everything: Gboard's Enter replaces a
   selection, which erased the name when jumping to the next field.
-- Slint shows Android's cursor handles whenever the last touch was a tap, also when a dialog focuses a field from
-  code. `Field.focus-input()` therefore calls `Store.hide-text-handles()` → `FlauschHelper.hideTextHandles`, which
-  sends the unchanged text through Slint's `SlintAndroidJavaHelper.updateText` (reflection). Tapping or selecting
-  text still shows the handles.
+- The cursor should be a blinking bar; Android shows the handle (the drop below it) only after a tap into the
+  text and hides it after a few seconds. Slint shows it after any tap, also when a field is focused from code, and
+  keeps it. So `Field.focus-input()` calls `Store.hide-text-handles()` → `FlauschHelper.hideTextHandles`, which
+  sends the unchanged text through Slint's `SlintAndroidJavaHelper.updateText` (Slint then forgets the tap) and
+  calls `SlintInputView.hideCursor()`, at once and again after 150 ms (Slint registers the field with the input
+  method only after `init`). A watcher in `FlauschHelper` (every 500 ms while the app is in front) hides the cursor
+  handle after 4 s without a change, like Android. All of it goes through reflection: Slint's classes live in
+  `dev.slint.android` since 1.19 (matched by simple name); check it after every Slint update.
 - Rust `stderr` shows up in logcat under the tag `RustStdoutStderr`. ANR traces:
   `adb shell dumpsys dropbox --print data_app_anr`.
 - After changing the Java helper, check the call signatures in `platform/android.rs` (jni 0.22: names and
