@@ -30,7 +30,32 @@ export component PatternCard inherits Card {
         padding-right: 6px;
         spacing: 14px;
 
-        VerticalLayout {
+        // The first page of the pattern, top-aligned like a book cover (as in the project list); the icon until
+        // it is rendered and in the new project form.
+        if !root.draft && Store.current.has-cover: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 42px;
+                height: 56px;
+                border-radius: Theme.radius-small;
+                clip: true;
+                background: #ffffff;
+
+                Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: Store.current.cover;
+                    image-fit: cover;
+                    vertical-alignment: top;
+                }
+                Rectangle {
+                    border-radius: parent.border-radius;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                }
+            }
+        }
+        if root.draft || !Store.current.has-cover: VerticalLayout {
             alignment: center;
             Rectangle {
                 width: 40px;

@@ -451,6 +451,30 @@ fn only_valid_pdfs_are_imported() {
 }
 
 #[test]
+fn the_project_screen_shows_the_cover_of_the_pattern() {
+    let h = Harness::new();
+    let (id, _) = project_with_part();
+    let file = import(id, 1, PATTERN);
+    // A cover as the worker writes it after the import (`pdf::Covers`).
+    let cover = ctl(|c| c.storage.cover_path(&file));
+    std::fs::create_dir_all(cover.parent().unwrap()).unwrap();
+    let mut encoder = png::Encoder::new(std::fs::File::create(&cover).unwrap(), 2, 3);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder
+        .write_header()
+        .unwrap()
+        .write_image_data(&[255; 2 * 3 * 4])
+        .unwrap();
+    ctl(|c| c.refresh());
+    let current = h.store().get_current();
+    assert!(current.has_cover);
+    assert_eq!(
+        (current.cover.size().width, current.cover.size().height),
+        (2, 3)
+    );
+}
+
+#[test]
 fn the_pdf_view_is_saved_after_a_pause() {
     let h = Harness::new();
     let (id, _) = project_with_part();
