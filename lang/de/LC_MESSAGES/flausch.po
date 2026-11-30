@@ -900,6 +900,21 @@ msgctxt "AboutPage"
 msgid "Logo font: Montez by Astigmatic, Apache License 2.0"
 msgstr "Logo-Schrift: Montez von Astigmatic, Apache-Lizenz 2.0"
 
+#: ui/pages/about.slint
+msgctxt "AboutPage"
+msgid "Icons: Material Symbols by Google, Apache License 2.0, and Tabler Icons, MIT License"
+msgstr "Icons: Material Symbols von Google, Apache-Lizenz 2.0, und Tabler Icons, MIT-Lizenz"
+
+#: ui/pages/settings.slint
+msgctxt "SettingsPage"
+msgid "Vibrate on tap"
+msgstr "Beim Tippen vibrieren"
+
+#: ui/pages/settings.slint
+msgctxt "SettingsPage"
+msgid "Navigation bar and row counter"
+msgstr "Navigationsleiste und Reihenzähler"
+
 #: ui/app.slint:348
 msgctxt "ProjectDialog"
 msgid "Add PDF pattern"

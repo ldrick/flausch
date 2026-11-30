@@ -1,8 +1,8 @@
 import { Palette } from "std-widgets.slint";
-import { MaterialPalette, MaterialStyleMetrics, MaterialTypography, MaterialWindow, NavigationBar } from "@material";
+import { MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, MaterialWindow } from "@material";
 import { FlauschScheme, Theme, Appearance, LineColor } from "theme.slint";
 import { Store, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize } from "store.slint";
-import { Card, Dialog, DialogButtons, Field, Icon, IconButton, Keyboard, PillButton, ButtonKind, Chips, Sheet, TextArea } from "components.slint";
+import { Card, Dialog, DialogButtons, Field, Icon, IconButton, Keyboard, NavBar, NavMotion, PillButton, ButtonKind, Chips, Sheet, TextArea } from "components.slint";
 import { ListPage } from "pages/list.slint";
 import { MaterialPicker, PatternCard, ProjectPage, SectionTitle, YarnGramsDialog } from "pages/project.slint";
 import { PartPage } from "pages/part.slint";
@@ -15,13 +15,13 @@ import { HooksPage, HookDialog } from "pages/hooks.slint";
 
 export { Store, Theme, Appearance, LineColor, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize }
 
-// The navigation bar of the main areas (Material), shown on their top level.
-component MainNavigation inherits NavigationBar {
+// The navigation bar of the main areas, shown on their top level.
+component MainNavigation inherits NavBar {
     items: [
-        { icon: @image-url("icons/projects.svg"), text: @tr("Projects") },
-        { icon: @image-url("icons/yarn.svg"), text: @tr("Yarn") },
-        { icon: @image-url("icons/hook.svg"), text: @tr("Hooks") },
-        { icon: @image-url("icons/book.svg"), text: @tr("Glossary") },
+        { icon: @image-url("icons/projects.svg"), selected-icon: @image-url("icons/projects-filled.svg"), text: @tr("Projects"), motion: NavMotion.wiggle },
+        { icon: @image-url("icons/yarn.svg"), selected-icon: @image-url("icons/yarn-filled.svg"), text: @tr("Yarn"), motion: NavMotion.stretch },
+        { icon: @image-url("icons/hook.svg"), selected-icon: @image-url("icons/hook-filled.svg"), text: @tr("Hooks"), motion: NavMotion.wiggle },
+        { icon: @image-url("icons/book.svg"), selected-icon: @image-url("icons/book-filled.svg"), text: @tr("Glossary"), motion: NavMotion.grow },
     ];
     current-index: Store.screen == Screen.stash ? 1 : Store.screen == Screen.hooks ? 2 : Store.screen == Screen.abbreviations ? 3 : 0;
     index-changed(index) => {
@@ -87,16 +87,24 @@ component Drawer inherits Rectangle {
     in property <length> top-inset;
     in property <length> left-inset;
 
-    background: Theme.scrim;
     // The TalkBack bridge (src/a11y.rs) only exposes what lies inside the drawer.
     accessible-role: groupbox;
     accessible-id: "dialog";
 
+    // The scrim fades in while the drawer slides in from the left.
+    property <float> shown;
+    animate shown { duration: Theme.anim(Theme.enter-duration); easing: MaterialAnimations.emphasized_easing; }
+    init => { self.shown = 1; }
+
+    Rectangle {
+        background: Theme.scrim;
+        opacity: root.shown;
+    }
     TouchArea {
         clicked => { Store.drawer-open = false; }
     }
     Rectangle {
-        x: 0;
+        x: -(1 - root.shown) * self.width;
         width: min(360px, parent.width - 56px);
         background: MaterialPalette.surface_container_low;
         border-top-right-radius: MaterialStyleMetrics.border_radius_16;
@@ -737,8 +745,13 @@ export component App inherits MaterialWindow {
             }
 
             if Store.notice != Notice.none: Rectangle {
+                // Rises a little and fades in.
+                property <float> shown;
+                animate shown { duration: Theme.anim(Theme.enter-duration); easing: MaterialAnimations.emphasized_easing; }
+                init => { self.shown = 1; }
+                opacity: self.shown;
                 x: (parent.width - self.width) / 2;
-                y: parent.height - self.height - 96px;
+                y: parent.height - self.height - 96px + (1 - self.shown) * 16px;
                 width: min(parent.width - 40px, 380px);
                 height: notice-text.preferred-height + 32px;
                 border-radius: Theme.radius;

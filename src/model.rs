@@ -1525,6 +1525,16 @@ pub enum LineColor {
     Green,
 }
 
+/// How yarn amounts are counted and shown (Settings → Yarn).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum YarnUnit {
+    #[default]
+    Skeins,
+    /// Grams, for yarns with a known weight per skein; the others stay in skeins.
+    Grams,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Settings {
     pub version: u32,
@@ -1539,9 +1549,11 @@ pub struct Settings {
     /// Volume up and down count rows while a counter is shown (Android).
     #[serde(default)]
     pub volume_keys: bool,
-    /// Yarn is counted in grams instead of skeins (yarns with a known weight only).
+    /// A short vibration when a tab of the navigation bar or a counter button is tapped (Android).
+    #[serde(default = "default_true")]
+    pub haptics: bool,
     #[serde(default)]
-    pub yarn_in_grams: bool,
+    pub yarn_unit: YarnUnit,
     #[serde(default)]
     pub project_filter: StatusFilter,
     #[serde(default)]
@@ -1561,7 +1573,8 @@ impl Default for Settings {
             keep_screen_on: true,
             line_color: LineColor::default(),
             volume_keys: false,
-            yarn_in_grams: false,
+            haptics: true,
+            yarn_unit: YarnUnit::Skeins,
             project_filter: StatusFilter::default(),
             project_sort: ProjectSort::default(),
         }

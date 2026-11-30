@@ -89,7 +89,7 @@ ui/
   counter.slint       row counter blocks (RowCount, CounterButtons) for the part screen and the PDF view
   pages/*.slint       list, project (parts + pattern), part (row counter), pdf, settings (and backup), about (the About hub and its sub-pages),
                       abbreviations, stash (yarn stash, the page of a yarn line and their forms), hooks (crochet hooks and their form)
-  icons/              SVG icons
+  icons/              SVG icons: Material Symbols Rounded, yarn and needle from Tabler (sources in icons/LICENSE.md)
   fonts/              Montez (Apache 2.0) for the wordmark "Flausch"
 tools/release.py      prepares a release (version bump, CHANGELOG.md, F-Droid changelogs) and prints release notes
 tools/logo.py         generates logo/flausch.svg (README) and the monochrome launcher icon from the Montez outlines – never edit those by hand (needs fonttools)
@@ -124,8 +124,9 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   list → project → part → pdf (pdf also from project, and from the list's continue button, where Back returns to
   the list). Tapping a part makes it active and opens the PDF view if the project has a PDF, otherwise the part
   screen. The pencil on a part card opens the edit dialog (with delete) for that part via `Store.edited`, without
-  changing the active part. The four main areas are tabs of a Material `NavigationBar` (`MainNavigation` in
-  `app.slint`): Projects, Yarn (stash), Hooks and Glossary (the abbreviation table), shown only on their top level
+  changing the active part. The four main areas are tabs of our own Material 3 `NavBar` (`components.slint`,
+  `MainNavigation` in `app.slint`; the selected tab gets a pill growing in and a filled icon that moves once,
+  `NavMotion`): Projects, Yarn (stash), Hooks and Glossary (the abbreviation table), shown only on their top level
   (`Store.top-level`, `Controller::top_level`; `Store.open-tab` → `Controller::open_tab` sets `nav` to the list
   plus that tab, so Back from a tab goes to the projects; the projects tab again closes an open folder). Their top
   bar (`MainTopBar` in `components.slint`, like Ente Auth) has ☰ on the left, the title in the middle, the page's
@@ -176,7 +177,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   back (`migrate`). Each yarn counts in units (`model::units_per_skein`): grams with grams per
   skein, else tenths of a skein; `Yarn::quantity`/`opened` and `ProjectYarn::skeins`/`opened` are full skeins plus
   the opened one, and a new weight of the line converts them (`Library::edit_yarn_line`). The UI gets `YarnAmount`s: skeins with one
-  decimal ("1,4", `format_skeins`), or grams. `Settings::yarn_in_grams` (Settings → Yarn) picks how to count, so the
+  decimal ("1,4", `format_skeins`), or grams. `Settings::yarn_unit` (Settings → Yarn) picks how to count, so the
   two never mix on a screen: in skeins with −/+ (one skein) or in grams with ✕ (only yarns with grams per skein); a
   tap on the amount types it in either way (`YarnGramsDialog`, in grams also right after picking a yarn). The color
   form takes decimal skeins and keeps the exact amount if they are saved unchanged (`skeins_to_units`). Deleting a
@@ -252,6 +253,14 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   size), `Field`/`TextArea` (outlined like MUI, the label moves into the top edge; the search in `MainTopBar` is
   bare). The gaps are collected
   for upstream issues at Slint.
+- Icons: Material Symbols Rounded (weight 400, 24px) from `google/material-design-icons`, saved under our own
+  names in `ui/icons/`; a selected tab uses the `_fill1` variant (`*-filled.svg`). What Material Symbols lacks
+  comes from another free set with a filled variant or one made by filling its outline (yarn, needle: Tabler).
+  Record the source in `ui/icons/LICENSE.md`; the About page credits the sets.
+- Motion: overlays animate only in (Slint removes `if` elements at once): the drawer slides in, sheets rise a
+  little, dialogs and the ⋮ menu fade and grow in, all with an `init`-driven `shown` 0 → 1. Every duration goes
+  through `Theme.anim()`, which returns 0 when `Theme.motion` is off (Android's "Remove animations", read on start
+  and resume by `Controller::apply_motion`; `FLAUSCH_NO_ANIMATIONS=1` on the desktop). UI tests turn motion off.
 - No borders around cards and no hard shadows; layers differ by tone. Only floating elements (FAB, menus) get
   a soft Material elevation.
 - Logo: the wordmark "Flausch" in Montez, no picture. In Slint use a `Text` with `font-family: Theme.font-logo`
@@ -295,6 +304,11 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   the project list finishes the activity.
 - Slint leaves volume keys unhandled. `FlauschHelper.setVolumeKeys` wraps the window's `Window.Callback` in a
   Proxy that consumes them while enabled and calls `onVolumeKey` on the first key down.
+- Tabs of the navigation bar and the counter buttons vibrate on touch down (`Store.tap-feedback` →
+  `platform::tap_feedback` → `performHapticFeedback(VIRTUAL_KEY)`, no permission needed) while
+  `Settings::haptics` is on (Settings → General); Android's own touch feedback setting applies on top.
+- "Remove animations" (accessibility) and an animator duration scale of 0 (developer options) show up as
+  `ValueAnimator.areAnimatorsEnabled()` = false (`FlauschHelper.animationsEnabled` → `platform::animations_enabled`).
 - The status bar icon color follows `Theme.dark` (`Store.dark-changed` → `platform::set_dark_theme` →
   `FlauschHelper.setLightSystemBars`).
 - Text input (new project, rename, part, notes) happens on full-screen `Sheet`s (top bar with Back and a small

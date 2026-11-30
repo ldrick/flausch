@@ -219,6 +219,27 @@ pub fn set_dark_theme(dark: bool) {
     }
 }
 
+/// A short vibration as for a key press; follows the system's touch feedback setting.
+pub fn tap_feedback() {
+    let result = with_helper(|env, helper| {
+        env.call_method(helper, jni_str!("tapFeedback"), jni_sig!("()V"), &[])?;
+        Ok(())
+    });
+    if let Err(e) = result {
+        eprintln!("flausch: cannot vibrate: {e}");
+    }
+}
+
+/// False when Android's "Remove animations" (or an animator duration scale of 0) is on.
+pub fn animations_enabled() -> bool {
+    with_helper(|env, helper| {
+        env.call_method(helper, jni_str!("animationsEnabled"), jni_sig!("()Z"), &[])?
+            .z()
+    })
+    .inspect_err(|e| eprintln!("flausch: cannot read the animation setting: {e}"))
+    .unwrap_or(true)
+}
+
 /// Lets the volume keys count rows instead of changing the volume (`crate::volume_key`).
 pub fn set_volume_keys(on: bool) {
     let result = with_helper(|env, helper| {
@@ -466,7 +487,7 @@ extern "system" fn on_a11y_focus<'local>(
 }
 
 extern "system" fn on_resumed<'local>(_env: EnvUnowned<'local>, _class: JClass<'local>) {
-    let _ = slint::invoke_from_event_loop(crate::check_incoming);
+    let _ = slint::invoke_from_event_loop(crate::resumed);
 }
 
 extern "system" fn on_volume_key<'local>(

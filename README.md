@@ -26,7 +26,7 @@ Row counter and pattern viewer for crocheting – simple, offline, free. *Flausc
 
 **Made for crocheting**
 
-- Large buttons for one-handed use, counting with the volume keys, the screen stays on while you work
+- Large buttons for one-handed use that vibrate gently when tapped, counting with the volume keys, the screen stays on while you work
 - Yarn stash: each yarn once with brand, fiber and skein size, hook sizes and notes, then its colors (name, number, swatch, notes) and the skeins left; search and brand filter
 - Crochet hooks by size, with the US size added
 - Yarn and hooks per project; it is planned from the stash (in skeins or grams) and used up when the project is finished

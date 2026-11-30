@@ -130,7 +130,7 @@ export component PdfPage inherits Rectangle {
     property <length> slide;
     property <bool> slide-animated;
     animate slide {
-        duration: root.slide-animated ? 180ms : 0ms;
+        duration: root.slide-animated ? Theme.anim(180ms) : 0ms;
         easing: ease-out;
     }
     // Direction of the page turn waiting for its image: 1 next, -1 previous, 0 none.
@@ -466,6 +466,7 @@ export component PdfPage inherits Rectangle {
                         icon: @image-url("../icons/minus.svg");
                         label: @tr("Previous row");
                         enabled: Store.part.row > 0 || Store.part.piece > 1;
+                        haptic: true;
                         clicked => { Store.decrement(); }
                     }
                     // Tap to enlarge the counter.
@@ -532,6 +533,11 @@ export component PdfPage inherits Rectangle {
                                 height: 22px;
                             }
                             plus-touch := TouchArea {
+                                pointer-event(event) => {
+                                    if event.kind == PointerEventKind.down {
+                                        Store.tap-feedback();
+                                    }
+                                }
                                 clicked => { Store.increment(); }
                             }
                         }

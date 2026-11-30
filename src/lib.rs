@@ -13,7 +13,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use slint::{ComponentHandle, Image, Model, ModelRc, VecModel};
 
-use model::{HookSpec, Library, PartSpec, Pdf, Settings, YarnLineSpec, YarnSpec};
+use model::{HookSpec, Library, PartSpec, Pdf, Settings, YarnLineSpec, YarnSpec, YarnUnit};
 use platform::{DocumentKind, PickResult};
 use storage::{Backup, BackupError, Storage};
 
@@ -78,6 +78,7 @@ pub fn start(app: &App, data_dir: PathBuf) -> Result<(), slint::PlatformError> {
     };
     CONTROLLER.with_borrow_mut(|c| *c = Some(controller));
     with(|c| {
+        c.apply_motion();
         c.apply_settings();
         c.refresh();
         c.create_missing_covers();
@@ -109,13 +110,17 @@ fn receive_file(data_dir: &std::path::Path, path: &std::path::Path) {
     }
 }
 
-/// A PDF from another app is waiting, e.g. after the app came back to the foreground.
+/// The app came back to the foreground: a PDF from another app may be waiting, and the animation setting may
+/// have changed meanwhile.
 #[cfg_attr(
     not(target_os = "android"),
     allow(dead_code, reason = "used on Android")
 )]
-fn check_incoming() {
-    with(Controller::check_incoming);
+fn resumed() {
+    with(|c| {
+        c.apply_motion();
+        c.check_incoming();
+    });
 }
 
 /// Volume up (`true`) or down was pressed while `platform::set_volume_keys` was on.
@@ -376,9 +381,25 @@ fn connect_pdf_and_settings(store: &Store) {
     store.on_set_volume_keys(|on| {
         with(|c| c.update_settings(|s| s.volume_keys = on));
     });
+    store.on_set_haptics(|on| {
+        with(|c| c.update_settings(|s| s.haptics = on));
+    });
+    store.on_tap_feedback(|| {
+        with(|c| {
+            if c.settings.haptics {
+                platform::tap_feedback();
+            }
+        });
+    });
     store.on_set_yarn_in_grams(|on| {
         with(|c| {
-            c.update_settings(|s| s.yarn_in_grams = on);
+            c.update_settings(|s| {
+                s.yarn_unit = if on {
+                    YarnUnit::Grams
+                } else {
+                    YarnUnit::Skeins
+                };
+            });
             // Amounts are shown in the new unit.
             c.refresh();
         });
@@ -1151,7 +1172,7 @@ impl Controller {
     }
 
     fn in_grams(&self, yarn: &model::Yarn) -> bool {
-        self.settings.yarn_in_grams && yarn.has_weight()
+        self.settings.yarn_unit == YarnUnit::Grams && yarn.has_weight()
     }
 
     fn set_project_hook(&mut self, hook: u64, used: bool) {
@@ -1227,7 +1248,7 @@ impl Controller {
             } else {
                 0
             },
-            in_grams: self.settings.yarn_in_grams && line.weight.is_some(),
+            in_grams: self.settings.yarn_unit == YarnUnit::Grams && line.weight.is_some(),
             colors: ModelRc::new(VecModel::from(
                 colors.iter().map(|y| self.yarn_item(y)).collect::<Vec<_>>(),
             )),
@@ -1539,6 +1560,13 @@ impl Controller {
     }
 
     /// Asks what to do with a PDF that another app opened with or shared to Flausch.
+    /// Follows Android's "Remove animations" (`Theme.motion`).
+    fn apply_motion(&mut self) {
+        self.app()
+            .global::<Theme>()
+            .set_motion(platform::animations_enabled());
+    }
+
     fn check_incoming(&mut self) {
         if self.incoming.is_some() {
             return;
@@ -1972,7 +2000,8 @@ impl Controller {
         store.set_keep_screen_on(self.settings.keep_screen_on);
         store.set_line_color(self.settings.line_color.into());
         store.set_volume_keys(self.settings.volume_keys);
-        store.set_yarn_in_grams(self.settings.yarn_in_grams);
+        store.set_haptics(self.settings.haptics);
+        store.set_yarn_in_grams(self.settings.yarn_unit == YarnUnit::Grams);
         store.set_status_filter(self.settings.project_filter.into());
         store.set_project_sort(self.settings.project_sort.into());
         let language = self

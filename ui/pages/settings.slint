@@ -95,7 +95,7 @@ component Group inherits VerticalLayout {
 
 // The top bar of a sub-page: Back and a title.
 export component PageBar inherits SmallAppBar {
-    leading-button: { icon: @image-url("../material/ui/icons/arrow_back.svg"), tooltip: @tr("Back"), enabled: true };
+    leading-button: { icon: @image-url("../icons/back.svg"), tooltip: @tr("Back"), enabled: true };
     leading-button-clicked => { Store.back(); }
 }
 
@@ -138,6 +138,12 @@ export component SettingsPage inherits Rectangle {
                                 Store.set-appearance(index == 1 ? Appearance.light : index == 2 ? Appearance.dark : Appearance.system);
                             }
                         }
+                    }
+                    SwitchRow {
+                        text: @tr("Vibrate on tap");
+                        supporting-text: @tr("Navigation bar and row counter");
+                        checked: Store.haptics;
+                        toggled => { Store.set-haptics(!Store.haptics); }
                     }
                 }
 

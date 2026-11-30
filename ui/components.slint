@@ -21,6 +21,9 @@ export component IconButton inherits Rectangle {
     // Highlights a toggle that is on (in the primary color).
     in property <bool> checked;
     in property <string> label;
+    // Vibrates when tapped (`Store.tap-feedback`), e.g. for counting. Material's button doesn't report touch down,
+    // so this comes on release.
+    in property <bool> haptic;
     callback clicked();
 
     width: Theme.touch;
@@ -32,7 +35,12 @@ export component IconButton inherits Rectangle {
         checkable: root.checked;
         checked: root.checked;
         tooltip: root.label;
-        clicked => { root.clicked(); }
+        clicked => {
+            if root.haptic {
+                Store.tap-feedback();
+            }
+            root.clicked();
+        }
     }
 }
 
@@ -182,7 +190,7 @@ export component Field inherits Rectangle {
             overflow: elide;
             accessible-role: none;
         }
-        animate y { duration: MaterialAnimations.standard_fast_duration; easing: MaterialAnimations.standard_easing; }
+        animate y { duration: Theme.anim(MaterialAnimations.standard_fast_duration); easing: MaterialAnimations.standard_easing; }
     }
 }
 
@@ -270,7 +278,7 @@ export component TextArea inherits Rectangle {
             overflow: elide;
             accessible-role: none;
         }
-        animate y { duration: MaterialAnimations.standard_fast_duration; easing: MaterialAnimations.standard_easing; }
+        animate y { duration: Theme.anim(MaterialAnimations.standard_fast_duration); easing: MaterialAnimations.standard_easing; }
     }
 }
 
@@ -307,7 +315,7 @@ export component Segmented inherits Rectangle {
             alignment: center;
             spacing: MaterialStyleMetrics.spacing_8;
             if index == root.selected: Icon {
-                source: @image-url("material/ui/icons/check.svg");
+                source: @image-url("icons/check.svg");
                 color: MaterialPalette.on_secondary_container;
                 width: MaterialStyleMetrics.icon_size_18;
                 height: self.width;
@@ -359,7 +367,7 @@ export component Chip inherits Rectangle {
         if root.selected: VerticalLayout {
             alignment: center;
             Icon {
-                source: @image-url("material/ui/icons/check.svg");
+                source: @image-url("icons/check.svg");
                 color: MaterialPalette.on_secondary_container;
                 width: MaterialStyleMetrics.icon_size_18;
                 height: self.width;
@@ -477,7 +485,7 @@ export component Switch inherits Rectangle {
         y: (root.height - self.height) / 2;
         border-radius: self.height / 2;
         background: root.checked ? Theme.accent : MaterialPalette.outline;
-        animate x, width, height { duration: MaterialAnimations.standard_accelerate_duration; }
+        animate x, width, height { duration: Theme.anim(MaterialAnimations.standard_accelerate_duration); }
     }
     touch := TouchArea {
         clicked => { root.toggled(); }
@@ -540,11 +548,19 @@ export component TopMenu inherits TouchArea {
 
     clicked => { Store.menu-open = false; }
 
+    // Opens from its top right corner, growing and fading in.
+    property <float> shown;
+    animate shown { duration: Theme.anim(Theme.menu-duration); easing: MaterialAnimations.standard_easing; }
+    init => { self.shown = 1; }
+
     Rectangle {
         x: parent.width - self.width - 8px;
         y: root.top;
         width: 240px;
         height: menu.preferred-height;
+        opacity: root.shown;
+        transform-scale: 0.85 + 0.15 * root.shown;
+        transform-origin: { x: self.width, y: 0 };
         background: MaterialPalette.surface_container;
         border-radius: MaterialStyleMetrics.border_radius_4;
         drop-shadow-blur: 6px;
@@ -578,12 +594,18 @@ export component Dialog inherits Rectangle {
     callback dismissed();
 
     background: Theme.scrim;
+    // Scrim and card fade in, the card grows a little.
+    property <float> shown;
+    animate shown { duration: Theme.anim(Theme.enter-duration); easing: MaterialAnimations.emphasized_easing; }
+    init => { self.shown = 1; }
+    opacity: self.shown;
 
     TouchArea {
         clicked => { root.dismissed(); }
     }
 
     card := Rectangle {
+        transform-scale: 0.92 + 0.08 * root.shown;
         width: min(root.width - 40px, 380px);
         // Scrolls if it doesn't fit, e.g. in landscape.
         height: min(layout.preferred-height, root.height - 64px);
@@ -664,7 +686,7 @@ export component TopBar inherits HorizontalLayout {
     if root.show-back: VerticalLayout {
         alignment: center;
         IconButton {
-            icon: @image-url("material/ui/icons/arrow_back.svg");
+            icon: @image-url("icons/back.svg");
             label: @tr("Back");
             clicked => { root.back(); }
         }
@@ -705,6 +727,13 @@ export component Sheet inherits Rectangle {
     // The TalkBack bridge (src/a11y.rs) only exposes what lies inside the sheet.
     accessible-role: groupbox;
     accessible-id: "dialog";
+
+    // Rises a little and fades in; not from the bottom edge, so the focused field and the keyboard don't jump.
+    property <float> shown;
+    animate shown { duration: Theme.anim(Theme.enter-duration); easing: MaterialAnimations.emphasized_easing; }
+    init => { self.shown = 1; }
+    y: (1 - self.shown) * 48px;
+    opacity: self.shown;
 
     // Swallow taps so they don't reach the page below.
     TouchArea { }
@@ -900,7 +929,7 @@ export component MainTopBar inherits Rectangle {
                 clicked => { Store.drawer-open = true; }
             }
             if !Store.top-level: IconButton {
-                icon: @image-url("material/ui/icons/arrow_back.svg");
+                icon: @image-url("icons/back.svg");
                 label: @tr("Back");
                 clicked => { Store.back(); }
             }
@@ -933,6 +962,147 @@ export component MainTopBar inherits Rectangle {
                 icon: @image-url("icons/close.svg");
                 label: @tr("Close search");
                 clicked => { root.close-search(); }
+            }
+        }
+    }
+}
+
+// How the icon of a tab moves once when the tab gets selected.
+// stretch: a hop that stretches the icon while it rises and squashes it when it lands.
+export enum NavMotion { stretch, wiggle, grow }
+
+export struct NavItem {
+    icon: image,
+    selected-icon: image,
+    text: string,
+    motion: NavMotion,
+}
+
+// A tab of `NavBar`: the outlined icon, or the filled one on a pill when selected (Material 3).
+component NavTab inherits Rectangle {
+    in property <NavItem> item;
+    in property <int> index;
+    in property <bool> selected;
+    callback clicked();
+
+    // Progress of the icon's move, 0 → 1. Jumps back to 0 without animation before each run.
+    property <float> t: 1;
+    property <bool> moving;
+    property <duration> move-duration: root.item.motion == NavMotion.stretch ? 450ms : 400ms;
+    animate t {
+        duration: root.moving ? Theme.anim(root.move-duration) : 0ms;
+        easing: ease-out;
+    }
+    property <color> tint: root.selected ? MaterialPalette.on_secondary_container : MaterialPalette.on_surface_variant;
+    property <bool> hops: root.item.motion != NavMotion.wiggle;
+    // Stretch (> 0) and squash (< 0) of the `stretch` hop over its run.
+    property <float> stretch: root.item.motion == NavMotion.stretch ? sin(root.t * 360deg) : 0;
+    property <float> grow: root.item.motion == NavMotion.grow ? 0.12 * sin(root.t * 180deg) : 0;
+
+    changed selected => {
+        if root.selected {
+            root.moving = false;
+            root.t = 0;
+            root.moving = true;
+            root.t = 1;
+        }
+    }
+
+    accessible-role: tab;
+    accessible-label: root.item.text;
+    accessible-item-index: root.index;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.selected;
+    accessible-action-default => { root.clicked(); }
+
+    // The indicator grows from the middle and its tone fades in, so it first looks lighter.
+    pill := Rectangle {
+        x: (root.width - self.width) / 2;
+        y: MaterialStyleMetrics.padding_12;
+        width: root.selected ? 64px : 0;
+        height: 32px;
+        border-radius: self.height / 2;
+        background: MaterialPalette.secondary_container;
+        opacity: root.selected ? 1 : 0;
+        animate width, opacity {
+            duration: Theme.anim(MaterialAnimations.emphasized_decelerate_duration);
+            easing: MaterialAnimations.emphasized_easing;
+        }
+    }
+    // Press: a state layer on the pill's area that shows at once and eases out after the finger lifts.
+    Rectangle {
+        x: (root.width - self.width) / 2;
+        y: pill.y;
+        width: 64px;
+        height: pill.height;
+        border-radius: self.height / 2;
+        background: MaterialPalette.on_surface;
+        opacity: touch.pressed ? MaterialPalette.state_layer_opacity_press : 0;
+        animate opacity {
+            duration: touch.pressed ? Theme.anim(50ms) : Theme.anim(350ms);
+            easing: ease-out;
+        }
+    }
+    Image {
+        x: (root.width - self.width) / 2;
+        y: pill.y + (pill.height - self.height) / 2 - (root.hops ? (root.item.motion == NavMotion.stretch ? 5px : 4px) * sin(root.t * 180deg) : 0);
+        width: MaterialStyleMetrics.icon_size_24;
+        height: self.width;
+        source: root.selected ? root.item.selected-icon : root.item.icon;
+        colorize: root.tint;
+        image-fit: contain;
+        transform-rotation: root.item.motion == NavMotion.wiggle ? 14deg * sin(root.t * 540deg) * (1 - root.t) : 0deg;
+        transform-scale-x: 1 + root.grow - 0.1 * root.stretch;
+        transform-scale-y: 1 + root.grow + 0.15 * root.stretch;
+        transform-origin: { x: self.width / 2, y: self.height };
+        accessible-role: none;
+    }
+    Text {
+        y: pill.y + pill.height + MaterialStyleMetrics.spacing_4;
+        width: root.width;
+        text: root.item.text;
+        color: root.selected ? MaterialPalette.on_surface : MaterialPalette.on_surface_variant;
+        font-size: MaterialTypography.label_medium.font_size;
+        font-weight: root.selected ? MaterialTypography.label_medium_prominent.font_weight : MaterialTypography.label_medium.font_weight;
+        horizontal-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        // Vibrates on touch down, like other apps' navigation bars (if the setting is on).
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down {
+                Store.tap-feedback();
+            }
+        }
+        clicked => { root.clicked(); }
+    }
+}
+
+// Material 3 navigation bar with motion: the pill grows in, the icon turns filled and moves (`NavMotion`), and a
+// press lights up the pill's area. Slint Material's `NavigationBar` has none of that.
+export component NavBar inherits Rectangle {
+    in property <[NavItem]> items;
+    in-out property <int> current-index;
+    callback index-changed(index: int);
+
+    height: MaterialStyleMetrics.size_80;
+    background: MaterialPalette.surface_container;
+    accessible-role: tab-list;
+    accessible-item-count: root.items.length;
+
+    HorizontalLayout {
+        padding-left: MaterialStyleMetrics.padding_8;
+        padding-right: self.padding-left;
+        spacing: MaterialStyleMetrics.spacing_8;
+
+        for item[index] in root.items: NavTab {
+            item: item;
+            index: index;
+            selected: index == root.current-index;
+            clicked => {
+                root.current-index = index;
+                root.index-changed(index);
             }
         }
     }

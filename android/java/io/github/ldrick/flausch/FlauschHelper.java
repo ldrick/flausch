@@ -1,5 +1,6 @@
 package io.github.ldrick.flausch;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.Application;
@@ -19,6 +20,7 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import android.util.Log;
+import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -268,6 +270,24 @@ public class FlauschHelper {
                 } else {
                     mActivity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 }
+            }
+        });
+    }
+
+    /**
+     * False when animations are switched off ("Remove animations" in the accessibility settings, or an animator
+     * duration scale of 0 in the developer options).
+     */
+    public boolean animationsEnabled() {
+        return ValueAnimator.areAnimatorsEnabled();
+    }
+
+    /** A short vibration as for a key press, unless touch feedback is off in the system settings. */
+    public void tapFeedback() {
+        mActivity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                mActivity.getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
             }
         });
     }
