@@ -1564,6 +1564,14 @@ fn default_true() -> bool {
     true
 }
 
+impl Settings {
+    /// Brings settings from older versions up to `SETTINGS_VERSION`, like `Library::migrate`: one step per
+    /// version (`if self.version < N`), never removed.
+    pub fn migrate(&mut self) {
+        self.version = SETTINGS_VERSION;
+    }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {

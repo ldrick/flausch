@@ -770,6 +770,7 @@ export component App inherits MaterialWindow {
                         : Store.notice == Notice.backup-restored ? @tr("Backup restored.")
                         : Store.notice == Notice.backup-restore-failed ? @tr("The backup could not be restored. Your data is unchanged.")
                         : Store.notice == Notice.folder-deleted ? @tr("Folder deleted. Its projects are back in the main list.")
+                        : Store.notice == Notice.data-too-new ? @tr("Your data comes from a newer version of Flausch. A copy was kept. Please update the app.")
                         : @tr("The PDF could not be imported.");
                     color: Theme.background;
                     font-size: Theme.font-body;

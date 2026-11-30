@@ -209,8 +209,24 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   trampoline. The main instance picks the file up in `check_incoming` (on start and on resume) and asks for a new
   project or an existing one (`Storage::adopt_incoming` / `discard_incoming`).
 - `model.rs` and `storage.rs` must not depend on `slint`, so they stay unit-testable (`tempfile` in tests).
-- On-disk files are versioned (`LIBRARY_VERSION`, `SETTINGS_VERSION`). `Library::migrate` (called on load)
-  upgrades old data, e.g. version 1 rows per project become one part; add a test for every migration.
+- On-disk files are versioned (`LIBRARY_VERSION`, `SETTINGS_VERSION`). `Library::migrate` and
+  `Settings::migrate` (called on load and for backups) upgrade old data, e.g. version 1 rows per project become one
+  part. Rules for data changes:
+  - A new optional field (`serde(default)`, `skip_serializing_if`) needs no new version: older versions ignore it.
+    Bump the version only when old data would be misread (a field changes meaning, moves or is replaced).
+  - At most one bump per release: all format changes since the last tag share one version. Formats that were
+    never released need no migration (data of development builds may lose details).
+  - Every bump gets a step `if self.version < N` in `migrate` that is safe to run again, a unit test, and is never
+    removed. Check with `git show vX.Y.Z:src/model.rs` what the last release wrote.
+  - Golden backups: `tests/fixtures/backups/vX.Y.Z.zip` is a real backup written by release X.Y.Z, one per
+    released data version (`write_golden_backup` in `storage.rs`, an ignored test; extend it with every new
+    kind of data). `golden_backups_restore` restores them all and checks what each version knew, so exports from
+    every earlier version stay importable; `every_released_data_version_has_a_golden_backup` fails when one is
+    missing. Before a release that changes a data version, add its backup through a PR to `main` (release skill).
+  - Data from a newer version is never overwritten: backups from newer versions are refused (newer settings in a
+    backup are left out), and if `projects.json` or `settings.json` in the data directory is newer (after going
+    back to an older version), loading copies it to `projects.v<N>.json` / `settings.v<N>.json` first and the app
+    shows a notice (`Storage::has_newer_data`, `Notice.data-too-new`).
   Imported PDFs are copied to `pdfs/`; `covers/<pdf>.png` holds a thumbnail of page 1 for the project list,
   created after import and on start if missing. `Storage::remove_pdf` removes both.
 - Backups (Settings → Backup) are ZIP files with `projects.json`, `settings.json` and `pdfs/`, but no covers.
