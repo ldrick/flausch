@@ -358,6 +358,9 @@ fn connect_photos(store: &Store) {
     store.on_open_photo(|index| {
         with(|c| c.open_photo(index));
     });
+    store.on_open_photos(|| {
+        with(|c| c.navigate(Screen::Photos));
+    });
     store.on_show_photo(|index| {
         with(|c| {
             c.show_photo(index);
@@ -1908,6 +1911,10 @@ impl Controller {
             self.show_photo(index.min(left - 1));
         } else if self.screen() == Screen::Photo {
             self.nav.pop();
+            // An empty gallery has nothing to show either.
+            if self.screen() == Screen::Photos {
+                self.nav.pop();
+            }
             self.refresh();
             self.show();
         }

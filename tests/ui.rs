@@ -110,7 +110,27 @@ fn create_project(app: &App, name: &str) {
     type_into(app, "Name", name);
     tap(app, "Create");
     // On the project screen.
-    tap(app, "In progress");
+    set_status(app, "In progress");
+}
+
+/// Sets the status of the open project through the status chip and its menu.
+fn set_status(app: &App, status: &str) {
+    let current = match store(app).get_current().status {
+        flausch::ProjectStatus::Planned => "Planned",
+        flausch::ProjectStatus::Active => "In progress",
+        flausch::ProjectStatus::Paused => "Paused",
+        flausch::ProjectStatus::Finished => "Finished",
+    };
+    tap(app, &format!("Status: {current}"));
+    assert!(store(app).get_menu_open());
+    tap(app, status);
+    assert!(!store(app).get_menu_open());
+}
+
+/// Picks an entry of the ⋮ menu of the project screen.
+fn project_menu(app: &App, item: &str) {
+    tap(app, "More options");
+    tap(app, item);
 }
 
 fn add_part(app: &App, name: &str, rows: &str) {
@@ -151,7 +171,7 @@ fn status_and_notes() {
     let (app, dir) = fresh();
     app.window().set_size(slint::LogicalSize::new(412., 2000.));
     create_project(&app, "Bunny");
-    tap(&app, "Paused");
+    set_status(&app, "Paused");
     assert_eq!(
         store(&app).get_current().status,
         flausch::ProjectStatus::Paused
@@ -247,7 +267,7 @@ fn resetting_and_deleting_ask_first() {
     assert_eq!(store(&app).get_screen(), Screen::Project);
     assert_eq!(store(&app).get_parts().row_count(), 0);
 
-    tap(&app, "Delete project");
+    project_menu(&app, "Delete project");
     tap(&app, "Delete");
     assert_eq!(store(&app).get_screen(), Screen::List);
     assert!(!store(&app).get_has_projects());
@@ -305,8 +325,6 @@ fn search_finds_projects_by_part_name() {
 #[test]
 fn projects_are_organized_in_folders() {
     let (app, dir) = fresh();
-    // The folder button is at the end of the project screen.
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
     create_project(&app, "Scarf");
     go_back(&app);
     assert!(
@@ -330,11 +348,14 @@ fn projects_are_organized_in_folders() {
     assert!(exists(&app, "Folder Toys, 1 project"));
     assert!(exists(&app, "Scarf") && !exists(&app, "Bunny"));
 
-    // Moving a project from its screen.
+    // Moving a project from its screen (⋮ menu).
     tap(&app, "Scarf");
-    tap(&app, "Move to folder");
+    project_menu(&app, "Move to folder");
     tap(&app, "Toys");
+    tap(&app, "More options");
     assert!(exists(&app, "In folder Toys"));
+    store(&app).set_menu_open(false);
+    settle();
     go_back(&app);
     assert!(exists(&app, "Folder Toys, 2 projects"));
     assert!(!exists(&app, "Scarf"));
@@ -366,10 +387,10 @@ fn projects_are_organized_in_folders() {
 fn the_list_filters_and_groups_by_status() {
     let (app, dir) = fresh();
     create_project(&app, "Bunny");
-    tap(&app, "Finished");
+    set_status(&app, "Finished");
     go_back(&app);
     create_project(&app, "Hat");
-    tap(&app, "Planned");
+    set_status(&app, "Planned");
     go_back(&app);
     create_project(&app, "Scarf");
     go_back(&app);
@@ -483,7 +504,7 @@ fn projects_can_be_moved_by_hand() {
 fn escape_closes_the_dialog_first() {
     let (app, _dir) = fresh();
     create_project(&app, "Bunny");
-    tap(&app, "Rename project");
+    project_menu(&app, "Rename project");
     assert_eq!(store(&app).get_dialog(), DialogKind::Edit);
 
     let press = |key: Key| {
@@ -1078,9 +1099,9 @@ fn projects_take_yarn_from_the_stash_and_use_hooks() {
     assert_eq!(skeins(&app), pair("2.5", "0.5"));
 
     // Finished: now the yarn is used up; opened again, it is only planned.
-    tap(&app, "Finished");
+    set_status(&app, "Finished");
     assert_eq!(store(&app).get_yarn_skeins(), "0.5");
-    tap(&app, "In progress");
+    set_status(&app, "In progress");
     assert_eq!(store(&app).get_yarn_skeins(), "3");
 
     // Taking things off frees the yarn.
@@ -1134,7 +1155,7 @@ fn yarn_is_counted_in_grams_and_used_up_yarn_is_tucked_away() {
     tap(&app, "Save");
     assert_eq!(used(&app), Some(120), "no more than the stash had");
     // Finished: it is used up.
-    tap(&app, "Finished");
+    set_status(&app, "Finished");
     assert_eq!(store(&app).get_yarn_grams(), 0);
     go_back(&app);
 
@@ -1261,26 +1282,31 @@ fn new_projects_start_as_planned() {
     assert!(exists(&app, "Blanket (Planned)"));
 }
 
+/// Gives the first project `count` photos (`1-0.jpg` oldest), as the photo picker would leave them.
+fn add_photos(dir: &Path, count: usize) {
+    flausch::stop();
+    let path = dir.join("projects.json");
+    let mut library: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/photo.jpg");
+    let photos: Vec<_> = (0..count)
+        .map(|i| {
+            let file = format!("1-{i}.jpg");
+            std::fs::copy(&fixture, dir.join("photos").join(&file)).unwrap();
+            serde_json::json!({ "file": file, "added": i + 1 })
+        })
+        .collect();
+    library["projects"][0]["photos"] = photos.into();
+    std::fs::write(&path, serde_json::to_vec(&library).unwrap()).unwrap();
+}
+
 #[test]
 fn photos_open_full_screen_and_are_deleted_there() {
     let (app, dir) = fresh();
     create_project(&app, "Bunny");
     assert!(exists(&app, "Choose photo"));
     assert!(!exists(&app, "Take photo"), "the desktop has no camera");
-    // Two photos, as the photo picker would leave them.
-    flausch::stop();
-    let path = dir.path().join("projects.json");
-    let mut library: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    library["projects"][0]["photos"] = serde_json::json!([
-        { "file": "1-a.jpg", "added": 1 },
-        { "file": "1-b.jpg", "added": 2 },
-    ]);
-    std::fs::write(&path, serde_json::to_vec(&library).unwrap()).unwrap();
-    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/photo.jpg");
-    for file in ["1-a.jpg", "1-b.jpg"] {
-        std::fs::copy(&fixture, dir.path().join("photos").join(file)).unwrap();
-    }
+    add_photos(dir.path(), 2);
 
     let app = launch(dir.path());
     store(&app).invoke_set_language(Language::En);
@@ -1297,12 +1323,50 @@ fn photos_open_full_screen_and_are_deleted_there() {
     tap(&app, "Delete");
     assert_eq!(store(&app).get_photo().index, 0);
     assert!(
-        !dir.path().join("photos/1-a.jpg").exists(),
+        !dir.path().join("photos/1-0.jpg").exists(),
         "the oldest was shown second"
     );
-    assert!(dir.path().join("photos/1-b.jpg").exists());
+    assert!(dir.path().join("photos/1-1.jpg").exists());
 
     go_back(&app);
     assert_eq!(store(&app).get_screen(), Screen::Project);
     assert!(exists(&app, "Photo 1 of 1"));
+}
+
+#[test]
+fn many_photos_open_in_a_gallery() {
+    let (app, dir) = fresh();
+    create_project(&app, "Bunny");
+    add_photos(dir.path(), 6);
+
+    let app = launch(dir.path());
+    store(&app).invoke_set_language(Language::En);
+    settle();
+    tap(&app, "Bunny");
+    // The three newest and a tile for the rest.
+    assert!(exists(&app, "Photo 3 of 6"));
+    assert!(!exists(&app, "Photo 4 of 6"));
+
+    tap(&app, "All 6 photos");
+    assert_eq!(store(&app).get_screen(), Screen::Photos);
+    tap(&app, "Photo 6 of 6");
+    assert_eq!(store(&app).get_screen(), Screen::Photo);
+    assert_eq!(store(&app).get_photo().index, 5);
+    go_back(&app);
+    assert_eq!(store(&app).get_screen(), Screen::Photos);
+    go_back(&app);
+    assert_eq!(store(&app).get_screen(), Screen::Project);
+}
+
+#[test]
+fn continue_opens_the_counter_of_the_active_part() {
+    let (app, _dir) = fresh();
+    create_project(&app, "Bunny");
+    assert!(!exists(&app, "Continue"), "nothing to continue yet");
+    add_part(&app, "Head", "");
+    tap(&app, "Continue: Head");
+    assert_eq!(store(&app).get_screen(), Screen::Part);
+    go_back(&app);
+    set_status(&app, "Finished");
+    assert!(!exists(&app, "Continue: Head"));
 }

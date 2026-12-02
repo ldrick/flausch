@@ -1,6 +1,8 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, HookItem, PartItem, ProjectStatus, ProjectYarnItem, YarnAmount, YarnItem } from "../store.slint";
-import { Card, Field, Icon, IconButton, PillButton, ButtonKind, ProgressBar, Chips, Sheet, SwatchDot, TopBar } from "../components.slint";
+import { MaterialStyleMetrics, MaterialTypography } from "@material";
+import { Card, Divider, ExtendedFab, Field, Icon, IconButton, MenuItem, ProgressBar, Sheet, SwatchDot, TopBar, TopMenu } from "../components.slint";
+import { PhotoTile } from "photo.slint";
 import { HookText } from "hooks.slint";
 
 export component PatternCard inherits Card {
@@ -111,16 +113,15 @@ export component SectionTitle inherits Text {
     font-weight: 600;
 }
 
-component PartCard inherits Card {
+// A part as a compact row of the parts card; the active one (counted in the PDF view) has a dot.
+component PartCard inherits Rectangle {
     in property <PartItem> part;
     in property <bool> active;
     callback clicked();
     callback edit();
 
-    height: root.part.goal > 0 ? 84px : 68px;
-    background: touch.pressed ? Theme.surface-muted : Theme.surface;
-    border-width: root.active ? 1.5px : 0;
-    border-color: Theme.accent;
+    height: root.part.goal > 0 ? 64px : 56px;
+    background: touch.pressed ? Theme.surface-muted : transparent;
     accessible-role: button;
     accessible-label: root.part.goal > 0 ? @tr("{}, row {} of {}", root.part.title, root.part.row, root.part.goal) : @tr("{}, row {}", root.part.title, root.part.row);
     accessible-action-default => { root.clicked(); }
@@ -130,13 +131,22 @@ component PartCard inherits Card {
     }
 
     HorizontalLayout {
-        padding-left: 18px;
-        padding-right: 12px;
-        spacing: 12px;
+        padding-left: 8px;
+        padding-right: 4px;
+        spacing: 8px;
 
         VerticalLayout {
             alignment: center;
-            spacing: 10px;
+            Rectangle {
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: root.active ? Theme.accent : transparent;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 8px;
             horizontal-stretch: 1;
 
             HorizontalLayout {
@@ -145,8 +155,8 @@ component PartCard inherits Card {
                 Text {
                     text: root.part.title;
                     color: Theme.text;
-                    font-size: Theme.font-body + 1px;
-                    font-weight: 600;
+                    font-size: Theme.font-body;
+                    font-weight: root.active ? 700 : 400;
                     overflow: elide;
                     horizontal-stretch: 1;
                 }
@@ -235,21 +245,21 @@ component MaterialText inherits VerticalLayout {
     }
 }
 
-// A yarn of the project. A tap on the amount types it in (skeins like "1,5", or grams when counting in
-// grams). In skeins, − puts a skein back into the stash and + takes one more; in grams, ✕ takes the yarn
-// off the project.
-component ProjectYarnCard inherits Card {
+// A yarn of the project, a row of the material card. A tap on the amount types it in (skeins like "1,5", or
+// grams when counting in grams). In skeins, − puts a skein back into the stash and + takes one more; in grams,
+// ✕ takes the yarn off the project.
+component ProjectYarnCard inherits Rectangle {
     in property <ProjectYarnItem> item;
 
     property <YarnAmount> used: root.item.used;
 
-    height: max(72px, row.preferred-height);
+    height: max(64px, row.preferred-height);
     accessible-role: groupbox;
     accessible-label: Materials.yarn-title(root.item.yarn) + ", " + Materials.amount(root.used);
 
     row := HorizontalLayout {
-        padding: 12px;
-        padding-left: 18px;
+        padding: 8px;
+        padding-left: 16px;
         spacing: 4px;
 
         MaterialText {
@@ -368,17 +378,17 @@ export component YarnGramsDialog inherits Sheet {
     }
 }
 
-// A hook of the project.
-component ProjectHookCard inherits Card {
+// A hook of the project, a row of the material card.
+component ProjectHookCard inherits Rectangle {
     in property <HookItem> hook;
 
-    height: max(72px, row.preferred-height);
+    height: max(56px, row.preferred-height);
     accessible-role: groupbox;
     accessible-label: Materials.join(Materials.hook-size(root.hook), root.hook.title);
 
     row := HorizontalLayout {
-        padding: 12px;
-        padding-left: 18px;
+        padding: 4px;
+        padding-left: 16px;
         spacing: 4px;
 
         MaterialText {
@@ -485,43 +495,223 @@ export component MaterialPicker inherits Sheet {
     }
 }
 
-// The photos of the project in a row, newest first; a tap opens one full screen.
-component PhotoStrip inherits Flickable {
-    height: 96px;
-    content-width: row.preferred-width;
+// The newest photos in one row of square tiles; with more than four, the last tile opens all of them.
+component PhotoRow inherits HorizontalLayout {
+    in property <length> size;
 
-    row := HorizontalLayout {
-        spacing: 8px;
-        for photo[index] in Store.current-photos: Rectangle {
+    property <int> count: Store.current-photos.length;
+    property <bool> more: root.count > 4;
+
+    height: root.size;
+    spacing: 8px;
+    alignment: start;
+
+    for index in root.more ? 3 : root.count: PhotoTile {
+        index: index;
+        photo: Store.current-photos[index];
+        size: root.size;
+    }
+    if root.more: Rectangle {
+        width: root.size;
+        height: root.size;
+        border-radius: Theme.radius-small;
+        background: more-touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
+        accessible-role: button;
+        accessible-label: @tr("All {} photos", root.count);
+        accessible-action-default => { Store.open-photos(); }
+
+        Text {
+            text: @tr("+{}", root.count - 3);
+            color: Theme.on-accent-soft;
+            font-size: MaterialTypography.title_large.font_size;
+            font-weight: 600;
+        }
+        more-touch := TouchArea {
+            clicked => { Store.open-photos(); }
+        }
+    }
+}
+
+// Status as a chip; a tap opens the menu with the four states.
+component StatusChip inherits Rectangle {
+    callback clicked();
+
+    property <string> name: Store.status-names[Store.current.status == ProjectStatus.planned ? 0 : Store.current.status == ProjectStatus.paused ? 2 : Store.current.status == ProjectStatus.finished ? 3 : 1];
+
+    height: MaterialStyleMetrics.size_32;
+    width: layout.preferred-width;
+    border-radius: MaterialStyleMetrics.border_radius_8;
+    background: touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
+    accessible-role: button;
+    accessible-label: @tr("Status: {}", root.name);
+    accessible-action-default => { root.clicked(); }
+
+    layout := HorizontalLayout {
+        padding-left: MaterialStyleMetrics.padding_12;
+        padding-right: MaterialStyleMetrics.padding_8;
+        spacing: MaterialStyleMetrics.spacing_4;
+
+        Text {
+            text: root.name;
+            color: Theme.on-accent-soft;
+            font-size: MaterialTypography.label_large.font_size;
+            font-weight: MaterialTypography.label_large.font_weight;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: @image-url("../icons/chevron-down.svg");
+                color: Theme.on-accent-soft;
+                width: MaterialStyleMetrics.icon_size_18;
+                height: self.width;
+            }
+        }
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+// The top of the project screen: the cover of the pattern (a tap opens it, or adds one), the status, the
+// pattern's title and the progress over all parts.
+component ProjectHeader inherits Card {
+    callback status();
+    // Where the status chip is, for its menu.
+    out property <length> chip-x: chip.absolute-position.x;
+    out property <length> chip-bottom: chip.absolute-position.y + chip.height;
+
+    height: layout.preferred-height;
+
+    function pattern() {
+        if Store.current.has-pdf {
+            Store.open-pdf();
+        } else {
+            Store.pick-pdf();
+        }
+    }
+
+    layout := HorizontalLayout {
+        padding: 12px;
+        spacing: 16px;
+
+        Rectangle {
             width: 96px;
-            height: 96px;
+            height: 128px;
             border-radius: Theme.radius-small;
             clip: true;
-            background: touch.pressed ? Theme.surface-muted : Theme.surface;
+            background: Store.current.has-cover ? #ffffff : cover-touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
             accessible-role: button;
-            accessible-label: @tr("Photo {} of {}", index + 1, Store.current-photos.length);
-            accessible-action-default => { Store.open-photo(index); }
+            accessible-label: Store.current.has-pdf ? @tr("Open pattern") : @tr("Add PDF pattern");
+            accessible-action-default => { root.pattern(); }
 
-            if photo.has-thumb: Image {
+            // Top-aligned like a book cover, as in the project list.
+            if Store.current.has-cover: Image {
                 width: parent.width;
                 height: parent.height;
-                source: photo.thumb;
+                source: Store.current.cover;
                 image-fit: cover;
+                vertical-alignment: top;
             }
-            if !photo.has-thumb: Icon {
-                source: @image-url("../icons/image.svg");
+            if !Store.current.has-cover: VerticalLayout {
+                alignment: center;
+                spacing: 6px;
+                HorizontalLayout {
+                    alignment: center;
+                    Icon {
+                        source: Store.current.has-pdf ? @image-url("../icons/file.svg") : @image-url("../icons/plus.svg");
+                        color: Theme.on-accent-soft;
+                        width: 28px;
+                        height: 28px;
+                    }
+                }
+                if !Store.current.has-pdf: Text {
+                    text: @tr("Pattern");
+                    color: Theme.on-accent-soft;
+                    font-size: Theme.font-small;
+                    horizontal-alignment: center;
+                }
+            }
+            if Store.current.has-cover: Rectangle {
+                border-radius: parent.border-radius;
+                border-width: 1px;
+                border-color: Theme.border;
+            }
+            cover-touch := TouchArea {
+                clicked => { root.pattern(); }
+            }
+        }
+
+        VerticalLayout {
+            alignment: start;
+            spacing: 10px;
+            horizontal-stretch: 1;
+
+            HorizontalLayout {
+                alignment: start;
+                chip := StatusChip {
+                    clicked => { root.status(); }
+                }
+            }
+            if Store.current.has-pdf: Text {
+                text: Store.current.pdf-title;
                 color: Theme.text-muted;
-                width: 32px;
-                height: 32px;
+                font-size: Theme.font-small;
+                wrap: word-wrap;
+                overflow: elide;
+                max-height: 40px;
             }
-            touch := TouchArea {
-                clicked => { Store.open-photo(index); }
+            if Store.current.rows-total > 0: VerticalLayout {
+                spacing: 6px;
+                Text {
+                    text: @tr("{}%", Math.floor(Store.current.rows-done * 100 / Store.current.rows-total));
+                    color: Theme.text-muted;
+                    font-size: Theme.font-small;
+                }
+                ProgressBar {
+                    progress: Store.current.rows-done / Store.current.rows-total;
+                }
             }
         }
     }
 }
 
+// What goes into an empty section.
+component EmptyHint inherits Text {
+    color: Theme.text-muted;
+    font-size: Theme.font-small;
+    wrap: word-wrap;
+}
+
+// The title of a section, with its actions on the right (children).
+component SectionHeader inherits HorizontalLayout {
+    in property <string> title;
+
+    height: 48px;
+    padding-top: 8px;
+    padding-left: 4px;
+
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        SectionTitle {
+            text: root.title;
+        }
+    }
+    @children
+}
+
+// The project: the pattern and the photos first, then the parts, yarn & hooks and notes. Each section adds
+// through the buttons in its header; an empty one shows a hint. Rarely used actions are in the ⋮ menu.
 export component ProjectPage inherits Rectangle {
+    // The menu shows the states (from the status chip) instead of the ⋮ menu.
+    property <bool> status-menu;
+    // Four photo tiles fit across.
+    property <length> tile: (root.width - 2 * Theme.padding - 3 * 8px) / 4;
+    property <bool> can-continue: Store.current.status != ProjectStatus.finished && (Store.current.has-pdf || Store.current.has-active);
+    property <bool> has-photos: Store.current-photos.length > 0;
+    property <bool> has-material: Store.current-yarns.length + Store.current-hooks.length > 0;
+
     VerticalLayout {
         TopBar {
             title: Store.current.name;
@@ -530,17 +720,12 @@ export component ProjectPage inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 IconButton {
-                    icon: @image-url("../icons/edit.svg");
-                    label: @tr("Rename project");
-                    clicked => { Store.dialog = DialogKind.edit; }
-                }
-            }
-            VerticalLayout {
-                alignment: center;
-                IconButton {
-                    icon: @image-url("../icons/trash.svg");
-                    label: @tr("Delete project");
-                    clicked => { Store.dialog = DialogKind.delete; }
+                    icon: @image-url("../icons/more.svg");
+                    label: @tr("More options");
+                    clicked => {
+                        root.status-menu = false;
+                        Store.menu-open = true;
+                    }
                 }
             }
         }
@@ -551,130 +736,133 @@ export component ProjectPage inherits Rectangle {
 
             content := VerticalLayout {
                 padding: Theme.padding;
-                padding-top: 8px;
-                spacing: Theme.spacing;
+                padding-top: 4px;
+                // Room for the floating button.
+                padding-bottom: root.can-continue ? 88px : Theme.padding;
+                spacing: 4px;
                 alignment: start;
 
-                SectionTitle {
-                    text: @tr("Status");
-                }
-                Chips {
-                    inset: 0;
-                    options: [{ text: @tr("Planned") }, { text: @tr("In progress") }, { text: @tr("Paused") }, { text: @tr("Finished") }];
-                    selected: Store.current.status == ProjectStatus.planned ? 0 : Store.current.status == ProjectStatus.paused ? 2 : Store.current.status == ProjectStatus.finished ? 3 : 1;
-                    select(index) => {
-                        Store.set-status(index == 0 ? ProjectStatus.planned : index == 2 ? ProjectStatus.paused : index == 3 ? ProjectStatus.finished : ProjectStatus.active);
+                header := ProjectHeader {
+                    status => {
+                        root.status-menu = true;
+                        Store.menu-open = true;
                     }
                 }
 
-                Rectangle {
-                    height: 8px;
-                }
-                SectionTitle {
-                    text: @tr("Parts");
-                }
-                if Store.parts.length == 0: Text {
-                    text: @tr("Add the parts of your project, e.g. head, body and legs. Each part counts its own rows.");
-                    color: Theme.text-muted;
-                    font-size: Theme.font-body;
-                    wrap: word-wrap;
-                }
-                for part in Store.parts: PartCard {
-                    part: part;
-                    active: Store.current.has-active && part.id == Store.current.active.id;
-                    clicked => { Store.open-part(part.id); }
-                    edit => {
-                        Store.edited = part;
-                        Store.dialog = DialogKind.edit-part;
+                SectionHeader {
+                    title: @tr("Photos");
+
+                    if Store.has-camera: VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: @image-url("../icons/photo-camera.svg");
+                            label: @tr("Take photo");
+                            clicked => { Store.take-photo(); }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: @image-url("../icons/add-photo.svg");
+                            label: @tr("Choose photo");
+                            clicked => { Store.pick-photo(); }
+                        }
                     }
                 }
-                PillButton {
-                    kind: Store.parts.length == 0 ? ButtonKind.primary : ButtonKind.secondary;
-                    text: @tr("Add part");
-                    icon: @image-url("../icons/plus.svg");
-                    has-icon: true;
-                    clicked => { Store.dialog = DialogKind.add-part; }
-                }
-
-                Rectangle {
-                    height: 8px;
-                }
-                SectionTitle {
-                    text: @tr("Pattern");
-                }
-                if !Store.current.has-pdf: PillButton {
-                    kind: ButtonKind.secondary;
-                    text: @tr("Add PDF pattern");
-                    icon: @image-url("../icons/file.svg");
-                    has-icon: true;
-                    clicked => { Store.pick-pdf(); }
-                }
-                if Store.current.has-pdf: PatternCard { }
-
-                Rectangle {
-                    height: 8px;
-                }
-                SectionTitle {
-                    text: @tr("Photos");
-                }
-                if Store.current-photos.length == 0: Text {
+                if !root.has-photos: EmptyHint {
                     text: @tr("Keep your progress and the finished piece.");
-                    color: Theme.text-muted;
-                    font-size: Theme.font-body;
-                    wrap: word-wrap;
                 }
-                if Store.current-photos.length > 0: PhotoStrip { }
-                HorizontalLayout {
-                    spacing: 8px;
-                    alignment: start;
-                    if Store.has-camera: PillButton {
-                        kind: ButtonKind.secondary;
-                        text: @tr("Take photo");
-                        icon: @image-url("../icons/photo-camera.svg");
-                        has-icon: true;
-                        clicked => { Store.take-photo(); }
+                if root.has-photos: PhotoRow {
+                    size: root.tile;
+                }
+
+                SectionHeader {
+                    title: @tr("Parts");
+
+                    VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: @image-url("../icons/plus.svg");
+                            label: @tr("Add part");
+                            clicked => { Store.dialog = DialogKind.add-part; }
+                        }
                     }
-                    PillButton {
-                        kind: ButtonKind.secondary;
-                        text: @tr("Choose photo");
-                        icon: @image-url("../icons/add-photo.svg");
-                        has-icon: true;
-                        clicked => { Store.pick-photo(); }
+                }
+                if Store.parts.length == 0: EmptyHint {
+                    text: @tr("Add the parts of your project, e.g. head, body and legs. Each part counts its own rows.");
+                }
+                if Store.parts.length > 0: Card {
+                    height: parts.preferred-height;
+                    clip: true;
+
+                    parts := VerticalLayout {
+                        padding-top: 4px;
+                        padding-bottom: 4px;
+                        for part[index] in Store.parts: VerticalLayout {
+                            if index > 0: Divider { }
+                            PartCard {
+                                part: part;
+                                active: Store.current.has-active && part.id == Store.current.active.id;
+                                clicked => { Store.open-part(part.id); }
+                                edit => {
+                                    Store.edited = part;
+                                    Store.dialog = DialogKind.edit-part;
+                                }
+                            }
+                        }
                     }
                 }
 
-                Rectangle {
-                    height: 8px;
+                SectionHeader {
+                    title: @tr("Yarn & hooks");
+
+                    VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: @image-url("../icons/plus.svg");
+                            label: @tr("Add yarn or hook");
+                            clicked => { Store.dialog = DialogKind.pick-material; }
+                        }
+                    }
                 }
-                SectionTitle {
-                    text: @tr("Yarn & hooks");
+                if !root.has-material: EmptyHint {
+                    text: @tr("Plan yarn from your stash and the hooks you use.");
                 }
-                for item in Store.current-yarns: ProjectYarnCard {
-                    item: item;
-                }
-                for hook in Store.current-hooks: ProjectHookCard {
-                    hook: hook;
-                }
-                PillButton {
-                    kind: ButtonKind.secondary;
-                    text: @tr("Add yarn or hook");
-                    icon: @image-url("../icons/plus.svg");
-                    has-icon: true;
-                    clicked => { Store.dialog = DialogKind.pick-material; }
+                if root.has-material: Card {
+                    height: material.preferred-height;
+                    clip: true;
+
+                    material := VerticalLayout {
+                        for item[index] in Store.current-yarns: VerticalLayout {
+                            if index > 0: Divider { }
+                            ProjectYarnCard {
+                                item: item;
+                            }
+                        }
+                        for hook[index] in Store.current-hooks: VerticalLayout {
+                            if index > 0 || Store.current-yarns.length > 0: Divider { }
+                            ProjectHookCard {
+                                hook: hook;
+                            }
+                        }
+                    }
                 }
 
-                Rectangle {
-                    height: 8px;
+                SectionHeader {
+                    title: @tr("Notes");
+
+                    // Filled notes are edited with a tap on them.
+                    if Store.current.notes == "": VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: @image-url("../icons/edit.svg");
+                            label: @tr("Add notes");
+                            clicked => { Store.dialog = DialogKind.notes; }
+                        }
+                    }
                 }
-                SectionTitle {
-                    text: @tr("Notes");
-                }
-                if Store.current.notes == "": PillButton {
-                    kind: ButtonKind.secondary;
-                    text: @tr("Add notes");
-                    icon: @image-url("../icons/edit.svg");
-                    has-icon: true;
-                    clicked => { Store.dialog = DialogKind.notes; }
+                if Store.current.notes == "": EmptyHint {
+                    text: @tr("Changes to the pattern, sizes, things to remember.");
                 }
                 if Store.current.notes != "": Card {
                     height: notes.preferred-height;
@@ -688,24 +876,85 @@ export component ProjectPage inherits Rectangle {
                         clicked => { Store.dialog = DialogKind.notes; }
                     }
                     notes := VerticalLayout {
-                        padding: 18px;
+                        padding: 16px;
+                        // Long notes are cut off here; a tap shows them all.
                         Text {
                             text: Store.current.notes;
                             color: Theme.text;
                             font-size: Theme.font-body;
                             wrap: word-wrap;
+                            overflow: elide;
+                            max-height: 120px;
                         }
                     }
                 }
+            }
+        }
+    }
 
-                // Usually projects are dragged onto a folder on the list; this works with TalkBack, too.
-                if Store.folders.length > 0: PillButton {
-                    kind: ButtonKind.quiet;
-                    text: Store.current.folder.id != 0 ? @tr("In folder {}", Store.current.folder.name) : @tr("Move to folder");
-                    icon: @image-url("../icons/folder.svg");
-                    has-icon: true;
-                    clicked => { Store.dialog = DialogKind.pick-folder; }
-                }
+    // Continue where the work is: the pattern, or the counter of the active part.
+    if root.can-continue: ExtendedFab {
+        x: parent.width - self.width - Theme.padding;
+        y: parent.height - self.height - Theme.padding;
+        max-size: parent.width - 2 * Theme.padding;
+        text: Store.current.has-active ? @tr("Continue: {}", Store.current.active.title) : @tr("Continue");
+        icon: Store.current.has-pdf ? @image-url("../icons/file.svg") : @image-url("../icons/chevron-right.svg");
+        clicked => {
+            if Store.current.has-pdf {
+                Store.open-pdf();
+            } else {
+                Store.open-part(Store.current.active.id);
+            }
+        }
+    }
+
+    if Store.menu-open && !root.status-menu: TopMenu {
+        MenuItem {
+            icon: @image-url("../icons/edit.svg");
+            text: @tr("Rename project");
+            clicked => {
+                Store.menu-open = false;
+                Store.dialog = DialogKind.edit;
+            }
+        }
+        // Usually projects are dragged onto a folder on the list; this works with TalkBack, too.
+        if Store.folders.length > 0: MenuItem {
+            icon: @image-url("../icons/folder.svg");
+            text: Store.current.folder.id != 0 ? @tr("In folder {}", Store.current.folder.name) : @tr("Move to folder");
+            clicked => {
+                Store.menu-open = false;
+                Store.dialog = DialogKind.pick-folder;
+            }
+        }
+        if Store.current.has-pdf: MenuItem {
+            icon: @image-url("../icons/close.svg");
+            text: @tr("Remove pattern");
+            clicked => {
+                Store.menu-open = false;
+                Store.dialog = DialogKind.remove-pdf;
+            }
+        }
+        MenuItem {
+            icon: @image-url("../icons/trash.svg");
+            text: @tr("Delete project");
+            clicked => {
+                Store.menu-open = false;
+                Store.dialog = DialogKind.delete;
+            }
+        }
+    }
+
+    if Store.menu-open && root.status-menu: TopMenu {
+        top: header.chip-bottom - root.absolute-position.y + 4px;
+        left: header.chip-x - root.absolute-position.x;
+
+        for name[index] in Store.status-names: MenuItem {
+            property <ProjectStatus> status: index == 0 ? ProjectStatus.planned : index == 2 ? ProjectStatus.paused : index == 3 ? ProjectStatus.finished : ProjectStatus.active;
+            icon: self.status == Store.current.status ? @image-url("../icons/check.svg") : @image-url("");
+            text: name;
+            clicked => {
+                Store.menu-open = false;
+                Store.set-status(self.status);
             }
         }
     }

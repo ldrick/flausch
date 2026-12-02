@@ -7,7 +7,7 @@ import { ListPage } from "pages/list.slint";
 import { MaterialPicker, PatternCard, ProjectPage, SectionTitle, YarnGramsDialog } from "pages/project.slint";
 import { PartPage } from "pages/part.slint";
 import { PdfPage } from "pages/pdf.slint";
-import { PhotoPage } from "pages/photo.slint";
+import { PhotoPage, PhotosPage } from "pages/photo.slint";
 import { BackupPage, SettingsPage } from "pages/settings.slint";
 import { AboutPage, ChangelogPage, DonatePage } from "pages/about.slint";
 import { AbbreviationsPage } from "pages/abbreviations.slint";
@@ -685,6 +685,7 @@ export component App inherits MaterialWindow {
                     if Store.screen == Screen.part: PartPage { }
                     if Store.screen == Screen.pdf: PdfPage { }
                     if Store.screen == Screen.photo: PhotoPage { }
+                    if Store.screen == Screen.photos: PhotosPage { }
                     if Store.screen == Screen.settings: SettingsPage { }
                     if Store.screen == Screen.backup: BackupPage { }
                     if Store.screen == Screen.about: AboutPage { }
