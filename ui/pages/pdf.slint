@@ -1,22 +1,7 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, Screen } from "../store.slint";
-import { Icon, IconButton, MenuItem, TopBar, TopMenu } from "../components.slint";
+import { FloatingPill, Icon, IconButton, MenuItem, TopBar, TopMenu } from "../components.slint";
 import { CounterButtons, NextPieceButton, RowCount } from "../counter.slint";
-
-component FloatingPill inherits Rectangle {
-    height: 56px;
-    width: layout.preferred-width;
-    border-radius: self.height / 2;
-    background: Theme.surface;
-    border-width: 1px;
-    border-color: Theme.border;
-
-    layout := HorizontalLayout {
-        padding-left: 4px;
-        padding-right: 4px;
-        @children
-    }
-}
 
 // Large counter, like on the part screen. Below the page in portrait, beside it in landscape, so the
 // page stays readable.

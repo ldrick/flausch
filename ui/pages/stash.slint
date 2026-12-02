@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, YarnItem, YarnLineItem } from "../store.slint";
-import { ButtonKind, Card, Fab, Chip, Field, Icon, IconButton, PillButton, MainTopBar, Sheet, Suggestions, SwatchDot, TextArea, TopBar } from "../components.slint";
+import { ButtonKind, Card, DeleteQuestion, Fab, Chip, Field, Icon, IconButton, PillButton, MainTopBar, Sheet, Suggestions, SwatchDot, TextArea, TopBar } from "../components.slint";
 
 global YarnText {
     // "a · b", leaving out empty parts.
@@ -503,41 +503,6 @@ export component YarnLinePage inherits Rectangle {
 }
 
 // Asks before deleting, right in a form.
-component DeleteQuestion inherits Card {
-    in property <string> text;
-    callback keep();
-    callback delete();
-
-    height: question.preferred-height;
-    accessible-role: groupbox;
-
-    question := VerticalLayout {
-        padding: 18px;
-        spacing: 14px;
-
-        Text {
-            text: root.text;
-            color: Theme.text;
-            font-size: Theme.font-body;
-            font-weight: 600;
-            wrap: word-wrap;
-        }
-        HorizontalLayout {
-            spacing: 8px;
-            alignment: end;
-            PillButton {
-                text: @tr("Keep");
-                kind: ButtonKind.quiet;
-                clicked => { root.keep(); }
-            }
-            PillButton {
-                text: @tr("Delete");
-                clicked => { root.delete(); }
-            }
-        }
-    }
-}
-
 // Adds a yarn line or edits one: what all its colors share. The brand suggests those in the stash.
 export component YarnLineDialog inherits Sheet {
     in property <bool> editing;

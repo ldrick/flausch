@@ -4,6 +4,7 @@ mod abbreviations;
 mod changes;
 mod model;
 mod pdf;
+mod photo;
 mod platform;
 mod storage;
 
@@ -54,6 +55,18 @@ pub fn start(app: &App, data_dir: PathBuf) -> Result<(), slint::PlatformError> {
         });
     });
 
+    let thumbs = photo::Thumbs::new(|| {
+        let _ = slint::invoke_from_event_loop(|| {
+            with(|c| c.refresh_photos());
+        });
+    });
+
+    let photo_loader = photo::Loader::new(|loaded| {
+        let _ = slint::invoke_from_event_loop(move || {
+            with(|c| c.photo_loaded(loaded));
+        });
+    });
+
     let newer_data = storage.has_newer_data();
     let controller = Controller {
         app: app.as_weak(),
@@ -67,6 +80,9 @@ pub fn start(app: &App, data_dir: PathBuf) -> Result<(), slint::PlatformError> {
         pdf: PdfSession::default(),
         renderer,
         covers,
+        thumbs,
+        photo_loader,
+        photo_serial: 0,
         save_timer: slint::Timer::default(),
         screen_on: None,
         volume_keys: None,
@@ -83,6 +99,10 @@ pub fn start(app: &App, data_dir: PathBuf) -> Result<(), slint::PlatformError> {
         c.apply_settings();
         c.refresh();
         c.create_missing_covers();
+        c.create_missing_thumbs();
+        c.app()
+            .global::<Store>()
+            .set_has_camera(platform::has_camera());
         c.check_incoming();
         if newer_data {
             c.notify(Notice::DataTooNew);
@@ -257,6 +277,7 @@ fn connect(app: &App) {
         with(|c| c.count(Library::next_piece));
     });
     connect_pdf_and_settings(&store);
+    connect_photos(&store);
     connect_materials(&store);
 }
 
@@ -325,6 +346,26 @@ fn connect_materials(store: &Store) {
     });
     store.on_us_hook_size(|text| us_size(parse_hook_size(&text)));
     store.on_valid_hook_size(|text| model::valid_hook_size(parse_hook_size(&text)).is_some());
+}
+
+fn connect_photos(store: &Store) {
+    store.on_pick_photo(|| {
+        with(|c| c.pick_photo(false));
+    });
+    store.on_take_photo(|| {
+        with(|c| c.pick_photo(true));
+    });
+    store.on_open_photo(|index| {
+        with(|c| c.open_photo(index));
+    });
+    store.on_show_photo(|index| {
+        with(|c| {
+            c.show_photo(index);
+        });
+    });
+    store.on_delete_photo(|| {
+        with(Controller::delete_photo);
+    });
 }
 
 fn connect_pdf_and_settings(store: &Store) {
@@ -441,6 +482,17 @@ struct PdfSession {
     requested: Option<(u32, u32)>,
 }
 
+/// What became of a picked or taken photo.
+#[derive(Debug)]
+enum PhotoResult {
+    /// Converted into the photo directory, with its thumbnail.
+    Added,
+    /// Not an image the app can read.
+    Invalid,
+    Failed(String),
+    Cancelled,
+}
+
 struct Controller {
     app: slint::Weak<App>,
     storage: Storage,
@@ -455,6 +507,10 @@ struct Controller {
     pdf: PdfSession,
     renderer: pdf::Renderer,
     covers: pdf::Covers,
+    thumbs: photo::Thumbs,
+    photo_loader: photo::Loader,
+    /// Serial of the newest photo shown in the viewer; older loads are dropped.
+    photo_serial: u64,
     save_timer: slint::Timer,
     screen_on: Option<bool>,
     volume_keys: Option<bool>,
@@ -627,6 +683,9 @@ impl Controller {
         store.set_top_level(self.top_level());
         store.set_menu_open(false);
         store.set_drawer_open(false);
+        if screen == Screen::Project {
+            self.refresh_photos();
+        }
         self.update_keep_screen_on();
         self.update_volume_keys();
     }
@@ -973,8 +1032,13 @@ impl Controller {
         let Some(id) = self.current.take() else {
             return;
         };
-        if let Some(pdf) = self.library.remove(id).and_then(|p| p.pdf) {
-            self.storage.remove_pdf(&pdf.file);
+        if let Some(project) = self.library.remove(id) {
+            if let Some(pdf) = project.pdf {
+                self.storage.remove_pdf(&pdf.file);
+            }
+            for photo in project.photos {
+                self.storage.remove_photo(&photo.file);
+            }
         }
         self.save();
         self.nav = vec![Screen::List];
@@ -1673,6 +1737,182 @@ impl Controller {
         }
     }
 
+    // Photos
+
+    fn pick_photo(&mut self, camera: bool) {
+        let Some(id) = self.current else { return };
+        let file = Storage::new_photo_file(id, now_nanos());
+        let tmp = self.storage.photo_import_path();
+        let (photo, thumb) = (
+            self.storage.photo_path(&file),
+            self.storage.thumb_path(&file),
+        );
+        let source = tmp.clone();
+        let done = move |result: PickResult| {
+            let result = match result {
+                PickResult::Picked { title } => match photo::import(&source, &photo, &thumb) {
+                    Ok(()) => PhotoResult::Added,
+                    Err(e) => {
+                        eprintln!("flausch: {title} is not a usable photo: {e}");
+                        PhotoResult::Invalid
+                    }
+                },
+                PickResult::Cancelled => PhotoResult::Cancelled,
+                PickResult::Failed(e) => PhotoResult::Failed(e),
+            };
+            let _ = std::fs::remove_file(&source);
+            let _ = slint::invoke_from_event_loop(move || {
+                with(|c| c.photo_picked(id, &file, result));
+            });
+        };
+        if camera {
+            platform::take_photo(tmp, done);
+        } else {
+            platform::pick_photo(tmp, done);
+        }
+    }
+
+    fn photo_picked(&mut self, id: u64, file: &str, result: PhotoResult) {
+        match result {
+            PhotoResult::Added if self.library.add_photo(id, file.to_owned(), now()) => {
+                self.save();
+                self.refresh();
+                self.refresh_photos();
+                return;
+            }
+            PhotoResult::Added | PhotoResult::Cancelled => {}
+            PhotoResult::Invalid => self.notify(Notice::PhotoInvalid),
+            PhotoResult::Failed(e) => {
+                eprintln!("flausch: photo import failed: {e}");
+                self.notify(Notice::PhotoImportFailed);
+            }
+        }
+        self.storage.remove_photo(file);
+    }
+
+    /// The photos of the current project as shown, newest first.
+    fn displayed_photos(&self) -> Vec<String> {
+        self.current
+            .and_then(|id| self.library.get(id))
+            .map_or_default(|p| {
+                p.photos
+                    .iter()
+                    .rev()
+                    .map(|photo| photo.file.clone())
+                    .collect()
+            })
+    }
+
+    /// Loads the thumbnails of the current project. Not part of `refresh`, which runs on every counted row.
+    fn refresh_photos(&self) {
+        let photos: Vec<PhotoItem> = self
+            .displayed_photos()
+            .iter()
+            .map(|file| {
+                let thumb = Image::load_from_path(&self.storage.thumb_path(file)).ok();
+                let aspect = thumb
+                    .as_ref()
+                    .map(Image::size)
+                    .filter(|size| size.width > 0)
+                    .map_or(1.0, |size| size.height as f32 / size.width as f32);
+                PhotoItem {
+                    has_thumb: thumb.is_some(),
+                    thumb: thumb.unwrap_or_default(),
+                    aspect,
+                }
+            })
+            .collect();
+        self.app()
+            .global::<Store>()
+            .set_current_photos(ModelRc::new(VecModel::from(photos)));
+    }
+
+    /// Thumbnails are missing after a restore, or if writing one failed.
+    fn create_missing_thumbs(&self) {
+        for photo in self.library.projects.iter().flat_map(|p| &p.photos) {
+            let (path, thumb) = (
+                self.storage.photo_path(&photo.file),
+                self.storage.thumb_path(&photo.file),
+            );
+            if path.exists() && !thumb.exists() {
+                self.thumbs.request(path, thumb);
+            }
+        }
+    }
+
+    fn open_photo(&mut self, index: i32) {
+        if self.show_photo(index) {
+            self.navigate(Screen::Photo);
+        }
+    }
+
+    /// Shows the photo at `index` (newest first) in the viewer and loads it.
+    fn show_photo(&mut self, index: i32) -> bool {
+        let photos = self.displayed_photos();
+        let Some(file) = usize::try_from(index).ok().and_then(|i| photos.get(i)) else {
+            return false;
+        };
+        self.photo_serial += 1;
+        self.app().global::<Store>().set_photo(PhotoView {
+            index,
+            image: Image::default(),
+            loading: true,
+            serial: self.photo_serial as i32,
+        });
+        self.photo_loader.request(photo::Request {
+            serial: self.photo_serial,
+            path: self.storage.photo_path(file),
+        });
+        true
+    }
+
+    fn photo_loaded(&mut self, loaded: photo::Loaded) {
+        if loaded.serial != self.photo_serial {
+            return;
+        }
+        let app = self.app();
+        let store = app.global::<Store>();
+        let mut view = store.get_photo();
+        view.loading = false;
+        view.image = match loaded.result {
+            Ok(buffer) => Image::from_rgb8(buffer),
+            Err(e) => {
+                eprintln!("flausch: cannot load the photo: {e}");
+                usize::try_from(view.index)
+                    .ok()
+                    .and_then(|i| store.get_current_photos().row_data(i))
+                    .map_or_default(|p| p.thumb)
+            }
+        };
+        store.set_photo(view);
+    }
+
+    /// Deletes the photo in the viewer and shows the next one, or goes back once none is left.
+    fn delete_photo(&mut self) {
+        let Some(id) = self.current else { return };
+        let index = self.app().global::<Store>().get_photo().index;
+        let Some(file) = usize::try_from(index)
+            .ok()
+            .and_then(|i| self.displayed_photos().get(i).cloned())
+        else {
+            return;
+        };
+        if self.library.remove_photo(id, &file, now()).is_none() {
+            return;
+        }
+        self.storage.remove_photo(&file);
+        self.save();
+        self.refresh_photos();
+        let left = self.displayed_photos().len() as i32;
+        if left > 0 {
+            self.show_photo(index.min(left - 1));
+        } else if self.screen() == Screen::Photo {
+            self.nav.pop();
+            self.refresh();
+            self.show();
+        }
+    }
+
     fn project_item(&self, project: &model::Project) -> ProjectItem {
         let cover = project
             .pdf
@@ -1982,6 +2222,7 @@ impl Controller {
         self.refresh();
         self.show();
         self.create_missing_covers();
+        self.create_missing_thumbs();
         self.notify(Notice::BackupRestored);
     }
 

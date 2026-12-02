@@ -16,6 +16,10 @@ const LIBRARY_FILE: &str = "projects.json";
 const SETTINGS_FILE: &str = "settings.json";
 const PDF_DIR: &str = "pdfs";
 const COVER_DIR: &str = "covers";
+const PHOTO_DIR: &str = "photos";
+const THUMB_DIR: &str = "thumbs";
+/// A picked photo before it is converted into the photo directory; removed on start.
+const PHOTO_IMPORT: &str = "photo-import.tmp";
 /// Temporary files of a backup export or import; removed on start.
 const EXPORT_FILE: &str = "export.zip";
 const IMPORT_FILE: &str = "import.zip";
@@ -66,7 +70,10 @@ impl Storage {
     pub fn new(dir: PathBuf) -> io::Result<Self> {
         fs::create_dir_all(dir.join(PDF_DIR))?;
         fs::create_dir_all(dir.join(COVER_DIR))?;
+        fs::create_dir_all(dir.join(PHOTO_DIR))?;
+        fs::create_dir_all(dir.join(THUMB_DIR))?;
         remove_file(&dir.join(EXPORT_FILE));
+        remove_file(&dir.join(PHOTO_IMPORT));
         remove_file(&dir.join(IMPORT_FILE));
         let _ = fs::remove_dir_all(dir.join(RESTORE_DIR));
         Ok(Self { dir })
@@ -125,6 +132,31 @@ impl Storage {
         remove_file(&self.cover_path(file));
     }
 
+    pub fn photo_path(&self, file: &str) -> PathBuf {
+        self.dir.join(PHOTO_DIR).join(file)
+    }
+
+    /// File name for a new photo of a project, unique per photo.
+    pub fn new_photo_file(project_id: u64, now_nanos: u128) -> String {
+        format!("{project_id}-{now_nanos:x}.jpg")
+    }
+
+    /// Small copy of the photo `file` for the project screen, see `photo::Thumbs`.
+    pub fn thumb_path(&self, file: &str) -> PathBuf {
+        self.dir.join(THUMB_DIR).join(file)
+    }
+
+    /// Where a picked or taken photo is copied to before it is converted.
+    pub fn photo_import_path(&self) -> PathBuf {
+        self.dir.join(PHOTO_IMPORT)
+    }
+
+    /// Removes the photo and its thumbnail.
+    pub fn remove_photo(&self, file: &str) {
+        remove_file(&self.photo_path(file));
+        remove_file(&self.thumb_path(file));
+    }
+
     /// Where a PDF opened or shared from another app waits until the user decides where it goes,
     /// and the file with its title. Static, because Android writes them before the app starts.
     pub fn incoming_paths(dir: &Path) -> (PathBuf, PathBuf) {
@@ -169,7 +201,8 @@ impl Storage {
         self.dir.join(IMPORT_FILE)
     }
 
-    /// Writes a backup ZIP with the projects, the settings and every PDF of a project.
+    /// Writes a backup ZIP with the projects, the settings and every PDF and photo of a project. A photo whose file
+    /// is gone is left out (`read_backup` then drops it).
     pub fn export(&self, library: &Library, settings: &Settings, path: &Path) -> io::Result<()> {
         let mut zip = ZipWriter::new(fs::File::create(path)?);
         let json = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
@@ -186,11 +219,19 @@ impl Storage {
             zip.start_file(format!("{PDF_DIR}/{}", file.file), pdf)?;
             io::copy(&mut source, &mut zip)?;
         }
+        for photo in library.projects.iter().flat_map(|p| &p.photos) {
+            let mut source = match fs::File::open(self.photo_path(&photo.file)) {
+                Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+                source => source?,
+            };
+            zip.start_file(format!("{PHOTO_DIR}/{}", photo.file), pdf)?;
+            io::copy(&mut source, &mut zip)?;
+        }
         zip.finish()?.sync_all()
     }
 
     /// Reads and checks a backup without changing any data. Projects whose PDF is missing in the
-    /// backup keep their parts but lose the pattern.
+    /// backup keep their parts but lose the pattern; photos missing in the backup are left out.
     pub fn read_backup(path: &Path) -> Result<Backup, BackupError> {
         let mut zip = ZipArchive::new(fs::File::open(path)?).map_err(|_| BackupError::Invalid)?;
         let mut library: Library = read_json(&mut zip, LIBRARY_FILE).ok_or(BackupError::Invalid)?;
@@ -207,6 +248,12 @@ impl Storage {
             }) {
                 project.pdf = None;
             }
+            project.photos.retain(|photo| {
+                is_plain_name(&photo.file)
+                    && zip
+                        .index_for_name(&format!("{PHOTO_DIR}/{}", photo.file))
+                        .is_some()
+            });
         }
         // Settings from a newer version are left out; the current ones stay.
         let settings = read_json::<Settings>(&mut zip, SETTINGS_FILE)
@@ -218,26 +265,34 @@ impl Storage {
         Ok(Backup { library, settings })
     }
 
-    /// Replaces all projects, PDFs and settings with the backup at `path`. Settings stay as they
+    /// Replaces all projects, PDFs, photos and settings with the backup at `path`. Settings stay as they
     /// are if the backup has none.
     pub fn restore(&self, path: &Path) -> Result<Backup, BackupError> {
         let backup = Self::read_backup(path)?;
         let staging = self.dir.join(RESTORE_DIR);
         let _ = fs::remove_dir_all(&staging);
-        fs::create_dir_all(staging.join(PDF_DIR))?;
-        if let Err(e) = extract_pdfs(path, &backup.library, &staging.join(PDF_DIR)) {
+        let pdfs = backup
+            .library
+            .projects
+            .iter()
+            .filter_map(|p| p.pdf.as_ref().map(|pdf| pdf.file.as_str()));
+        let photos = backup
+            .library
+            .projects
+            .iter()
+            .flat_map(|p| p.photos.iter().map(|photo| photo.file.as_str()));
+        let swapped = extract_files(path, PDF_DIR, pdfs, &staging)
+            .and_then(|()| extract_files(path, PHOTO_DIR, photos, &staging))
+            .and_then(|()| Ok(self.swap_dirs(&staging, &[PDF_DIR, PHOTO_DIR])?));
+        if let Err(e) = swapped {
             let _ = fs::remove_dir_all(&staging);
             return Err(e);
         }
-        let old = staging.join("old");
-        fs::rename(self.dir.join(PDF_DIR), &old)?;
-        if let Err(e) = fs::rename(staging.join(PDF_DIR), self.dir.join(PDF_DIR)) {
-            let _ = fs::rename(&old, self.dir.join(PDF_DIR));
-            return Err(e.into());
-        }
         let _ = fs::remove_dir_all(&staging);
-        let _ = fs::remove_dir_all(self.dir.join(COVER_DIR));
-        fs::create_dir_all(self.dir.join(COVER_DIR))?;
+        for dir in [COVER_DIR, THUMB_DIR] {
+            let _ = fs::remove_dir_all(self.dir.join(dir));
+            fs::create_dir_all(self.dir.join(dir))?;
+        }
         self.save_library(&backup.library)?;
         if let Some(settings) = &backup.settings {
             self.save_settings(settings)?;
@@ -246,13 +301,46 @@ impl Storage {
     }
 }
 
-fn extract_pdfs(path: &Path, library: &Library, dest: &Path) -> Result<(), BackupError> {
+impl Storage {
+    /// Moves each of `names` from `staging` into the data directory, the old ones to `staging/old-<name>`. On an
+    /// error, everything moved so far goes back.
+    fn swap_dirs(&self, staging: &Path, names: &[&str]) -> io::Result<()> {
+        for (i, name) in names.iter().enumerate() {
+            let current = self.dir.join(name);
+            let old = staging.join(format!("old-{name}"));
+            let swapped = fs::rename(&current, &old).and_then(|()| {
+                fs::rename(staging.join(name), &current).inspect_err(|_| {
+                    let _ = fs::rename(&old, &current);
+                })
+            });
+            if let Err(e) = swapped {
+                for name in &names[..i] {
+                    let current = self.dir.join(name);
+                    let _ = fs::rename(&current, staging.join(name));
+                    let _ = fs::rename(staging.join(format!("old-{name}")), &current);
+                }
+                return Err(e);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Extracts the entries `<dir>/<file>` of the backup into `staging/<dir>`.
+fn extract_files<'a>(
+    path: &Path,
+    dir: &str,
+    files: impl Iterator<Item = &'a str>,
+    staging: &Path,
+) -> Result<(), BackupError> {
+    let dest = staging.join(dir);
+    fs::create_dir_all(&dest)?;
     let mut zip = ZipArchive::new(fs::File::open(path)?).map_err(|_| BackupError::Invalid)?;
-    for pdf in library.projects.iter().filter_map(|p| p.pdf.as_ref()) {
+    for file in files {
         let mut entry = zip
-            .by_name(&format!("{PDF_DIR}/{}", pdf.file))
+            .by_name(&format!("{dir}/{file}"))
             .map_err(|_| BackupError::Invalid)?;
-        let mut out = fs::File::create(dest.join(&pdf.file))?;
+        let mut out = fs::File::create(dest.join(file))?;
         io::copy(&mut entry, &mut out)?;
         out.sync_all()?;
     }
@@ -407,6 +495,64 @@ mod tests {
         assert!(!other.pdf_path("9-b.pdf").exists());
         assert!(!other.cover_path("9-b.pdf").exists());
         assert!(!target.path().join(RESTORE_DIR).exists());
+    }
+
+    #[test]
+    fn backups_carry_photos() {
+        let source = tempfile::tempdir().unwrap();
+        let (storage, mut library) = with_pdf(source.path(), "1-a.pdf", b"%PDF");
+        library.add_photo(1, "1-a.jpg".into(), 2);
+        library.add_photo(1, "1-gone.jpg".into(), 3);
+        fs::write(storage.photo_path("1-a.jpg"), b"jpeg").unwrap();
+        let backup = source.path().join("backup.zip");
+        storage
+            .export(&library, &Settings::default(), &backup)
+            .unwrap();
+
+        let target = tempfile::tempdir().unwrap();
+        let (other, mut old) = with_pdf(target.path(), "9-b.pdf", b"%PDF");
+        old.add_photo(1, "9-b.jpg".into(), 2);
+        fs::write(other.photo_path("9-b.jpg"), b"old").unwrap();
+        fs::write(other.thumb_path("9-b.jpg"), b"thumb").unwrap();
+        let restored = other.restore(&backup).unwrap();
+
+        let photos: Vec<_> = restored.library.projects[0]
+            .photos
+            .iter()
+            .map(|p| p.file.as_str())
+            .collect();
+        assert_eq!(photos, ["1-a.jpg"]);
+        assert_eq!(fs::read(other.photo_path("1-a.jpg")).unwrap(), b"jpeg");
+        assert!(!other.photo_path("9-b.jpg").exists());
+        assert!(!other.thumb_path("9-b.jpg").exists());
+        assert!(!target.path().join(RESTORE_DIR).exists());
+    }
+
+    #[test]
+    fn missing_or_unsafe_photos_are_dropped() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("backup.zip");
+        let mut library = Library::default();
+        let id = library.create("Hase", 1);
+        for file in ["missing.jpg", "../evil.jpg", "ok.jpg"] {
+            library.add_photo(id, file.into(), 1);
+        }
+        let json = serde_json::to_vec(&library).unwrap();
+        zip_with(
+            &path,
+            &[
+                (LIBRARY_FILE, &json),
+                ("photos/../evil.jpg", b"jpeg"),
+                ("photos/ok.jpg", b"jpeg"),
+            ],
+        );
+        let backup = Storage::read_backup(&path).unwrap();
+        let photos: Vec<_> = backup.library.projects[0]
+            .photos
+            .iter()
+            .map(|p| p.file.as_str())
+            .collect();
+        assert_eq!(photos, ["ok.jpg"]);
     }
 
     #[test]
@@ -579,6 +725,10 @@ mod tests {
             {
                 assert!(storage.pdf_path(&pdf.file).exists(), "{name}: {}", pdf.file);
             }
+            for photo in backup.library.projects.iter().flat_map(|p| &p.photos) {
+                let path = storage.photo_path(&photo.file);
+                assert!(path.exists(), "{name}: {}", photo.file);
+            }
             if name == "v1.0.1.zip" {
                 check_v1_0_1(&backup);
             }
@@ -680,6 +830,19 @@ mod tests {
         assert_eq!(Storage::read_backup(&path).unwrap().settings, None);
     }
 
+    /// Two photos of `project`, a day apart.
+    fn add_golden_photos(storage: &Storage, lib: &mut Library, project: u64, now: u64) {
+        for (nanos, added) in [(1, now - 86_400), (2, now)] {
+            let file = Storage::new_photo_file(project, nanos);
+            fs::copy(
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/photo.jpg"),
+                storage.photo_path(&file),
+            )
+            .unwrap();
+            lib.add_photo(project, file, added);
+        }
+    }
+
     /// Writes the golden backup of the current data version, with everything it knows, to
     /// `$GOLDEN_OUT`. Run it before a release that changes the data version (see the release
     /// skill), and extend it with every new kind of data:
@@ -731,6 +894,7 @@ mod tests {
         pdf.show_line = true;
         pdf.set_line(0, 0.4);
         lib.get_mut(bunny).unwrap().pdf = Some(pdf);
+        add_golden_photos(&storage, &mut lib, bunny, now);
 
         let toys = lib.create_folder("Toys");
         lib.move_to_folder(bunny, Some(toys));

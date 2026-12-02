@@ -33,6 +33,14 @@ pub struct Pdf {
     pub lines: BTreeMap<u32, f32>,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Photo {
+    /// File name inside the photo directory of the data dir.
+    pub file: String,
+    /// Unix timestamp in seconds.
+    pub added: u64,
+}
+
 fn default_zoom() -> f32 {
     MIN_ZOOM
 }
@@ -258,6 +266,9 @@ pub struct Project {
     /// Hooks (ids), in the order they were added.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hooks: Vec<u64>,
+    /// Photos of the project, in the order they were added.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub photos: Vec<Photo>,
     /// Version 1 counted rows per project. Only read for the migration.
     #[serde(default, skip_serializing, rename = "row")]
     legacy_row: Option<u32>,
@@ -805,6 +816,7 @@ impl Library {
             folder: None,
             yarns: Vec::new(),
             hooks: Vec::new(),
+            photos: Vec::new(),
             legacy_row: None,
             legacy_row_goal: None,
         });
@@ -864,6 +876,18 @@ impl Library {
         self.touch(id, now)
             .map(|p| notes.trim().clone_into(&mut p.notes))
             .is_some()
+    }
+
+    pub fn add_photo(&mut self, project: u64, file: String, now: u64) -> bool {
+        self.touch(project, now)
+            .map(|p| p.photos.push(Photo { file, added: now }))
+            .is_some()
+    }
+
+    pub fn remove_photo(&mut self, project: u64, file: &str, now: u64) -> Option<Photo> {
+        let project = self.touch(project, now)?;
+        let index = project.photos.iter().position(|p| p.file == file)?;
+        Some(project.photos.remove(index))
     }
 
     pub fn remove(&mut self, id: u64) -> Option<Project> {
@@ -1681,6 +1705,42 @@ mod tests {
         let project = lib.get(1).unwrap();
         assert_eq!(project.status, Status::Finished);
         assert_eq!(project.notes, "Nadel 4\nWolle: Merino");
+    }
+
+    #[test]
+    fn photos_are_added_removed_and_optional_on_disk() {
+        let old = r#"{"version":3,"next_id":2,"projects":[
+            {"id":1,"name":"Schal","created":0,"updated":0}]}"#;
+        let mut lib: Library = serde_json::from_str(old).unwrap();
+        assert_eq!(lib.get(1).unwrap().photos, []);
+        assert!(!serde_json::to_string(&lib).unwrap().contains("photos"));
+
+        assert!(lib.add_photo(1, "1-a.jpg".into(), 5));
+        assert!(lib.add_photo(1, "1-b.jpg".into(), 6));
+        assert!(!lib.add_photo(9, "9-a.jpg".into(), 6));
+        let json = serde_json::to_string(&lib).unwrap();
+        let mut lib: Library = serde_json::from_str(&json).unwrap();
+        let project = lib.get(1).unwrap();
+        assert_eq!(project.updated, 6);
+        assert_eq!(
+            project.photos,
+            [
+                Photo {
+                    file: "1-a.jpg".into(),
+                    added: 5
+                },
+                Photo {
+                    file: "1-b.jpg".into(),
+                    added: 6
+                },
+            ]
+        );
+
+        assert_eq!(lib.remove_photo(1, "1-a.jpg", 7).unwrap().added, 5);
+        assert!(lib.remove_photo(1, "1-a.jpg", 8).is_none());
+        assert_eq!(lib.get(1).unwrap().photos.len(), 1);
+        lib.migrate();
+        assert_eq!(lib.get(1).unwrap().photos.len(), 1);
     }
 
     #[test]

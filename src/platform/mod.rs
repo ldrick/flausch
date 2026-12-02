@@ -23,6 +23,11 @@ pub struct PageImage {
 pub enum DocumentKind {
     Pdf,
     Backup,
+    #[cfg_attr(
+        target_os = "android",
+        allow(dead_code, reason = "Android has its own photo picker")
+    )]
+    Photo,
 }
 
 impl DocumentKind {
@@ -36,6 +41,7 @@ impl DocumentKind {
         match self {
             Self::Pdf => "application/pdf",
             Self::Backup => "application/zip,application/x-zip-compressed,application/octet-stream",
+            Self::Photo => "image/*",
         }
     }
 
@@ -47,6 +53,7 @@ impl DocumentKind {
         match self {
             Self::Pdf => ("PDF", &["pdf", "PDF"]),
             Self::Backup => ("ZIP", &["zip", "ZIP"]),
+            Self::Photo => ("Images", &["jpg", "jpeg", "png", "JPG", "JPEG", "PNG"]),
         }
     }
 }

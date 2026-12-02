@@ -312,6 +312,61 @@ pub fn pick_document(
     }
 }
 
+/// Opens the system photo picker and copies the chosen photo, upright and at most `photo::MAX_EDGE` pixels, as a
+/// JPEG to `dest`. `done` runs on a Java thread.
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "same signature as the desktop version"
+)]
+pub fn pick_photo(dest: PathBuf, done: impl FnOnce(PickResult) + Send + 'static) {
+    *PENDING_PICK.lock().unwrap() = Some(Box::new(done));
+    let result = with_helper(|env, helper| {
+        let dest = env.new_string(dest.to_string_lossy())?;
+        env.call_method(
+            helper,
+            jni_str!("pickPhoto"),
+            jni_sig!("(Ljava/lang/String;)V"),
+            &[JValue::Object(&dest)],
+        )?;
+        Ok(())
+    });
+    if let Err(e) = result {
+        finish_pick(PickResult::Failed(e));
+    }
+}
+
+/// Lets the camera app take a photo and copies it like `pick_photo`. `done` runs on a Java thread.
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "same signature as the desktop version"
+)]
+pub fn take_photo(dest: PathBuf, done: impl FnOnce(PickResult) + Send + 'static) {
+    *PENDING_PICK.lock().unwrap() = Some(Box::new(done));
+    let result = with_helper(|env, helper| {
+        let dest = env.new_string(dest.to_string_lossy())?;
+        env.call_method(
+            helper,
+            jni_str!("takePhoto"),
+            jni_sig!("(Ljava/lang/String;)V"),
+            &[JValue::Object(&dest)],
+        )?;
+        Ok(())
+    });
+    if let Err(e) = result {
+        finish_pick(PickResult::Failed(e));
+    }
+}
+
+/// The device has a camera, so a camera app can take photos.
+pub fn has_camera() -> bool {
+    with_helper(|env, helper| {
+        env.call_method(helper, jni_str!("hasCamera"), jni_sig!("()Z"), &[])?
+            .z()
+    })
+    .inspect_err(|e| eprintln!("flausch: cannot check for a camera: {e}"))
+    .unwrap_or(false)
+}
+
 /// Lets the user create a document, suggesting `name`, and copies `source` into it.
 /// `done` runs on a Java thread.
 #[allow(

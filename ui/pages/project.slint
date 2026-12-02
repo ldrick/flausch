@@ -485,6 +485,42 @@ export component MaterialPicker inherits Sheet {
     }
 }
 
+// The photos of the project in a row, newest first; a tap opens one full screen.
+component PhotoStrip inherits Flickable {
+    height: 96px;
+    content-width: row.preferred-width;
+
+    row := HorizontalLayout {
+        spacing: 8px;
+        for photo[index] in Store.current-photos: Rectangle {
+            width: 96px;
+            height: 96px;
+            border-radius: Theme.radius-small;
+            clip: true;
+            background: touch.pressed ? Theme.surface-muted : Theme.surface;
+            accessible-role: button;
+            accessible-label: @tr("Photo {} of {}", index + 1, Store.current-photos.length);
+            accessible-action-default => { Store.open-photo(index); }
+
+            if photo.has-thumb: Image {
+                width: parent.width;
+                height: parent.height;
+                source: photo.thumb;
+                image-fit: cover;
+            }
+            if !photo.has-thumb: Icon {
+                source: @image-url("../icons/image.svg");
+                color: Theme.text-muted;
+                width: 32px;
+                height: 32px;
+            }
+            touch := TouchArea {
+                clicked => { Store.open-photo(index); }
+            }
+        }
+    }
+}
+
 export component ProjectPage inherits Rectangle {
     VerticalLayout {
         TopBar {
@@ -574,6 +610,38 @@ export component ProjectPage inherits Rectangle {
                     clicked => { Store.pick-pdf(); }
                 }
                 if Store.current.has-pdf: PatternCard { }
+
+                Rectangle {
+                    height: 8px;
+                }
+                SectionTitle {
+                    text: @tr("Photos");
+                }
+                if Store.current-photos.length == 0: Text {
+                    text: @tr("Keep your progress and the finished piece.");
+                    color: Theme.text-muted;
+                    font-size: Theme.font-body;
+                    wrap: word-wrap;
+                }
+                if Store.current-photos.length > 0: PhotoStrip { }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    if Store.has-camera: PillButton {
+                        kind: ButtonKind.secondary;
+                        text: @tr("Take photo");
+                        icon: @image-url("../icons/photo-camera.svg");
+                        has-icon: true;
+                        clicked => { Store.take-photo(); }
+                    }
+                    PillButton {
+                        kind: ButtonKind.secondary;
+                        text: @tr("Choose photo");
+                        icon: @image-url("../icons/add-photo.svg");
+                        has-icon: true;
+                        clicked => { Store.pick-photo(); }
+                    }
+                }
 
                 Rectangle {
                     height: 8px;
