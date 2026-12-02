@@ -44,7 +44,9 @@ Versions are pinned, nothing floats:
 - Android platform, build tools and NDK in `android/sdk.env`, read by the Makefile, CI and the release build.
   `target_sdk_version` in `Cargo.toml` and the F-Droid recipe repeat them; `cargo test` checks that they match.
   Dependabot doesn't know the SDK, so `android-sdk.yml` opens an issue once a month when newer stable versions
-  exist. Raise the platform and `target_sdk_version` together.
+  exist. Raise the platform and `target_sdk_version` together. Since API 37, platforms come with a minor version
+  (`android-37.2`), but cargo-apk only finds `platforms/android-<targetSdk>`: `android/link-platform.sh` links it
+  (`make apk`/`install`/`apk-release`, CI, release; the F-Droid recipe does it in `prebuild`).
 - Slint can't be updated by Dependabot: `i-slint-backend-testing` is pinned to the exact Slint version, so
   `slint`, `slint-build` and it only move together (Dependabot logs "update_not_possible"). `slint-updates.yml`
   opens an issue with the steps once a week when a new Slint release is at least 3 days old.
@@ -250,7 +252,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
 - Keep platform-specific code behind `cfg(target_os = ...)` so `cargo run` and `cargo test` keep working on the
   desktop. Android builds always use `--lib` (cargo-apk packages the `cdylib`).
 - Android config is in `Cargo.toml` under `[package.metadata.android]`: package `io.github.ldrick.flausch`,
-  `minSdk` 29 and `targetSdk` 36. cargo-apk derives the versionCode from `version`
+  `minSdk` 29 and `targetSdk` 37. cargo-apk derives the versionCode from `version`
   (`1<<24 | major<<16 | minor<<8 | patch`); `[package.metadata.fdroid] version_code` mirrors it for F-Droid's
   update check, and a test keeps both in sync. A release needs a changelog per version code in
   `fastlane/metadata/android/*/changelogs/` (see `fdroid/README.md`).
@@ -326,7 +328,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
 
 - **Don't call `AndroidApp::set_window_flags`** from UI callbacks. It deadlocks (ANR) because Slint holds the
   read lock during input dispatch. Keep-screen-on goes through `FlauschHelper.setKeepScreenOn` (`runOnUiThread`).
-- **Back is delivered twice** with targetSdk 36 (OnBackInvokedCallback and the native KeyEvent). The
+- **Back is delivered twice** since targetSdk 36 (OnBackInvokedCallback and the native KeyEvent). The
   `Controller::back()` method drops a second Back within 300 ms. Dialogs are closed in Rust. An unhandled Back on
   the project list finishes the activity.
 - Slint leaves volume keys unhandled. `FlauschHelper.setVolumeKeys` wraps the window's `Window.Callback` in a

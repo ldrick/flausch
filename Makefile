@@ -11,7 +11,7 @@ AVD              ?= flausch
 export ANDROID_HOME ANDROID_NDK_ROOT JAVA_HOME ANDROID_PLATFORM ANDROID_BUILD_TOOLS_VERSION
 export PATH := $(HOME)/.cargo/bin:$(PATH)
 
-.PHONY: run run-mcp test check check-android deny ci apk apk-release install emulator site clean
+.PHONY: run run-mcp test check check-android deny ci apk apk-release install emulator site clean platform
 
 run:            ## Run the app on the desktop
 	cargo run
@@ -38,7 +38,7 @@ deny:           ## Advisories, licenses and sources of dependencies (needs cargo
 
 ci: check check-android test deny  ## Everything CI runs, except the APK build
 
-apk:            ## Build the debug app "Flausch Dev" (target/debug/apk/flausch-dev.apk)
+apk: platform    ## Build the debug app "Flausch Dev" (target/debug/apk/flausch-dev.apk)
 	cargo apk build -p flausch-dev --lib --target $(TARGET)
 
 # Without absolute paths in the binary, the APK is the same wherever it is built (reproducible for F-Droid).
@@ -46,13 +46,16 @@ apk:            ## Build the debug app "Flausch Dev" (target/debug/apk/flausch-d
 # /rustc/<commit>. TZ: cargo-apk stores the ZIP timestamps in local time.
 RUST_SRC    = $(shell rustc --print sysroot)/lib/rustlib/src/rust
 RUST_COMMIT = $(shell rustc -vV | sed -n 's/^commit-hash: //p')
-apk-release:    ## Build the release APK of Flausch (target/release/apk/flausch.apk)
+apk-release: platform  ## Build the release APK of Flausch (target/release/apk/flausch.apk)
 	TZ=UTC RUSTFLAGS="--remap-path-prefix=$(CURDIR)=/build --remap-path-prefix=$${CARGO_HOME:-$$HOME/.cargo}=/cargo \
 	  --remap-path-prefix=$(RUST_SRC)=/rustc/$(RUST_COMMIT)" \
 	  cargo apk build --lib --release --target $(TARGET)
 
-install:        ## Build, install and start "Flausch Dev" on a connected device/emulator
+install: platform  ## Build, install and start "Flausch Dev" on a connected device/emulator
 	cargo apk run -p flausch-dev --lib --target $(TARGET)
+
+platform:       ## Link platforms/android-<targetSdk> to the pinned platform for cargo-apk
+	@android/link-platform.sh
 
 emulator:       ## Start the Android emulator (then: make install TARGET=x86_64-linux-android)
 	$(ANDROID_HOME)/emulator/emulator -avd $(AVD)

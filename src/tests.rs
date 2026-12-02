@@ -915,11 +915,18 @@ fn android_sdk_versions_match() {
         "target_sdk_version in Cargo.toml must match ANDROID_PLATFORM"
     );
     let recipe = include_str!("../fdroid/io.github.ldrick.flausch.yml");
-    for expected in [
+    let mut expected = vec![
         format!("\"platforms;{platform}\" \"build-tools;{build_tools}\""),
         format!("ANDROID_PLATFORM={platform} ANDROID_BUILD_TOOLS_VERSION={build_tools}"),
         format!("ndk: {ndk}"),
-    ] {
+    ];
+    // cargo-apk only finds platforms/android-<targetSdk> (android/link-platform.sh).
+    if platform != format!("android-{target_sdk}") {
+        expected.push(format!(
+            "ln -sfn {platform} $$SDK$$/platforms/android-{target_sdk}"
+        ));
+    }
+    for expected in expected {
         assert!(
             recipe.contains(&expected),
             "the F-Droid recipe needs {expected} (android/sdk.env)"
