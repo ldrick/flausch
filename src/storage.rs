@@ -732,7 +732,69 @@ mod tests {
             if name == "v1.0.1.zip" {
                 check_v1_0_1(&backup);
             }
+            if name == "v2.0.0.zip" {
+                check_v2_0_0(&backup);
+            }
         }
+    }
+
+    /// What 2.0.0 added: folders, photos, yarn lines with their colors, hooks, yarn and hooks per
+    /// project, and the yarn unit setting.
+    fn check_v2_0_0(backup: &Backup) {
+        use crate::model::{Status, YarnUnit};
+        let library = &backup.library;
+        let bunny = &library.projects[0];
+        assert_eq!(bunny.name, "Amigurumi bunny");
+        assert_eq!(bunny.active().unwrap().name, "Head");
+        assert_eq!(
+            (bunny.parts[1].quantity, bunny.parts[1].pieces_done),
+            (4, 1)
+        );
+        assert_eq!(bunny.pdf.as_ref().unwrap().lines.get(&0), Some(&0.4));
+        let photos: Vec<(&str, u64)> = bunny
+            .photos
+            .iter()
+            .map(|p| (p.file.as_str(), p.added))
+            .collect();
+        assert_eq!(
+            photos,
+            [("1-1.jpg", 1_769_913_600), ("1-2.jpg", 1_770_000_000)]
+        );
+        let folder = &library.folders[0];
+        assert_eq!(folder.name, "Toys");
+        assert_eq!(bunny.folder, Some(folder.id));
+
+        let line = &library.yarn_lines[0];
+        assert_eq!(
+            (line.brand.as_str(), line.name.as_str(), line.fiber.as_str()),
+            ("Schachenmayr", "Catania", "Cotton")
+        );
+        assert_eq!((line.weight, line.length), (Some(50), Some(125)));
+        assert_eq!(line.hooks, Some((250, 350)));
+        let white = &library.yarns[0];
+        assert_eq!(white.line, line.id);
+        assert_eq!(
+            (white.color.as_str(), white.color_code.as_str()),
+            ("White", "106")
+        );
+        assert_eq!(white.swatch.as_deref(), Some("white"));
+        assert_eq!((white.quantity, white.opened), (3, 0));
+        assert_eq!(bunny.yarns.len(), 1);
+        assert_eq!((bunny.yarns[0].yarn, bunny.yarns[0].skeins), (white.id, 1));
+        assert_eq!(library.free(white), 100);
+        let hook = &library.hooks[0];
+        assert_eq!(
+            (hook.size, hook.brand.as_str(), hook.kind.as_str()),
+            (300, "Clover", "Amour")
+        );
+        assert_eq!(bunny.hooks, [hook.id]);
+
+        assert_eq!(library.projects[1].name, "Winter hat");
+        assert_eq!(library.projects[1].status, Status::Finished);
+        let settings = backup.settings.as_ref().unwrap();
+        assert_eq!(settings.language, Language::De);
+        assert!(!settings.haptics);
+        assert_eq!(settings.yarn_unit, YarnUnit::Grams);
     }
 
     /// What 1.0.1 knew: projects with parts (also several pieces), status, notes and a PDF with a
