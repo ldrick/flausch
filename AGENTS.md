@@ -65,12 +65,13 @@ src/
   main.rs             thin desktop binary -> flausch::run(); no logic here
 tests/ui.rs           UI tests: drive the app through accessibility labels; fixtures in tests/fixtures/
   model.rs            UI-independent data model (Library, Project, Pdf, Settings) – no slint
-  storage.rs          JSON persistence (projects.json, settings.json, pdfs/, covers/) with atomic writes, ZIP backups – no slint
+  storage.rs          JSON persistence (projects.json, settings.json, pdfs/, covers/, photos/, thumbs/) with atomic writes, ZIP backups – no slint
   abbreviations.rs    crochet abbreviations DE / US / UK (`TERMS`, ranked `search`) – no slint; for the
                       abbreviation page now and the pattern parser later
   changes.rs          changelog (☰ → Changelog): the F-Droid changelogs embedded by build.rs, version codes
   a11y.rs             Android only: TalkBack bridge (walks the Slint element tree, sends virtual views to Java)
   pdf.rs              render workers: viewer pages (newest request only) and PNG covers of page 1
+  photo.rs            project photos: import (upright JPEG, at most 2048 px, no metadata), thumbnails, viewer loader
   platform/mod.rs     picks android.rs or desktop.rs via cfg
   platform/android.rs JNI: loads the dex built from android/java, picker, PdfRenderer, keep-screen-on, bar colors
   platform/desktop.rs dirs + rfd file dialog + hayro rendering; most other functions are no-ops
@@ -87,7 +88,7 @@ ui/
                       `ui-libraries/material/src` folder of the Slint tag we use (v1.19.1); Dependabot doesn't
                       know it, so copy it again with every Slint update
   counter.slint       row counter blocks (RowCount, CounterButtons) for the part screen and the PDF view
-  pages/*.slint       list, project (parts + pattern), part (row counter), pdf, settings (and backup), about (the About hub and its sub-pages),
+  pages/*.slint       list, project (parts + pattern + photos), part (row counter), pdf, photo (full-screen viewer), settings (and backup), about (the About hub and its sub-pages),
                       abbreviations, stash (yarn stash, the page of a yarn line and their forms), hooks (crochet hooks and their form)
   icons/              SVG icons: Material Symbols Rounded, yarn and needle from Tabler (sources in icons/LICENSE.md)
   fonts/              Montez (Apache 2.0) for the wordmark "Flausch"
@@ -187,7 +188,12 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   projects, and `migrate` drops links to missing ones. The line page shows the projects that use a color and what is planned; lines
   with nothing left sit in a collapsed section (`Store.used-up-lines`), and only colors with something free are offered to
   projects. A project also has a `Status` (planned, in progress, paused, finished; shown as a
-  badge in the list) and free-text `notes`. The list has filter chips (`Settings::project_filter`) and is grouped by status
+  badge in the list) and free-text `notes`. Its `photos` (`Project::photos`, oldest first; shown newest first in a row
+  on the project screen, `Store.current-photos`, loaded by `Controller::refresh_photos` when the project screen shows
+  and not on every `refresh`) come from the camera or the gallery ("Take photo" only with a camera,
+  `Store.has-camera`); a tap opens the viewer (`Screen.photo`, `pages/photo.slint`: swipe, pinch and double tap
+  zoom like the PDF view, ⋮ with zoom and delete, asked inline with `DeleteQuestion`). The project list keeps the
+  PDF cover; there is no cover photo. Deleting a project deletes its photos. The list has filter chips (`Settings::project_filter`) and is grouped by status
   (`Library::sorted`: in progress, then planned and paused, then finished; within a group by
   `Settings::project_sort`: last used, name, newest, progress or custom, chosen in the sort dialog). Holding a
   card drags it within its group (`ProjectList` in `pages/list.slint`, auto-scrolls near the edges);
@@ -230,8 +236,11 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
     back to an older version), loading copies it to `projects.v<N>.json` / `settings.v<N>.json` first and the app
     shows a notice (`Storage::has_newer_data`, `Notice.data-too-new`).
   Imported PDFs are copied to `pdfs/`; `covers/<pdf>.png` holds a thumbnail of page 1 for the project list,
-  created after import and on start if missing. `Storage::remove_pdf` removes both.
-- Backups (Settings → Backup) are ZIP files with `projects.json`, `settings.json` and `pdfs/`, but no covers.
+  created after import and on start if missing. `Storage::remove_pdf` removes both. Photos are converted on the
+  picker's thread (`photo::import`) into `photos/<project>-<nanos>.jpg`, with `thumbs/<file>` (320 px short edge)
+  for the project screen, recreated on start if missing (`photo::Thumbs`); `Storage::remove_photo` removes both.
+- Backups (Settings → Backup) are ZIP files with `projects.json`, `settings.json`, `pdfs/` and `photos/`, but no
+  covers or thumbnails.
   `Storage::read_backup` refuses newer versions and runs `migrate`; `Storage::restore` replaces everything. The
   Android side goes through the Storage Access Framework (`platform::pick_document` / `save_document`, no storage
   permission), via temporary `export.zip` / `import.zip` files in the data directory.
@@ -346,6 +355,13 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   `dev.slint.android` since 1.19 (matched by simple name); check it after every Slint update.
 - Rust `stderr` shows up in logcat under the tag `RustStdoutStderr`. ANR traces:
   `adb shell dumpsys dropbox --print data_app_anr`.
+- Photos: the gallery is the system photo picker (`MediaStore.ACTION_PICK_IMAGES` on Android 13+, or 11/12 with
+  the update; else `ACTION_OPEN_DOCUMENT` with `image/*`), the camera is `ACTION_IMAGE_CAPTURE`. cargo-apk can't
+  declare a FileProvider, so the camera app writes into an entry of our own in MediaStore (`Pictures/Flausch`, no
+  permission needed), which is deleted once the photo is copied; `camera-pending.txt` remembers it in case the app
+  dies meanwhile. Java (`FlauschHelper.writePhoto`, `ImageDecoder`) turns the photo upright, scales it to at most
+  2048 px and writes a JPEG (it also reads HEIC and WebP); Rust then only checks it. No CAMERA permission: declaring
+  it would make `ACTION_IMAGE_CAPTURE` require it.
 - After changing the Java helper, check the call signatures in `platform/android.rs` (jni 0.22: names and
   signatures go through `jni_str!` / `jni_sig!`, e.g. `jni_sig!("(Z)V")`; `onDocumentDone` is registered by hand).
 
@@ -382,7 +398,8 @@ Slint's Android backend has no accessibility support, so Flausch brings its own 
   handlers run and `if` elements appear. Elements scrolled out of view are
   not found; enlarge the window (`app.window().set_size`) for long forms. Two Back presses within 300 ms count as one, so `go_back` waits.
 - The element tree API needs Slint debug info, so `build.rs` always enables it.
-- Never open a file dialog in tests (`pick_pdf`, `import_backup`, `export_backup`).
+- Never open a file dialog in tests (`pick_pdf`, `pick_photo`, `import_backup`, `export_backup`); feed
+  `photo_picked` instead.
 
 ## Testing on the emulator
 

@@ -1,6 +1,6 @@
 import { Appearance, LineColor } from "theme.slint";
 
-export enum Screen { list, project, part, pdf, settings, about, changelog, donate, abbreviations, stash, yarn-line, hooks, backup }
+export enum Screen { list, project, part, pdf, settings, about, changelog, donate, abbreviations, stash, yarn-line, hooks, backup, photo }
 
 export enum Language { system, de, en }
 
@@ -44,6 +44,8 @@ export enum Notice {
     backup-restore-failed,
     folder-deleted,
     data-too-new,
+    photo-import-failed,
+    photo-invalid,
 }
 
 export struct PartItem {
@@ -223,6 +225,23 @@ export struct ProjectItem {
     group-end: int,
 }
 
+// A photo of the current project, newest first.
+export struct PhotoItem {
+    thumb: image,
+    has-thumb: bool,
+    // height / width
+    aspect: float,
+}
+
+// The photo in the photo viewer; `image` is set once it is loaded, the thumbnail stands in until then.
+export struct PhotoView {
+    index: int,
+    image: image,
+    loading: bool,
+    // Incremented whenever another photo is shown.
+    serial: int,
+}
+
 export struct PdfView {
     page: int,
     page-count: int,
@@ -326,6 +345,10 @@ export global Store {
     // Yarns and hooks of the current project, in the order they were added.
     in property <[ProjectYarnItem]> current-yarns;
     in property <[HookItem]> current-hooks;
+    in property <[PhotoItem]> current-photos;
+    in property <PhotoView> photo;
+    // A camera app can take photos (Android with a camera).
+    in property <bool> has-camera;
     // The yarn of the current project whose grams are being entered.
     in-out property <ProjectYarnItem> edited-project-yarn;
     // What the current project can still get: stash yarns and hooks it doesn't use yet.
@@ -456,6 +479,11 @@ export global Store {
     callback next-piece();
 
     callback pick-pdf();
+    callback pick-photo();
+    callback take-photo();
+    callback open-photo(int);
+    callback show-photo(int);
+    callback delete-photo();
     // The PDF for the new project form; it is kept until the project is created or the form closes.
     callback pick-new-pdf();
     callback discard-new-pdf();

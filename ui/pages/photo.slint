@@ -1,0 +1,220 @@
+import { Theme } from "../theme.slint";
+import { Store } from "../store.slint";
+import { DeleteQuestion, FloatingPill, IconButton, MenuItem, TopBar, TopMenu } from "../components.slint";
+
+// A photo of the project, full screen: pinch or double tap zooms, a swipe at zoom 1 shows the next one.
+export component PhotoPage inherits Rectangle {
+    property <int> count: Store.current-photos.length;
+    property <int> index: Store.photo.index;
+    // height / width of the photo, from its thumbnail.
+    property <float> aspect: root.index < root.count ? Store.current-photos[root.index].aspect : 1;
+    property <float> zoom: 1;
+    property <float> start-zoom;
+    property <length> start-x;
+    property <length> start-y;
+    property <bool> confirm-delete;
+    // The size of the photo at zoom 1: as large as it fits.
+    property <length> fit-width: min(flick.width, flick.height / max(root.aspect, 0.01));
+    property <length> fit-height: root.fit-width * root.aspect;
+    // Horizontal offset of the photo while it slides in after a swipe.
+    property <length> slide;
+    property <bool> slide-animated;
+    animate slide {
+        duration: root.slide-animated ? Theme.anim(180ms) : 0ms;
+        easing: ease-out;
+    }
+
+    background: Theme.background;
+
+    function slide-photo(from: length, to: length) {
+        root.slide-animated = false;
+        root.slide = from;
+        root.slide-animated = true;
+        root.slide = to;
+    }
+
+    // Zooms to `new-zoom`, keeping the point (cx, cy) of the visible area in place.
+    function zoom-to(new-zoom: float, cx: length, cy: length) {
+        set-zoom(root.zoom, flick.content-x, flick.content-y, new-zoom, cx, cy);
+    }
+
+    function set-zoom(from-zoom: float, from-x: length, from-y: length, new-zoom: float, cx: length, cy: length) {
+        root.zoom = clamp(new-zoom, 1, 4);
+        let ratio = root.zoom / from-zoom;
+        flick.content-x = clamp(cx - (cx - from-x) * ratio, min(0, flick.width - flick.content-width), 0);
+        flick.content-y = clamp(cy - (cy - from-y) * ratio, min(0, flick.height - flick.content-height), 0);
+    }
+
+    function go-to(index: int) {
+        if index >= 0 && index < root.count {
+            Store.show-photo(index);
+        }
+    }
+
+    property <int> serial: Store.photo.serial;
+    changed serial => {
+        root.zoom = 1;
+        flick.content-x = 0;
+        flick.content-y = 0;
+        root.confirm-delete = false;
+    }
+
+    VerticalLayout {
+        TopBar {
+            title: Store.current.name;
+            back => { Store.back(); }
+
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../icons/more.svg");
+                    label: @tr("More options");
+                    clicked => { Store.menu-open = true; }
+                }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+
+            ScaleRotateGestureHandler {
+                started => {
+                    root.start-zoom = root.zoom;
+                    root.start-x = flick.content-x;
+                    root.start-y = flick.content-y;
+                }
+                updated => {
+                    root.set-zoom(root.start-zoom, root.start-x, root.start-y, root.start-zoom * self.scale, self.center.x, self.center.y);
+                }
+
+                swipe := SwipeGestureHandler {
+                    enabled: root.zoom < 1.01 && root.count > 1;
+                    handle-swipe-left: root.index + 1 < root.count;
+                    handle-swipe-right: root.index > 0;
+                    swiped => {
+                        let dx = self.current-position.x - self.pressed-position.x;
+                        let dy = self.current-position.y - self.pressed-position.y;
+                        if abs(dx) > 60px && abs(dx) > abs(dy) {
+                            let direction = dx < 0 ? 1 : -1;
+                            root.go-to(root.index + direction);
+                            root.slide-photo(direction * flick.width / 3, 0);
+                        } else {
+                            root.slide-photo(dx, 0);
+                        }
+                    }
+                    cancelled => { root.slide-photo(0, 0); }
+
+                    flick := Flickable {
+                        content-width: max(self.width, root.fit-width * root.zoom);
+                        content-height: max(self.height, root.fit-height * root.zoom);
+
+                        Rectangle {
+                            // Follows the finger while swiping.
+                            x: (flick.content-width - self.width) / 2 + (swipe.swiping ? swipe.current-position.x - swipe.pressed-position.x : root.slide);
+                            y: (flick.content-height - self.height) / 2;
+                            width: root.fit-width * root.zoom;
+                            height: root.fit-height * root.zoom;
+
+                            Image {
+                                width: parent.width;
+                                height: parent.height;
+                                source: Store.photo.loading && root.index < root.count ? Store.current-photos[root.index].thumb : Store.photo.image;
+                                image-fit: contain;
+                                accessible-role: image;
+                                accessible-label: @tr("Photo {} of {}", root.index + 1, root.count);
+                            }
+                        }
+                        // Double tap zooms. Detected by hand, since the swipe handler delays the events and
+                        // `double-clicked` then never fires.
+                        TouchArea {
+                            property <duration> last-tap: -1s;
+                            property <length> last-x;
+                            property <length> last-y;
+                            clicked => {
+                                let now = animation-tick();
+                                if now - self.last-tap < 400ms && abs(self.mouse-x - self.last-x) < 40px && abs(self.mouse-y - self.last-y) < 40px {
+                                    self.last-tap = -1s;
+                                    if root.zoom > 1.01 {
+                                        root.zoom-to(1, 0, 0);
+                                    } else {
+                                        root.zoom-to(2.5, self.mouse-x + flick.content-x, self.mouse-y + flick.content-y);
+                                    }
+                                } else {
+                                    self.last-tap = now;
+                                    self.last-x = self.mouse-x;
+                                    self.last-y = self.mouse-y;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            FloatingPill {
+                x: (parent.width - self.width) / 2;
+                y: parent.height - self.height - 16px;
+                visible: root.count > 1 && !root.confirm-delete;
+
+                IconButton {
+                    y: 4px;
+                    icon: @image-url("../icons/chevron-left.svg");
+                    label: @tr("Previous photo");
+                    enabled: root.index > 0;
+                    clicked => { root.go-to(root.index - 1); }
+                }
+                Text {
+                    text: "\{root.index + 1}/\{root.count}";
+                    color: Theme.text-muted;
+                    font-size: Theme.font-small;
+                    vertical-alignment: center;
+                    min-width: 36px;
+                    horizontal-alignment: center;
+                }
+                IconButton {
+                    y: 4px;
+                    icon: @image-url("../icons/chevron-right.svg");
+                    label: @tr("Next photo");
+                    enabled: root.index + 1 < root.count;
+                    clicked => { root.go-to(root.index + 1); }
+                }
+            }
+
+            if root.confirm-delete: DeleteQuestion {
+                x: Theme.padding;
+                y: parent.height - self.height - 16px;
+                width: parent.width - 2 * Theme.padding;
+                text: @tr("Delete this photo?");
+                keep => { root.confirm-delete = false; }
+                delete => {
+                    root.confirm-delete = false;
+                    Store.delete-photo();
+                }
+            }
+        }
+    }
+
+    // The menu of the top bar, dropping down from its button.
+    if Store.menu-open: TopMenu {
+        MenuItem {
+            icon: @image-url("../icons/zoom-in.svg");
+            text: @tr("Zoom in");
+            enabled: root.zoom < 4;
+            clicked => { root.zoom-to(root.zoom * 1.25, flick.width / 2, flick.height / 2); }
+        }
+        MenuItem {
+            icon: @image-url("../icons/zoom-out.svg");
+            text: @tr("Zoom out");
+            enabled: root.zoom > 1;
+            clicked => { root.zoom-to(root.zoom / 1.25, flick.width / 2, flick.height / 2); }
+        }
+        MenuItem {
+            icon: @image-url("../icons/trash.svg");
+            text: @tr("Delete photo");
+            clicked => {
+                Store.menu-open = false;
+                root.confirm-delete = true;
+            }
+        }
+    }
+}

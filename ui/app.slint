@@ -7,6 +7,7 @@ import { ListPage } from "pages/list.slint";
 import { MaterialPicker, PatternCard, ProjectPage, SectionTitle, YarnGramsDialog } from "pages/project.slint";
 import { PartPage } from "pages/part.slint";
 import { PdfPage } from "pages/pdf.slint";
+import { PhotoPage } from "pages/photo.slint";
 import { BackupPage, SettingsPage } from "pages/settings.slint";
 import { AboutPage, ChangelogPage, DonatePage } from "pages/about.slint";
 import { AbbreviationsPage } from "pages/abbreviations.slint";
@@ -683,6 +684,7 @@ export component App inherits MaterialWindow {
                     if Store.screen == Screen.project: ProjectPage { }
                     if Store.screen == Screen.part: PartPage { }
                     if Store.screen == Screen.pdf: PdfPage { }
+                    if Store.screen == Screen.photo: PhotoPage { }
                     if Store.screen == Screen.settings: SettingsPage { }
                     if Store.screen == Screen.backup: BackupPage { }
                     if Store.screen == Screen.about: AboutPage { }
@@ -770,6 +772,8 @@ export component App inherits MaterialWindow {
                         : Store.notice == Notice.backup-restored ? @tr("Backup restored.")
                         : Store.notice == Notice.backup-restore-failed ? @tr("The backup could not be restored. Your data is unchanged.")
                         : Store.notice == Notice.folder-deleted ? @tr("Folder deleted. Its projects are back in the main list.")
+                        : Store.notice == Notice.photo-invalid ? @tr("This file could not be opened as a photo.")
+                        : Store.notice == Notice.photo-import-failed ? @tr("The photo could not be added.")
                         : Store.notice == Notice.data-too-new ? @tr("Your data comes from a newer version of Flausch. A copy was kept. Please update the app.")
                         : @tr("The PDF could not be imported.");
                     color: Theme.background;
@@ -794,7 +798,9 @@ export component App inherits MaterialWindow {
 
         if Store.dialog == DialogKind.delete: Dialog {
             title: @tr("Delete project?");
-            message: @tr("“{}” and its pattern will be removed. This cannot be undone.", Store.current.name);
+            message: Store.current-photos.length > 0
+                ? @tr("“{}”, its pattern and its photos will be removed. This cannot be undone.", Store.current.name)
+                : @tr("“{}” and its pattern will be removed. This cannot be undone.", Store.current.name);
             dismissed => { root.close-dialog(); }
 
             DialogButtons {

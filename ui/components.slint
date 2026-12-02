@@ -1205,3 +1205,55 @@ export component NavBar inherits Rectangle {
         }
     }
 }
+
+// Asks before deleting, inline in a form or page instead of in a dialog.
+export component DeleteQuestion inherits Card {
+    in property <string> text;
+    callback keep();
+    callback delete();
+
+    height: question.preferred-height;
+    accessible-role: groupbox;
+
+    question := VerticalLayout {
+        padding: 18px;
+        spacing: 14px;
+
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: Theme.font-body;
+            font-weight: 600;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            PillButton {
+                text: @tr("Keep");
+                kind: ButtonKind.quiet;
+                clicked => { root.keep(); }
+            }
+            PillButton {
+                text: @tr("Delete");
+                clicked => { root.delete(); }
+            }
+        }
+    }
+}
+
+// Floating controls over a page, like the page navigation of the PDF view.
+export component FloatingPill inherits Rectangle {
+    height: 56px;
+    width: layout.preferred-width;
+    border-radius: self.height / 2;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    layout := HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 4px;
+        @children
+    }
+}

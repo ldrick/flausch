@@ -1025,3 +1025,140 @@ fn the_navigation_bar_switches_main_areas() {
     ctl(|c| c.navigate(Screen::Settings));
     assert!(!h.store().get_drawer_open());
 }
+
+const PHOTO: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/photo.jpg");
+
+/// Adds the fixture as a photo of project `id`, as the photo picker would, and returns the file name.
+fn add_photo(id: u64, nanos: u128) -> String {
+    let file = Storage::new_photo_file(id, nanos);
+    ctl(|c| {
+        let tmp = c.storage.photo_import_path();
+        std::fs::copy(PHOTO, &tmp).unwrap();
+        photo::import(
+            &tmp,
+            &c.storage.photo_path(&file),
+            &c.storage.thumb_path(&file),
+        )
+        .unwrap();
+        c.photo_picked(id, &file, PhotoResult::Added);
+    });
+    file
+}
+
+fn photo_files(file: &str) -> (PathBuf, PathBuf) {
+    ctl(|c| (c.storage.photo_path(file), c.storage.thumb_path(file)))
+}
+
+#[test]
+fn photos_are_added_newest_first() {
+    let h = Harness::new();
+    let (id, _) = project_with_part();
+    let first = add_photo(id, 1);
+    let second = add_photo(id, 2);
+
+    let saved: Vec<_> = h
+        .saved()
+        .get(id)
+        .unwrap()
+        .photos
+        .iter()
+        .map(|p| p.file.clone())
+        .collect();
+    assert_eq!(saved, [first, second.clone()]);
+    let shown = h.store().get_current_photos();
+    assert_eq!(shown.row_count(), 2);
+    assert!(shown.row_data(0).unwrap().has_thumb);
+    assert_eq!(ctl(|c| c.displayed_photos())[0], second);
+}
+
+#[test]
+fn photos_that_fail_leave_no_files() {
+    let h = Harness::new();
+    let (id, _) = project_with_part();
+    for (nanos, result, notice) in [
+        (1, PhotoResult::Invalid, Notice::PhotoInvalid),
+        (
+            2,
+            PhotoResult::Failed("gone".into()),
+            Notice::PhotoImportFailed,
+        ),
+        (3, PhotoResult::Cancelled, Notice::None),
+    ] {
+        h.store().set_notice(Notice::None);
+        let file = Storage::new_photo_file(id, nanos);
+        let (photo, thumb) = photo_files(&file);
+        std::fs::write(&photo, b"half").unwrap();
+        std::fs::write(&thumb, b"half").unwrap();
+        ctl(|c| c.photo_picked(id, &file, result));
+        assert_eq!(h.store().get_notice(), notice);
+        assert!(!photo.exists() && !thumb.exists());
+    }
+    assert_eq!(h.saved().get(id).unwrap().photos, []);
+}
+
+#[test]
+fn a_photo_for_a_deleted_project_is_dropped() {
+    let h = Harness::new();
+    let (id, _) = project_with_part();
+    ctl(Controller::delete_project);
+    let file = add_photo(id, 1);
+    assert!(!photo_files(&file).0.exists());
+    assert_eq!(h.saved().projects.len(), 0);
+}
+
+#[test]
+fn the_viewer_shows_the_newest_load_and_deletes_photos() {
+    let h = Harness::new();
+    let (id, _) = project_with_part();
+    let older = add_photo(id, 1);
+    let newer = add_photo(id, 2);
+    ctl(|c| c.open_photo(1));
+    assert_eq!(h.store().get_screen(), Screen::Photo);
+    assert_eq!(h.store().get_photo().index, 1);
+    assert!(h.store().get_photo().loading);
+
+    let loaded = |serial| photo::Loaded {
+        serial,
+        result: Ok(SharedPixelBuffer::new(4, 3)),
+    };
+    ctl(|c| c.show_photo(0));
+    ctl(|c| c.photo_loaded(loaded(1)));
+    assert!(h.store().get_photo().loading, "an older load is dropped");
+    ctl(|c| c.photo_loaded(loaded(2)));
+    assert!(!h.store().get_photo().loading);
+    assert_eq!(h.store().get_photo().image.size().width, 4);
+
+    ctl(Controller::delete_photo);
+    assert!(!photo_files(&newer).0.exists() && !photo_files(&newer).1.exists());
+    assert_eq!(h.store().get_photo().index, 0);
+    assert_eq!(h.store().get_current_photos().row_count(), 1);
+    assert_eq!(ctl(|c| c.displayed_photos()), std::slice::from_ref(&older));
+
+    ctl(Controller::delete_photo);
+    assert!(!photo_files(&older).0.exists());
+    assert_eq!(h.store().get_screen(), Screen::Project);
+    assert_eq!(h.saved().get(id).unwrap().photos, []);
+}
+
+#[test]
+fn back_from_the_viewer_returns_to_the_project() {
+    let h = Harness::new();
+    let (id, _) = project_with_part();
+    add_photo(id, 1);
+    ctl(|c| c.open_photo(0));
+    assert!(back());
+    assert_eq!(h.store().get_screen(), Screen::Project);
+    ctl(|c| c.open_photo(5));
+    assert_eq!(h.store().get_screen(), Screen::Project);
+}
+
+#[test]
+fn deleting_a_project_deletes_its_photos() {
+    let h = Harness::new();
+    let (id, _) = project_with_part();
+    let file = add_photo(id, 1);
+    ctl(Controller::delete_project);
+    let (photo, thumb) = photo_files(&file);
+    assert!(!photo.exists() && !thumb.exists());
+    assert_eq!(h.store().get_screen(), Screen::List);
+}

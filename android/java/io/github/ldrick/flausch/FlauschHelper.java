@@ -6,20 +6,29 @@ import android.app.ActivityManager;
 import android.app.Application;
 import android.app.Fragment;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorSpace;
+import android.graphics.ImageDecoder;
 import android.graphics.Rect;
 import android.graphics.pdf.PdfRenderer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.os.ext.SdkExtensions;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Log;
 import android.view.HapticFeedbackConstants;
@@ -61,11 +70,16 @@ public class FlauschHelper {
     static final int STATUS_FAILED = 2;
 
     private static final String PICKER_TAG = "flausch-document-picker";
+    /** Longest edge of a stored photo in pixels, as {@code photo::MAX_EDGE}. */
+    static final int MAX_PHOTO_EDGE = 2048;
+    /** Holds the MediaStore entry a camera app is writing to, so it can be deleted if the app dies meanwhile. */
+    static final String CAMERA_PENDING = "camera-pending.txt";
 
     private final Activity mActivity;
 
     public FlauschHelper(Activity activity) {
         mActivity = activity;
+        deletePendingCameraEntry(activity);
         // The picker fragment's class cannot be found by the system class loader. Drop the saved
         // fragment state so a recreated activity does not try to instantiate it.
         activity.getApplication().registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
@@ -251,12 +265,26 @@ public class FlauschHelper {
      * chosen document to {@code destPath}.
      */
     public void pickDocument(String mimeTypes, String destPath) {
-        showPicker(PickerFragment.create(false, mimeTypes, destPath, null));
+        showPicker(PickerFragment.create(PickerFragment.MODE_OPEN, mimeTypes, destPath, null));
     }
 
     /** Lets the user choose where to save {@code sourcePath}, suggesting {@code name}. */
     public void saveDocument(String sourcePath, String name, String mimeType) {
-        showPicker(PickerFragment.create(true, mimeType, sourcePath, name));
+        showPicker(PickerFragment.create(PickerFragment.MODE_SAVE, mimeType, sourcePath, name));
+    }
+
+    /** Opens the photo picker and copies the chosen photo as a JPEG to {@code destPath}, see {@link #writePhoto}. */
+    public void pickPhoto(String destPath) {
+        showPicker(PickerFragment.create(PickerFragment.MODE_PHOTO, "image/*", destPath, null));
+    }
+
+    /** Lets the camera app take a photo and copies it like {@link #pickPhoto}. */
+    public void takePhoto(String destPath) {
+        showPicker(PickerFragment.create(PickerFragment.MODE_CAMERA, "image/jpeg", destPath, null));
+    }
+
+    public boolean hasCamera() {
+        return mActivity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);
     }
 
     private void showPicker(final PickerFragment fragment) {
@@ -886,6 +914,94 @@ public class FlauschHelper {
         onDocumentDone(STATUS_OK, title);
     }
 
+    /**
+     * Writes the image at {@code uri} as a JPEG to {@code path}: turned upright (ImageDecoder applies the EXIF
+     * orientation), at most {@link #MAX_PHOTO_EDGE} pixels, on white instead of transparent, without metadata.
+     * ImageDecoder also reads HEIC and WebP, which the Rust side can't. Files it can't decode are copied as they
+     * are, so Rust tells that they are no photo.
+     */
+    static void writePhoto(ContentResolver resolver, Uri uri, String path) throws IOException {
+        Bitmap bitmap;
+        try {
+            bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri),
+                    new ImageDecoder.OnHeaderDecodedListener() {
+                        @Override
+                        public void onHeaderDecoded(ImageDecoder decoder, ImageDecoder.ImageInfo info,
+                                ImageDecoder.Source source) {
+                            int longest = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+                            int sample = 1;
+                            while (longest / (sample * 2) >= MAX_PHOTO_EDGE) {
+                                sample *= 2;
+                            }
+                            decoder.setTargetSampleSize(sample);
+                            decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                            decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB));
+                        }
+                    });
+        } catch (ImageDecoder.DecodeException e) {
+            Log.w("flausch", "cannot decode the photo", e);
+            try (InputStream in = resolver.openInputStream(uri); OutputStream out = new FileOutputStream(path)) {
+                if (in == null) {
+                    throw new IOException("cannot open " + uri);
+                }
+                byte[] buffer = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buffer)) > 0) {
+                    out.write(buffer, 0, n);
+                }
+            }
+            return;
+        }
+        int width = bitmap.getWidth();
+        int height = bitmap.getHeight();
+        int longest = Math.max(width, height);
+        if (longest > MAX_PHOTO_EDGE) {
+            float scale = (float) MAX_PHOTO_EDGE / longest;
+            Bitmap scaled = Bitmap.createScaledBitmap(bitmap, Math.max(1, Math.round(width * scale)),
+                    Math.max(1, Math.round(height * scale)), true);
+            bitmap.recycle();
+            bitmap = scaled;
+        }
+        if (bitmap.hasAlpha()) {
+            Bitmap opaque = Bitmap.createBitmap(bitmap.getWidth(), bitmap.getHeight(), Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(opaque);
+            canvas.drawColor(Color.WHITE);
+            canvas.drawBitmap(bitmap, 0, 0, null);
+            bitmap.recycle();
+            bitmap = opaque;
+        }
+        try (OutputStream out = new FileOutputStream(path)) {
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)) {
+                throw new IOException("cannot encode the photo");
+            }
+        } finally {
+            bitmap.recycle();
+        }
+    }
+
+    /** Deletes the MediaStore entry left behind when the app died while the camera app was open. */
+    static void deletePendingCameraEntry(final Context context) {
+        final File marker = new File(context.getFilesDir(), CAMERA_PENDING);
+        if (!marker.exists()) {
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try (InputStream in = new FileInputStream(marker)) {
+                    byte[] data = new byte[4096];
+                    int n = in.read(data);
+                    if (n > 0) {
+                        context.getContentResolver().delete(Uri.parse(new String(data, 0, n, "UTF-8")), null, null);
+                    }
+                } catch (Exception e) {
+                    Log.w("flausch", "cannot delete the camera entry", e);
+                }
+                marker.delete();
+            }
+        }).start();
+    }
+
     static String displayName(ContentResolver resolver, Uri uri) {
         try (Cursor cursor = resolver.query(uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) {
@@ -903,23 +1019,29 @@ public class FlauschHelper {
 
     /**
      * Headless fragment that receives the picker result, because NativeActivity does not expose
-     * onActivityResult. It either opens a document and copies it to the app's file at {@code path}
-     * or creates one and copies that file into it.
+     * onActivityResult. It opens a document and copies it to the app's file at {@code path}, creates one and
+     * copies that file into it, or gets a photo from the photo picker or the camera app and writes it as a JPEG.
      */
     public static class PickerFragment extends Fragment {
+        static final int MODE_OPEN = 0;
+        static final int MODE_SAVE = 1;
+        static final int MODE_PHOTO = 2;
+        static final int MODE_CAMERA = 3;
         private static final int REQUEST_CODE = 4711;
-        private static final String ARG_SAVE = "save";
+        private static final String ARG_MODE = "mode";
         private static final String ARG_MIME = "mime";
         private static final String ARG_PATH = "path";
         private static final String ARG_NAME = "name";
+        /** The MediaStore entry the camera app writes to. */
+        private static final String ARG_OUTPUT = "output";
 
         public PickerFragment() {
         }
 
-        static PickerFragment create(boolean save, String mimeTypes, String path, String name) {
+        static PickerFragment create(int mode, String mimeTypes, String path, String name) {
             PickerFragment fragment = new PickerFragment();
             Bundle args = new Bundle();
-            args.putBoolean(ARG_SAVE, save);
+            args.putInt(ARG_MODE, mode);
             args.putString(ARG_MIME, mimeTypes);
             args.putString(ARG_PATH, path);
             args.putString(ARG_NAME, name);
@@ -931,14 +1053,32 @@ public class FlauschHelper {
         public void onCreate(Bundle savedInstanceState) {
             super.onCreate(savedInstanceState);
             Bundle args = getArguments();
-            String[] mimeTypes = args.getString(ARG_MIME).split(",");
+            int mode = args.getInt(ARG_MODE);
+            if (mode == MODE_PHOTO && photoPickerAvailable()) {
+                Intent intent = new Intent(MediaStore.ACTION_PICK_IMAGES);
+                intent.setType("image/*");
+                try {
+                    startActivityForResult(intent, REQUEST_CODE);
+                    return;
+                } catch (ActivityNotFoundException e) {
+                    Log.w("flausch", "no photo picker", e);
+                }
+            }
             Intent intent;
-            if (args.getBoolean(ARG_SAVE)) {
+            if (mode == MODE_CAMERA) {
+                intent = cameraIntent();
+                if (intent == null) {
+                    return;
+                }
+            } else if (mode == MODE_SAVE) {
                 intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                intent.setType(mimeTypes[0]);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType(args.getString(ARG_MIME));
                 intent.putExtra(Intent.EXTRA_TITLE, args.getString(ARG_NAME));
             } else {
+                String[] mimeTypes = args.getString(ARG_MIME).split(",");
                 intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
                 if (mimeTypes.length == 1) {
                     intent.setType(mimeTypes[0]);
                 } else {
@@ -946,13 +1086,68 @@ public class FlauschHelper {
                     intent.putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes);
                 }
             }
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
             try {
                 startActivityForResult(intent, REQUEST_CODE);
-            } catch (ActivityNotFoundException e) {
+            } catch (ActivityNotFoundException | SecurityException e) {
+                deleteCameraEntry();
                 remove();
                 onDocumentDone(STATUS_FAILED, e.toString());
             }
+        }
+
+        /** The system photo picker: on Android 13+, and on 11 and 12 through a system update. */
+        private static boolean photoPickerAvailable() {
+            return Build.VERSION.SDK_INT >= 33
+                    || (Build.VERSION.SDK_INT >= 30 && SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R) >= 2);
+        }
+
+        /**
+         * Asks the camera app to write into a new entry of our own in MediaStore (Pictures/Flausch); owning it needs
+         * no permission, and cargo-apk can't declare a FileProvider. The entry is deleted once the photo is copied.
+         */
+        private Intent cameraIntent() {
+            ContentResolver resolver = getActivity().getContentResolver();
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, "flausch-" + System.currentTimeMillis() + ".jpg");
+            values.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Flausch");
+            Uri output;
+            try {
+                output = resolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
+                        values);
+                if (output == null) {
+                    throw new IOException("cannot create a MediaStore entry");
+                }
+                try (OutputStream out = new FileOutputStream(new File(getActivity().getFilesDir(), CAMERA_PENDING))) {
+                    out.write(output.toString().getBytes("UTF-8"));
+                }
+            } catch (Exception e) {
+                remove();
+                onDocumentDone(STATUS_FAILED, e.toString());
+                return null;
+            }
+            getArguments().putString(ARG_OUTPUT, output.toString());
+            Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            intent.putExtra(MediaStore.EXTRA_OUTPUT, output);
+            intent.setClipData(ClipData.newRawUri("", output));
+            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            return intent;
+        }
+
+        private void deleteCameraEntry() {
+            String output = getArguments().getString(ARG_OUTPUT);
+            if (output != null) {
+                deleteCameraEntry(getActivity().getContentResolver(), getActivity().getFilesDir(), Uri.parse(output));
+            }
+        }
+
+        static void deleteCameraEntry(ContentResolver resolver, File filesDir, Uri output) {
+            try {
+                resolver.delete(output, null, null);
+            } catch (Exception e) {
+                Log.w("flausch", "cannot delete the camera entry", e);
+            }
+            new File(filesDir, CAMERA_PENDING).delete();
         }
 
         @Override
@@ -960,19 +1155,45 @@ public class FlauschHelper {
             if (requestCode != REQUEST_CODE) {
                 return;
             }
-            final Uri uri = resultCode == Activity.RESULT_OK && data != null ? data.getData() : null;
+            final Bundle args = getArguments();
+            final int mode = args.getInt(ARG_MODE);
+            final String output = args.getString(ARG_OUTPUT);
+            final boolean ok = resultCode == Activity.RESULT_OK;
+            final Uri uri = mode == MODE_CAMERA ? (ok && output != null ? Uri.parse(output) : null)
+                    : (ok && data != null ? data.getData() : null);
             final ContentResolver resolver = getActivity().getContentResolver();
-            final String path = getArguments().getString(ARG_PATH);
-            final boolean save = getArguments().getBoolean(ARG_SAVE);
+            final File filesDir = getActivity().getFilesDir();
+            final String path = args.getString(ARG_PATH);
             remove();
             if (uri == null) {
+                if (mode == MODE_CAMERA && output != null) {
+                    deleteCameraEntry(resolver, filesDir, Uri.parse(output));
+                }
                 onDocumentDone(STATUS_CANCELLED, null);
                 return;
             }
             new Thread(new Runnable() {
                 @Override
                 public void run() {
-                    copyDocument(resolver, uri, path, save);
+                    if (mode == MODE_OPEN || mode == MODE_SAVE) {
+                        copyDocument(resolver, uri, path, mode == MODE_SAVE);
+                        return;
+                    }
+                    String title = mode == MODE_CAMERA ? "camera" : displayName(resolver, uri);
+                    String error = null;
+                    try {
+                        writePhoto(resolver, uri, path);
+                    } catch (Exception e) {
+                        error = e.toString();
+                    }
+                    if (mode == MODE_CAMERA) {
+                        deleteCameraEntry(resolver, filesDir, uri);
+                    }
+                    if (error == null) {
+                        onDocumentDone(STATUS_OK, title);
+                    } else {
+                        onDocumentDone(STATUS_FAILED, error);
+                    }
                 }
             }).start();
         }

@@ -149,6 +149,7 @@ fn counting_rows_survives_a_restart() {
 #[test]
 fn status_and_notes() {
     let (app, dir) = fresh();
+    app.window().set_size(slint::LogicalSize::new(412., 2000.));
     create_project(&app, "Bunny");
     tap(&app, "Paused");
     assert_eq!(
@@ -163,6 +164,7 @@ fn status_and_notes() {
     assert!(exists(&app, "Edit notes"));
 
     let app = launch(dir.path());
+    app.window().set_size(slint::LogicalSize::new(412., 2000.));
     settle();
     tap(&app, "Bunny (Paused)");
     assert_eq!(store(&app).get_current().notes, "4 mm hook");
@@ -1257,4 +1259,50 @@ fn new_projects_start_as_planned() {
     tap(&app, "Create");
     go_back(&app);
     assert!(exists(&app, "Blanket (Planned)"));
+}
+
+#[test]
+fn photos_open_full_screen_and_are_deleted_there() {
+    let (app, dir) = fresh();
+    create_project(&app, "Bunny");
+    assert!(exists(&app, "Choose photo"));
+    assert!(!exists(&app, "Take photo"), "the desktop has no camera");
+    // Two photos, as the photo picker would leave them.
+    flausch::stop();
+    let path = dir.path().join("projects.json");
+    let mut library: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    library["projects"][0]["photos"] = serde_json::json!([
+        { "file": "1-a.jpg", "added": 1 },
+        { "file": "1-b.jpg", "added": 2 },
+    ]);
+    std::fs::write(&path, serde_json::to_vec(&library).unwrap()).unwrap();
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/photo.jpg");
+    for file in ["1-a.jpg", "1-b.jpg"] {
+        std::fs::copy(&fixture, dir.path().join("photos").join(file)).unwrap();
+    }
+
+    let app = launch(dir.path());
+    store(&app).invoke_set_language(Language::En);
+    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    settle();
+    tap(&app, "Bunny");
+    tap(&app, "Photo 1 of 2");
+    assert_eq!(store(&app).get_screen(), Screen::Photo);
+    tap(&app, "Next photo");
+    assert_eq!(store(&app).get_photo().index, 1);
+
+    tap(&app, "More options");
+    tap(&app, "Delete photo");
+    tap(&app, "Delete");
+    assert_eq!(store(&app).get_photo().index, 0);
+    assert!(
+        !dir.path().join("photos/1-a.jpg").exists(),
+        "the oldest was shown second"
+    );
+    assert!(dir.path().join("photos/1-b.jpg").exists());
+
+    go_back(&app);
+    assert_eq!(store(&app).get_screen(), Screen::Project);
+    assert!(exists(&app, "Photo 1 of 1"));
 }

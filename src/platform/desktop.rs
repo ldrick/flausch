@@ -68,6 +68,20 @@ pub fn pick_document(
     });
 }
 
+/// Shows a file dialog for a photo, see `pick_document`.
+pub fn pick_photo(dest: PathBuf, done: impl FnOnce(PickResult) + Send + 'static) {
+    pick_document(DocumentKind::Photo, dest, done);
+}
+
+/// The desktop has no camera app to ask.
+pub fn take_photo(_dest: PathBuf, done: impl FnOnce(PickResult) + Send + 'static) {
+    done(PickResult::Failed("no camera".into()));
+}
+
+pub fn has_camera() -> bool {
+    false
+}
+
 /// Shows a save dialog on a background thread, suggesting `name`, and copies `source` there.
 /// `done` runs on that background thread.
 pub fn save_document(
