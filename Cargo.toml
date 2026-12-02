@@ -84,7 +84,7 @@ resources = "android/res"
 
 [package.metadata.android.sdk]
 min_sdk_version = 29
-target_sdk_version = 36
+target_sdk_version = 37
 
 [package.metadata.android.application]
 label = "Flausch"
