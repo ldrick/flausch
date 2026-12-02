@@ -126,8 +126,14 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   (`Project::matches`, names from `Store.status-names`). Navigation:
   list → project → part → pdf (pdf also from project, and from the list's continue button, where Back returns to
   the list). Tapping a part makes it active and opens the PDF view if the project has a PDF, otherwise the part
-  screen. The pencil on a part card opens the edit dialog (with delete) for that part via `Store.edited`, without
-  changing the active part. The four main areas are tabs of our own Material 3 `NavBar` (`components.slint`,
+  screen. The pencil on a part row opens the edit dialog (with delete) for that part via `Store.edited`, without
+  changing the active part. The project screen (`ProjectPage`) puts the pattern and the photos first: a header card
+  (`ProjectHeader`: the PDF cover, a tap opens the pattern or adds one; the status as a chip with a menu, `StatusChip`,
+  a `TopMenu` with `left`; the pattern's title and the progress over all parts), then the photos, parts, yarn & hooks
+  (compact rows in one card each) and the notes (cut off, a tap edits them). Every section adds through the buttons
+  in its header, empty or not; an empty one shows a short hint. An `ExtendedFab` "Continue: <part>" opens the PDF, or the counter of
+  the active part (not on finished projects). Rename, move to folder, remove pattern and delete sit in the ⋮ menu.
+  No row on it scrolls sideways: a horizontal `Flickable` in a vertical one capped the width of the whole page. The four main areas are tabs of our own Material 3 `NavBar` (`components.slint`,
   `MainNavigation` in `app.slint`; the selected tab gets a pill growing in and a filled icon that moves once,
   `NavMotion`): Projects, Yarn (stash), Hooks and Glossary (the abbreviation table), shown only on their top level
   (`Store.top-level`, `Controller::top_level`; `Store.open-tab` → `Controller::open_tab` sets `nav` to the list
@@ -190,8 +196,9 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   projects, and `migrate` drops links to missing ones. The line page shows the projects that use a color and what is planned; lines
   with nothing left sit in a collapsed section (`Store.used-up-lines`), and only colors with something free are offered to
   projects. A project also has a `Status` (planned, in progress, paused, finished; shown as a
-  badge in the list) and free-text `notes`. Its `photos` (`Project::photos`, oldest first; shown newest first in a row
-  on the project screen, `Store.current-photos`, loaded by `Controller::refresh_photos` when the project screen shows
+  badge in the list) and free-text `notes`. Its `photos` (`Project::photos`, oldest first; on the project screen
+  the newest in one row of square tiles, with more than four the last tile "+N" opens all of them in a grid,
+  `Screen.photos`, `PhotosPage`; `Store.current-photos`, newest first, loaded by `Controller::refresh_photos` when the project screen shows
   and not on every `refresh`) come from the camera or the gallery ("Take photo" only with a camera,
   `Store.has-camera`); a tap opens the viewer (`Screen.photo`, `pages/photo.slint`: swipe, pinch and double tap
   zoom like the PDF view, ⋮ with zoom and delete, asked inline with `DeleteQuestion`). The project list keeps the
@@ -206,8 +213,8 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   `Store.folder`, Back closes it) and new projects go into the open folder. The search ignores folders and
   matches in all of them. The folder's top bar renames it and deletes it on a sheet; deleting keeps the projects
   (back to the top level). Holding a project card and dropping it on a folder card moves it there
-  (`Store.move-to-folder`); inside a folder, dragging it onto the strip at the left edge ("Main list", written along it) takes it out. For TalkBack, a quiet
-  button at the bottom of the project screen opens a full-screen folder picker (only once a folder exists). Finished projects have no continue button. A part can be made several times (`Part::quantity`, e.g. 4 legs): `pieces_done` counts
+  (`Store.move-to-folder`); inside a folder, dragging it onto the strip at the left edge ("Main list", written along it) takes it out. For TalkBack, the ⋮ menu
+  of the project screen opens a full-screen folder picker (only once a folder exists). Finished projects have no continue button. A part can be made several times (`Part::quantity`, e.g. 4 legs): `pieces_done` counts
   finished pieces, "Next piece" (`Library::next_piece`) starts the next one at row 0, Previous row at row 0 goes
   back to the last row of the piece before, Reset starts over, and progress counts `goal × quantity` rows; the UI
   shows `PartItem.title` ("Leg 2/4"). There is deliberately no second counter (removed as too complicated). With `Settings::volume_keys`, the volume keys count the active part, but

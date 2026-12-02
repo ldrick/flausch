@@ -1,6 +1,6 @@
 import { Appearance, LineColor } from "theme.slint";
 
-export enum Screen { list, project, part, pdf, settings, about, changelog, donate, abbreviations, stash, yarn-line, hooks, backup, photo }
+export enum Screen { list, project, part, pdf, settings, about, changelog, donate, abbreviations, stash, yarn-line, hooks, backup, photo, photos }
 
 export enum Language { system, de, en }
 
@@ -482,6 +482,8 @@ export global Store {
     callback pick-photo();
     callback take-photo();
     callback open-photo(int);
+    // All photos of the project in a grid.
+    callback open-photos();
     callback show-photo(int);
     callback delete-photo();
     // The PDF for the new project form; it is kept until the project is created or the form closes.

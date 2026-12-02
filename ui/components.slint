@@ -549,22 +549,24 @@ export component MenuItem inherits Rectangle {
 export component TopMenu inherits TouchArea {
     // Distance of the menu from the top of the page.
     in property <length> top: 56px;
+    // Distance from the left, for a menu that drops down from a control; negative: at the right edge.
+    in property <length> left: -1px;
 
     clicked => { Store.menu-open = false; }
 
-    // Opens from its top right corner, growing and fading in.
+    // Opens from its top right corner (top left with `left`), growing and fading in.
     property <float> shown;
     animate shown { duration: Theme.anim(Theme.menu-duration); easing: MaterialAnimations.standard_easing; }
     init => { self.shown = 1; }
 
     Rectangle {
-        x: parent.width - self.width - 8px;
+        x: root.left >= 0 ? min(root.left, parent.width - self.width - 8px) : parent.width - self.width - 8px;
         y: root.top;
         width: 240px;
         height: menu.preferred-height;
         opacity: root.shown;
         transform-scale: 0.85 + 0.15 * root.shown;
-        transform-origin: { x: self.width, y: 0 };
+        transform-origin: { x: root.left >= 0 ? 0 : self.width, y: 0 };
         background: MaterialPalette.surface_container;
         border-radius: MaterialStyleMetrics.border_radius_4;
         drop-shadow-blur: 6px;
@@ -882,6 +884,55 @@ export component Fab inherits Rectangle {
         colorize: Theme.on-accent-soft;
         width: MaterialStyleMetrics.icon_size_24;
         height: self.width;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+// Extended FAB (icon and text) in the same tonal color as `Fab`, for the main action of a page.
+export component ExtendedFab inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    // At most this wide; a long text is cut off.
+    in property <length> max-size: 360px;
+    callback clicked();
+
+    height: MaterialStyleMetrics.size_56;
+    width: min(layout.preferred-width, root.max-size);
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+
+    Rectangle {
+        border-radius: MaterialStyleMetrics.border_radius_16;
+        background: touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
+        drop-shadow-offset-y: Theme.dark ? 6px : 4px;
+        drop-shadow-blur: Theme.dark ? 14px : 8px;
+        drop-shadow-color: MaterialPalette.shadow_30.with-alpha(Theme.dark ? 0.8 : 0.25);
+    }
+    layout := HorizontalLayout {
+        padding-left: MaterialStyleMetrics.padding_16;
+        padding-right: MaterialStyleMetrics.padding_20;
+        spacing: MaterialStyleMetrics.spacing_12;
+
+        VerticalLayout {
+            alignment: center;
+            Image {
+                source: root.icon;
+                colorize: Theme.on-accent-soft;
+                width: MaterialStyleMetrics.icon_size_24;
+                height: self.width;
+            }
+        }
+        Text {
+            text: root.text;
+            color: Theme.on-accent-soft;
+            font-size: MaterialTypography.label_large.font_size;
+            font-weight: MaterialTypography.label_large.font_weight;
+            vertical-alignment: center;
+            overflow: elide;
+        }
     }
     touch := TouchArea {
         clicked => { root.clicked(); }

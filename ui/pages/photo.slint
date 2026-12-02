@@ -1,6 +1,91 @@
 import { Theme } from "../theme.slint";
-import { Store } from "../store.slint";
-import { DeleteQuestion, FloatingPill, IconButton, MenuItem, TopBar, TopMenu } from "../components.slint";
+import { Store, PhotoItem } from "../store.slint";
+import { DeleteQuestion, FloatingPill, Icon, IconButton, MenuItem, TopBar, TopMenu } from "../components.slint";
+
+// A photo of the project as a square tile; a tap opens it full screen.
+export component PhotoTile inherits Rectangle {
+    in property <PhotoItem> photo;
+    // Newest first, as in `Store.current-photos`.
+    in property <int> index;
+    in property <length> size;
+
+    width: root.size;
+    height: root.size;
+    border-radius: Theme.radius-small;
+    clip: true;
+    background: touch.pressed ? Theme.surface-muted : Theme.surface;
+    accessible-role: button;
+    accessible-label: @tr("Photo {} of {}", root.index + 1, Store.current-photos.length);
+    accessible-action-default => { Store.open-photo(root.index); }
+
+    if root.photo.has-thumb: Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.photo.thumb;
+        image-fit: cover;
+    }
+    if !root.photo.has-thumb: Icon {
+        source: @image-url("../icons/image.svg");
+        color: Theme.text-muted;
+        width: 32px;
+        height: 32px;
+    }
+    touch := TouchArea {
+        clicked => { Store.open-photo(root.index); }
+    }
+}
+
+// All photos of the project in a grid, newest first; opened from the "+N" tile of the project screen.
+export component PhotosPage inherits Rectangle {
+    property <int> count: Store.current-photos.length;
+    property <length> tile: (root.width - 2 * Theme.padding - 2 * 8px) / 3;
+
+    VerticalLayout {
+        TopBar {
+            title: @tr("Photos");
+            back => { Store.back(); }
+
+            if Store.has-camera: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../icons/photo-camera.svg");
+                    label: @tr("Take photo");
+                    clicked => { Store.take-photo(); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../icons/add-photo.svg");
+                    label: @tr("Choose photo");
+                    clicked => { Store.pick-photo(); }
+                }
+            }
+        }
+
+        Flickable {
+            vertical-stretch: 1;
+            content-height: grid.preferred-height;
+
+            grid := VerticalLayout {
+                padding: Theme.padding;
+                padding-top: 4px;
+                spacing: 8px;
+                alignment: start;
+
+                for row in ceil(root.count / 3): HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    for column in min(3, root.count - row * 3): PhotoTile {
+                        index: row * 3 + column;
+                        photo: Store.current-photos[row * 3 + column];
+                        size: root.tile;
+                    }
+                }
+            }
+        }
+    }
+}
 
 // A photo of the project, full screen: pinch or double tap zooms, a swipe at zoom 1 shows the next one.
 export component PhotoPage inherits Rectangle {
