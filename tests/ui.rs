@@ -167,6 +167,28 @@ fn counting_rows_survives_a_restart() {
 }
 
 #[test]
+fn progress_bar_reports_the_current_fraction() {
+    let (app, _dir) = fresh();
+    create_project(&app, "Bunny");
+    add_part(&app, "Head", "4");
+    tap(&app, "Head, row 0 of 4");
+    tap(&app, "Next row");
+    tap(&app, "Next row");
+
+    let progress = ElementHandle::find_by_element_type_name(&app, "ProgressBar")
+        .find(|element| element.accessible_role() == Some(AccessibleRole::ProgressIndicator))
+        .expect("counter progress indicator");
+    assert_eq!(progress.accessible_value().as_deref(), Some("0.5"));
+    assert_eq!(progress.accessible_value_minimum(), Some(0.0));
+    assert_eq!(progress.accessible_value_maximum(), Some(1.0));
+    let fill = ElementHandle::find_by_element_id(&app, "ProgressBar::fill")
+        .next()
+        .expect("progress fill");
+    assert!((fill.absolute_position().x - progress.absolute_position().x).abs() < 0.1);
+    assert!((fill.size().width - progress.size().width * 0.5).abs() < 0.1);
+}
+
+#[test]
 fn status_and_notes() {
     let (app, dir) = fresh();
     app.window().set_size(slint::LogicalSize::new(412., 2000.));

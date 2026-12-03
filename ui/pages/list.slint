@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, Screen, FolderItem, ProjectItem, ProjectStatus, StatusFilter } from "../store.slint";
-import { Card, Fab, Chips, Icon, IconButton, MenuItem, PillButton, MainTopBar, ProgressBar, TopBar, TopMenu } from "../components.slint";
+import { Card, Fab, Chips, Icon, IconButton, MenuItem, PillButton, MainTopBar, ProgressBar, TopBar, TopMenu, Wordmark } from "../components.slint";
 
 component FolderCard inherits Card {
     in property <FolderItem> folder;
@@ -581,12 +581,11 @@ export component ListPage inherits Rectangle {
             padding-bottom: 120px;
             spacing: 16px;
 
-            Text {
-                text: "Flausch";
-                color: Theme.accent;
-                font-family: Theme.font-logo;
-                font-size: 72px;
-                horizontal-alignment: center;
+            HorizontalLayout {
+                alignment: center;
+                Wordmark {
+                    font-size: 72px;
+                }
             }
             Text {
                 text: @tr("No projects yet");

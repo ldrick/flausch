@@ -1,7 +1,7 @@
 import { AboutSlint } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { Store, Screen } from "../store.slint";
-import { ButtonKind, Card, Icon, PillButton, TopBar } from "../components.slint";
+import { ButtonKind, Card, Icon, PillButton, TopBar, Wordmark } from "../components.slint";
 
 // "Made with ♥ in the Black Forest", with a red heart.
 component MadeWithLove inherits HorizontalLayout {
@@ -60,12 +60,11 @@ export component AboutPage inherits Rectangle {
                         // The wordmark with how to say it and the version, centered like on the donate page.
                         VerticalLayout {
                             spacing: 2px;
-                            Text {
-                                text: "Flausch";
-                                color: Theme.accent;
-                                font-family: Theme.font-logo;
-                                font-size: 56px;
-                                horizontal-alignment: center;
+                            HorizontalLayout {
+                                alignment: center;
+                                Wordmark {
+                                    font-size: 56px;
+                                }
                             }
                             Text {
                                 text: "/flaʊʃ/";
@@ -202,12 +201,11 @@ export component DonatePage inherits Rectangle {
                         padding: 18px;
                         spacing: 14px;
 
-                        Text {
-                            text: "Flausch";
-                            color: Theme.accent;
-                            font-family: Theme.font-logo;
-                            font-size: 56px;
-                            horizontal-alignment: center;
+                        HorizontalLayout {
+                            alignment: center;
+                            Wordmark {
+                                font-size: 56px;
+                            }
                         }
                         Text {
                             text: @tr("I develop Flausch on my own, in my spare time, free and without ads or tracking. If it helps you with your projects, I would be happy if you bought me a coffee. Thank you!");
