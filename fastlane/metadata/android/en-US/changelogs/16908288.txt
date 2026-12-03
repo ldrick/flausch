@@ -1,0 +1,15 @@
+• Yarn stash: yarn lines and colors, what you have and what projects need
+• Crochet hooks with US sizes
+• Yarn and hooks per project, used up when it is finished
+• Photos of your projects from the camera or gallery
+• Folders for projects
+• Abbreviation table German / US / UK
+• New look: navigation bar, search, motion and haptic feedback
+• The project screen shows page 1 of the pattern
+• Data from a newer version is kept, not overwritten
+• Clearer project page
+• Refresh the logo and app colors
+• Refresh the logo and app colors
+• Clearer project list
+• Yarn, hooks, glossary and settings in the Material 3 look
+• No dialog windows, and the project page, counter and PDF view in the Material 3 look
