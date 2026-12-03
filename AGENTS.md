@@ -151,9 +151,11 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   `Store.open-page(Screen)`) are About Flausch, Changelog and Donate (GitHub Sponsors and Liberapay, opened in the
   browser through `Store.open-url` → `platform::open_url`; the same links are in `.github/FUNDING.yml` and the
   F-Droid recipe), plus a Website entry that opens the browser directly. The settings (`pages/settings.slint`) hold only real
-  settings, in groups (`Group`: a `SectionTitle` over a `Card`) of uniform rows (`ChoiceRow` with a control below,
-  `SwitchRow`, `NavRow`; `Divider` between them); anything bigger gets a sub-page behind a `NavRow`, like the backup
-  (`Screen.backup`, `BackupPage`). The page must fit on the design window without scrolling; a UI test checks that.
+  settings, in groups (`Group`: a Material list subheader over a flat list, no cards) of uniform rows (`ChoiceRow`
+  with a control below, `SwitchRow`; `SettingRow` instead of Material's `ListTile`, so the supporting text can wrap);
+  anything bigger gets a sub-page behind a row with a chevron, like the backup (`Screen.backup`, `BackupPage`: export
+  tonal, import outlined). The page must fit on the design window without scrolling (check it in German, which is
+  longer); a UI test checks that the rows are there.
   Reference and info pages go into the drawer, not the settings. The navigation bar (Glossary) and the ⋮ menu
   of the PDF view open the abbreviation table (`Screen.abbreviations`, `pages/abbreviations.slint`): German, US and UK side by
   side, UK terms that differ from US in pink (UK stitches are one taller), searched in Rust
@@ -301,6 +303,13 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   and resume by `Controller::apply_motion`; `FLAUSCH_NO_ANIMATIONS=1` on the desktop). UI tests turn motion off.
 - No borders around cards and no hard shadows; layers differ by tone. Only floating elements (FAB, menus) get
   a soft Material elevation.
+- Lists on the main tabs share their building blocks (`components.slint`): a leading column `ListMetrics.leading`
+  wide (cover, `LeadingTile` with an icon or a size, or a swatch) so titles line up across tabs, title in
+  `title_medium` and supporting lines in `body_medium`, `StateLayer` when pressed (never a swapped background), a
+  chevron only on cards that open a page (not on those that open a sheet, like hooks), section titles as
+  `SectionHeader` (the Material list subheader, also in the settings), collapsed sections behind a
+  `CollapsibleHeader` (48 px), and the main action as an `ExtendedFab` that shrinks to its icon once the list scrolls
+  (`expanded`). Touch targets are at least 48 px, also for swatches and segments.
 - Logo: the wordmark "Flausch" in Montez, no picture. In Slint use `Wordmark` for the blue-pink-yellow gradient;
   it shows the generated `logo/flausch.svg`. `theme.slint` imports the font. The About
   page credits the font (Apache 2.0). If the pink changes, update `PINK` in `tools/logo.py` and run it. The

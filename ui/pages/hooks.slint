@@ -1,6 +1,7 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, HookItem, UsHookSize } from "../store.slint";
-import { ButtonKind, Card, Fab, Field, Icon, PillButton, MainTopBar, Sheet, Suggestions, TopBar } from "../components.slint";
+import { Card, DeleteQuestion, ExtendedFab, Field, Icon, LeadingTile, MainTopBar, Sheet, StateLayer, Suggestions } from "../components.slint";
+import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
 export global HookText {
     // "US E-4", "US 8 (steel)", or empty without a US size.
@@ -24,65 +25,61 @@ component HookCard inherits Card {
     property <string> title: root.hook.title != "" ? root.hook.title : root.mm;
     property <string> detail: root.hook.title != "" ? (root.us == "" ? root.mm : root.mm + " · " + root.us) : root.us;
 
-    height: max(88px, content.preferred-height);
-    background: touch.pressed ? Theme.surface-muted : Theme.surface;
+    // A tap edits the hook in a sheet, so the card has no chevron (that is for cards that open a page).
+    height: max(72px, content.preferred-height);
     accessible-role: button;
     accessible-label: root.join(root.join(root.mm, root.us), root.hook.title);
     accessible-action-default => { root.clicked(); }
 
+    StateLayer {
+        border-radius: parent.border-radius;
+        pressed: touch.pressed;
+    }
     touch := TouchArea {
         clicked => { root.clicked(); }
     }
 
     content := HorizontalLayout {
-        padding: 14px;
-        padding-right: 18px;
-        spacing: 16px;
+        padding: MaterialStyleMetrics.padding_12;
+        padding-right: MaterialStyleMetrics.padding_16;
+        spacing: MaterialStyleMetrics.spacing_16;
 
-        // Round badge with the size.
-        VerticalLayout {
-            alignment: center;
-            Rectangle {
-                width: 56px;
-                height: 56px;
-                border-radius: self.height / 2;
-                background: Theme.accent-soft;
-
-                VerticalLayout {
-                    alignment: center;
-                    Text {
-                        text: root.hook.size;
-                        color: Theme.on-accent-soft;
-                        font-size: root.hook.size.character-count > 3 ? 16px : 20px;
-                        font-weight: 700;
-                        horizontal-alignment: center;
-                    }
-                    Text {
-                        text: @tr("mm");
-                        color: Theme.on-accent-soft;
-                        font-size: 10px;
-                        horizontal-alignment: center;
-                    }
+        // The size on a tonal tile.
+        LeadingTile {
+            VerticalLayout {
+                alignment: center;
+                Text {
+                    text: root.hook.size;
+                    color: Theme.on-accent-soft;
+                    font-size: root.hook.size.character-count > 4 ? MaterialTypography.title_small.font_size : MaterialTypography.title_medium.font_size;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: @tr("mm");
+                    color: Theme.on-accent-soft;
+                    font-size: MaterialTypography.label_small.font_size;
+                    horizontal-alignment: center;
                 }
             }
         }
 
         VerticalLayout {
             alignment: center;
-            spacing: 4px;
+            spacing: MaterialStyleMetrics.spacing_4;
             horizontal-stretch: 1;
 
             Text {
                 text: root.title;
                 color: Theme.text;
-                font-size: Theme.font-body + 1px;
-                font-weight: 600;
+                font-size: MaterialTypography.title_medium.font_size;
+                font-weight: MaterialTypography.title_medium.font_weight;
                 overflow: elide;
             }
             if root.detail != "": Text {
                 text: root.detail;
                 color: Theme.text-muted;
-                font-size: Theme.font-small;
+                font-size: MaterialTypography.body_medium.font_size;
                 overflow: elide;
             }
         }
@@ -90,6 +87,9 @@ component HookCard inherits Card {
 }
 
 export component HooksPage inherits Rectangle {
+    // The list is at its top; scrolled down, the floating button shrinks to its icon.
+    property <bool> at-top: true;
+
     VerticalLayout {
         MainTopBar {
             title: @tr("Crochet hooks");
@@ -102,10 +102,12 @@ export component HooksPage inherits Rectangle {
         if Store.hooks.length > 0: Flickable {
             vertical-stretch: 1;
             content-height: list.preferred-height;
+            init => { root.at-top = true; }
+            changed content-y => { root.at-top = self.content-y > -8px; }
 
             list := VerticalLayout {
                 padding: Theme.padding;
-                padding-top: 4px;
+                padding-top: Theme.spacing;
                 // Leave room for the floating button.
                 padding-bottom: 112px;
                 spacing: Theme.spacing;
@@ -169,9 +171,11 @@ export component HooksPage inherits Rectangle {
         }
     }
 
-    Fab {
+    ExtendedFab {
         x: parent.width - self.width - Theme.padding;
         y: parent.height - self.height - Theme.padding;
+        max-size: parent.width - 2 * Theme.padding;
+        expanded: root.at-top || Store.hooks.length == 0;
         text: @tr("Add hook");
         icon: @image-url("../icons/plus.svg");
         clicked => { Store.dialog = DialogKind.add-hook; }
@@ -222,37 +226,12 @@ export component HookDialog inherits Sheet {
         }
     }
 
-    if root.confirm-delete: Card {
-        height: question.preferred-height;
-        accessible-role: groupbox;
-
-        question := VerticalLayout {
-            padding: 18px;
-            spacing: 14px;
-
-            Text {
-                text: @tr("Delete this hook?");
-                color: Theme.text;
-                font-size: Theme.font-body;
-                font-weight: 600;
-                wrap: word-wrap;
-            }
-            HorizontalLayout {
-                spacing: 8px;
-                alignment: end;
-                PillButton {
-                    text: @tr("Keep");
-                    kind: ButtonKind.quiet;
-                    clicked => { root.confirm-delete = false; }
-                }
-                PillButton {
-                    text: @tr("Delete");
-                    clicked => {
-                        Store.delete-hook(Store.edited-hook.id);
-                        root.done();
-                    }
-                }
-            }
+    if root.confirm-delete: DeleteQuestion {
+        text: @tr("Delete this hook?");
+        keep => { root.confirm-delete = false; }
+        delete => {
+            Store.delete-hook(Store.edited-hook.id);
+            root.done();
         }
     }
 
@@ -265,8 +244,8 @@ export component HookDialog inherits Sheet {
     // The US size of what is typed, so it can be checked against a US pattern.
     if !size.text.is-empty: Text {
         text: !root.sized ? @tr("Not a hook size") : root.us.name == "" ? @tr("No US size") : HookText.us(root.us);
-        color: Theme.text-muted;
-        font-size: Theme.font-small;
+        color: !root.sized ? MaterialPalette.error : Theme.text-muted;
+        font-size: MaterialTypography.body_medium.font_size;
         accessible-role: text;
         accessible-label: self.text;
     }

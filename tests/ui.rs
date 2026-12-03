@@ -707,7 +707,8 @@ fn the_abbreviation_table_translates_and_searches() {
         find(
             &app,
             AccessibleRole::Text,
-            "feste Masche (fM, fe M). US: sc, single crochet. UK: dc, double crochet"
+            "feste Masche (fM, fe M). US: sc, single crochet. UK: dc, double crochet. \
+             The UK term means something else in a US pattern."
         )
         .is_some()
     );
