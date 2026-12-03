@@ -284,11 +284,18 @@ fn resetting_and_deleting_ask_first() {
     tap(&app, "Reset");
     assert_eq!(store(&app).get_part().row, 0);
 
-    tap(&app, "Delete part");
+    // The part page deletes from its ⋮ menu and asks right there, like the project.
+    project_menu(&app, "Delete part");
+    tap(&app, "Keep");
+    assert_eq!(store(&app).get_screen(), Screen::Part);
+    project_menu(&app, "Delete part");
     tap(&app, "Delete");
     assert_eq!(store(&app).get_screen(), Screen::Project);
     assert_eq!(store(&app).get_parts().row_count(), 0);
 
+    project_menu(&app, "Delete project");
+    tap(&app, "Keep");
+    assert_eq!(store(&app).get_screen(), Screen::Project);
     project_menu(&app, "Delete project");
     tap(&app, "Delete");
     assert_eq!(store(&app).get_screen(), Screen::List);
@@ -882,7 +889,7 @@ fn the_yarn_stash_keeps_yarn_lines_and_colors() {
     type_into(&app, "Skeins", "1.5");
     tap(&app, "Save");
     assert_eq!(store(&app).get_current_yarn_line().skeins, "3.5");
-    tap(&app, "Edit yarn");
+    project_menu(&app, "Edit yarn");
     type_into(&app, "Fiber", "Cotton");
     tap(&app, "Save");
     assert_eq!(store(&app).get_current_yarn_line().form.fiber, "Cotton");
@@ -894,8 +901,11 @@ fn the_yarn_stash_keeps_yarn_lines_and_colors() {
     tap(&app, "Delete color");
     tap(&app, "Delete");
     assert_eq!(store(&app).get_current_yarn_line().colors.row_count(), 1);
-    tap(&app, "Edit yarn");
-    tap(&app, "Delete yarn");
+    // The yarn has a page, so it deletes from the ⋮ menu; the form only edits.
+    project_menu(&app, "Edit yarn");
+    assert!(!exists(&app, "Delete yarn"), "the form only edits");
+    go_back(&app);
+    project_menu(&app, "Delete yarn");
     tap(&app, "Delete");
     assert_eq!(store(&app).get_screen(), Screen::Stash);
     assert_eq!(store(&app).get_yarn_lines().row_count(), 1);

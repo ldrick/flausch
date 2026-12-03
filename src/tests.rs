@@ -131,7 +131,7 @@ fn back_closes_a_dialog_before_leaving_the_screen() {
     ctl(|c| c.create_project(&named("Bunny")));
     assert_eq!(h.store().get_screen(), Screen::Project);
 
-    h.store().set_dialog(DialogKind::Delete);
+    h.store().set_dialog(DialogKind::Edit);
     assert!(back());
     assert_eq!(h.store().get_dialog(), DialogKind::None);
     assert_eq!(h.store().get_screen(), Screen::Project);

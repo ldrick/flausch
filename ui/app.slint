@@ -2,7 +2,7 @@ import { Palette } from "std-widgets.slint";
 import { MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, MaterialWindow } from "@material";
 import { FlauschScheme, Theme, Appearance, LineColor } from "theme.slint";
 import { Store, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize } from "store.slint";
-import { Card, Dialog, DialogButtons, Field, Icon, IconButton, Keyboard, NavBar, NavMotion, PillButton, ButtonKind, Chips, Sheet, TextArea, Wordmark } from "components.slint";
+import { Card, DeleteQuestion, Dialog, DialogButtons, Field, Icon, IconButton, Keyboard, NavBar, NavMotion, PillButton, ButtonKind, Chips, Sheet, TextArea, Wordmark } from "components.slint";
 import { ListPage } from "pages/list.slint";
 import { MaterialPicker, PatternCard, ProjectPage, SectionTitle, YarnGramsDialog } from "pages/project.slint";
 import { PartPage } from "pages/part.slint";
@@ -411,7 +411,10 @@ component PartDialog inherits Sheet {
     delete-label: root.editing ? @tr("Delete part") : "";
     cancel => { root.done(); }
     confirm => { root.submit(); }
-    delete => { Store.dialog = DialogKind.delete-part; }
+    delete => { root.confirm-delete = true; }
+
+    // Deleting asks first, right in the form.
+    property <bool> confirm-delete;
 
     function submit() {
         if name.text.is-empty {
@@ -439,6 +442,14 @@ component PartDialog inherits Sheet {
         name.focus-input();
     }
 
+    if root.confirm-delete: DeleteQuestion {
+        text: @tr("Delete “{}” and its row counter?", Store.edited.name);
+        keep => { root.confirm-delete = false; }
+        delete => {
+            Store.delete-part(Store.edited.id);
+            root.done();
+        }
+    }
     name := Field {
         label: @tr("Name");
         placeholder: @tr("Name, e.g. Head");
@@ -789,22 +800,6 @@ export component App inherits MaterialWindow {
             left-inset: root.safe-area-insets.left;
         }
 
-        if Store.dialog == DialogKind.delete: Dialog {
-            title: @tr("Delete project?");
-            message: Store.current-photos.length > 0
-                ? @tr("“{}”, its pattern and its photos will be removed. This cannot be undone.", Store.current.name)
-                : @tr("“{}” and its pattern will be removed. This cannot be undone.", Store.current.name);
-            dismissed => { root.close-dialog(); }
-
-            DialogButtons {
-                confirm-text: @tr("Delete");
-                cancel => { root.close-dialog(); }
-                confirm => {
-                    root.close-dialog();
-                    Store.delete-project();
-                }
-            }
-        }
 
         if Store.dialog == DialogKind.incoming-pdf: Dialog {
             title: @tr("Open PDF");
@@ -862,20 +857,6 @@ export component App inherits MaterialWindow {
             }
         }
 
-        if Store.dialog == DialogKind.delete-part: Dialog {
-            title: @tr("Delete part?");
-            message: @tr("“{}” and its row counter will be removed.", Store.edited.name);
-            dismissed => { root.close-dialog(); }
-
-            DialogButtons {
-                confirm-text: @tr("Delete");
-                cancel => { root.close-dialog(); }
-                confirm => {
-                    root.close-dialog();
-                    Store.delete-part(Store.edited.id);
-                }
-            }
-        }
 
         if Store.dialog == DialogKind.pick-part: Dialog {
             title: @tr("Choose part");

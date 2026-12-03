@@ -1,10 +1,14 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind } from "../store.slint";
-import { Card, IconButton, TopBar } from "../components.slint";
+import { Card, DeleteQuestion, IconButton, MenuItem, TopBar, TopMenu } from "../components.slint";
 import { CounterButtons, NextPieceButton, RowCount } from "../counter.slint";
 import { PatternCard } from "project.slint";
 
+// The row counter of a part. Editing and deleting it are in the ⋮ menu, like on every page.
 export component PartPage inherits Rectangle {
+    // "Delete part" from the ⋮ menu asks first, above the counter.
+    property <bool> ask-delete;
+
     VerticalLayout {
         TopBar {
             title: Store.part.title;
@@ -13,23 +17,21 @@ export component PartPage inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 IconButton {
-                    icon: @image-url("../icons/edit.svg");
-                    label: @tr("Edit part");
-                    clicked => {
-                        Store.edited = Store.part;
-                        Store.dialog = DialogKind.edit-part;
-                    }
+                    icon: @image-url("../icons/more.svg");
+                    label: @tr("More options");
+                    clicked => { Store.menu-open = true; }
                 }
             }
-            VerticalLayout {
-                alignment: center;
-                IconButton {
-                    icon: @image-url("../icons/trash.svg");
-                    label: @tr("Delete part");
-                    clicked => {
-                        Store.edited = Store.part;
-                        Store.dialog = DialogKind.delete-part;
-                    }
+        }
+        if root.ask-delete: HorizontalLayout {
+            padding-left: Theme.padding;
+            padding-right: Theme.padding;
+            DeleteQuestion {
+                text: @tr("Delete “{}” and its row counter?", Store.part.title);
+                keep => { root.ask-delete = false; }
+                delete => {
+                    root.ask-delete = false;
+                    Store.delete-part(Store.part.id);
                 }
             }
         }
@@ -56,6 +58,26 @@ export component PartPage inherits Rectangle {
 
             if Store.current.has-pdf: PatternCard {
                 removable: false;
+            }
+        }
+    }
+
+    if Store.menu-open: TopMenu {
+        MenuItem {
+            icon: @image-url("../icons/edit.svg");
+            text: @tr("Edit part");
+            clicked => {
+                Store.menu-open = false;
+                Store.edited = Store.part;
+                Store.dialog = DialogKind.edit-part;
+            }
+        }
+        MenuItem {
+            icon: @image-url("../icons/trash.svg");
+            text: @tr("Delete part");
+            clicked => {
+                Store.menu-open = false;
+                root.ask-delete = true;
             }
         }
     }

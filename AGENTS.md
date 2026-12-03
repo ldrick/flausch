@@ -279,7 +279,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   directory) and usable with one hand (large touch targets, little text, nothing resets by accident). Open tasks
   live in GitHub Issues, grouped by milestone.
 - No new modals: on a phone they collide with the keyboard and landscape. New screens and forms are full-screen
-  pages (`Sheet` for input) or inline controls. The few existing `Dialog`s for short questions (delete?, reset,
+  pages (`Sheet` for input) or inline controls. The few existing `Dialog`s for short questions (reset, remove pattern,
   sort, pick part) are legacy; don't add new ones.
 - Design: Material 3, soft and light. The app is built on Slint Material (`ui/material`, never patched): use its
   components where they fit, and `MaterialPalette`, `MaterialTypography` and `MaterialStyleMetrics` for colors,
@@ -310,6 +310,10 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   `SectionHeader` (the Material list subheader, also in the settings), collapsed sections behind a
   `CollapsibleHeader` (48 px), and the main action as an `ExtendedFab` that shrinks to its icon once the list scrolls
   (`expanded`). Touch targets are at least 48 px, also for swatches and segments.
+- Edit and delete: what has its own page (project, folder, part, yarn line) keeps both in the page's ⋮ menu, and
+  deleting asks inline above the page (`DeleteQuestion`, an `ask-delete` property); what has none (color, hook)
+  opens its form on a tap, and the trash in the form asks inline in the form. The part's form (✎ on the project
+  page) deletes too, so a part can go without becoming the active one.
 - Logo: the wordmark "Flausch" in Montez, no picture. In Slint use `Wordmark` for the blue-pink-yellow gradient;
   it shows the generated `logo/flausch.svg`. `theme.slint` imports the font. The About
   page credits the font (Apache 2.0). If the pink changes, update `PINK` in `tools/logo.py` and run it. The

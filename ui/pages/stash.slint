@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, YarnItem, YarnLineItem } from "../store.slint";
-import { Card, Chip, CollapsibleHeader, DeleteQuestion, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MainTopBar, SectionHeader, Sheet, StateLayer, Suggestions, SwatchDot, TextArea, TopBar } from "../components.slint";
+import { Card, Chip, CollapsibleHeader, DeleteQuestion, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MainTopBar, MenuItem, SectionHeader, Sheet, StateLayer, Suggestions, SwatchDot, TextArea, TopBar, TopMenu } from "../components.slint";
 import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
 global YarnText {
@@ -395,11 +395,13 @@ component ColorRow inherits Card {
     }
 }
 
-// A yarn line with all of its colors.
+// A yarn line with all of its colors. Editing and deleting it are in the ⋮ menu, like on every page.
 export component YarnLinePage inherits Rectangle {
     property <YarnLineItem> line: Store.current-yarn-line;
     // The list is at its top; scrolled down, the floating button shrinks to its icon.
     property <bool> at-top: true;
+    // "Delete yarn" from the ⋮ menu asks first, above the colors.
+    property <bool> ask-delete;
 
     VerticalLayout {
         TopBar {
@@ -409,9 +411,24 @@ export component YarnLinePage inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 IconButton {
-                    icon: @image-url("../icons/edit.svg");
-                    label: @tr("Edit yarn");
-                    clicked => { Store.dialog = DialogKind.edit-yarn-line; }
+                    icon: @image-url("../icons/more.svg");
+                    label: @tr("More options");
+                    clicked => { Store.menu-open = true; }
+                }
+            }
+        }
+        if root.ask-delete: HorizontalLayout {
+            padding-left: Theme.padding;
+            padding-right: Theme.padding;
+            padding-bottom: Theme.spacing;
+            DeleteQuestion {
+                text: root.line.color-count > 0
+                    ? @tr("Delete this yarn and its {n} color from the stash?" | "Delete this yarn and its {n} colors from the stash?" % root.line.color-count)
+                    : @tr("Delete this yarn from the stash?");
+                keep => { root.ask-delete = false; }
+                delete => {
+                    root.ask-delete = false;
+                    Store.delete-yarn-line(root.line.id);
                 }
             }
         }
@@ -440,7 +457,7 @@ export component YarnLinePage inherits Rectangle {
                 if root.line.form.notes != "": Card {
                     height: notes.preferred-height;
                     accessible-role: button;
-                    accessible-label: @tr("Edit yarn");
+                    accessible-label: @tr("Edit notes");
                     accessible-description: root.line.form.notes;
                     accessible-action-default => { Store.dialog = DialogKind.edit-yarn-line; }
 
@@ -486,6 +503,25 @@ export component YarnLinePage inherits Rectangle {
         icon: @image-url("../icons/plus.svg");
         clicked => { Store.dialog = DialogKind.add-yarn; }
     }
+
+    if Store.menu-open: TopMenu {
+        MenuItem {
+            icon: @image-url("../icons/edit.svg");
+            text: @tr("Edit yarn");
+            clicked => {
+                Store.menu-open = false;
+                Store.dialog = DialogKind.edit-yarn-line;
+            }
+        }
+        MenuItem {
+            icon: @image-url("../icons/trash.svg");
+            text: @tr("Delete yarn");
+            clicked => {
+                Store.menu-open = false;
+                root.ask-delete = true;
+            }
+        }
+    }
 }
 
 // Adds a yarn line or edits one: what all its colors share. The brand suggests those in the stash.
@@ -493,17 +529,14 @@ export component YarnLineDialog inherits Sheet {
     in property <bool> editing;
     callback done();
 
-    property <bool> confirm-delete;
     property <bool> valid: (hook-from.text.is-empty || Store.valid-hook-size(hook-from.text))
         && (hook-to.text.is-empty || Store.valid-hook-size(hook-to.text));
 
     title: root.editing ? @tr("Edit yarn") : @tr("New yarn");
     confirm-text: root.editing ? @tr("Save") : @tr("Add");
     confirm-enabled: root.valid;
-    delete-label: root.editing ? @tr("Delete yarn") : "";
     cancel => { root.done(); }
     confirm => { root.submit(); }
-    delete => { root.confirm-delete = true; }
 
     function submit() {
         if !root.valid {
@@ -541,17 +574,6 @@ export component YarnLineDialog inherits Sheet {
             notes.text = Store.current-yarn-line.form.notes;
         } else {
             brand.focus-input();
-        }
-    }
-
-    if root.confirm-delete: DeleteQuestion {
-        text: Store.current-yarn-line.color-count > 0
-            ? @tr("Delete this yarn and its {n} color from the stash?" | "Delete this yarn and its {n} colors from the stash?" % Store.current-yarn-line.color-count)
-            : @tr("Delete this yarn from the stash?");
-        keep => { root.confirm-delete = false; }
-        delete => {
-            Store.delete-yarn-line(Store.current-yarn-line.id);
-            root.done();
         }
     }
 
