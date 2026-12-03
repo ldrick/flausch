@@ -1,7 +1,25 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, Screen } from "../store.slint";
-import { FloatingPill, Icon, IconButton, MenuItem, TopBar, TopMenu } from "../components.slint";
-import { CounterButtons, NextPieceButton, RowCount } from "../counter.slint";
+import { FloatingPill, Icon, IconButton, MenuChip, MenuItem, StateLayer, TopBar, TopMenu } from "../components.slint";
+import { CounterButtons, NextPieceButton, ResetQuestion, RowCount } from "../counter.slint";
+import { CircularProgressIndicator, MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
+
+// The parts to count, as a menu at the part chip (Back closes it, like a dialog). Opens upwards, as the chips
+// sit near the bottom.
+component PartMenu inherits TopMenu {
+    dismissed => { Store.dialog = DialogKind.none; }
+
+    for part in Store.parts: MenuItem {
+        property <bool> active: Store.current.has-active && part.id == Store.current.active.id;
+        icon: self.active ? @image-url("../icons/check.svg") : @image-url("");
+        text: part.goal > 0 ? @tr("{} · row {} of {}", part.title, part.row, part.goal) : @tr("{} · row {}", part.title, part.row);
+        accessible-checked: self.active;
+        clicked => {
+            Store.dialog = DialogKind.none;
+            Store.select-part(part.id);
+        }
+    }
+}
 
 // Large counter, like on the part screen. Below the page in portrait, beside it in landscape, so the
 // page stays readable.
@@ -18,50 +36,24 @@ component LargeCounter inherits Rectangle {
         y: 0;
         width: root.side ? 1px : parent.width;
         height: root.side ? parent.height : 1px;
-        background: Theme.border;
+        background: MaterialPalette.outline_variant;
     }
 
     VerticalLayout {
-        padding: 12px;
-        padding-bottom: root.side ? 12px : 28px;
-        spacing: 4px;
+        padding: MaterialStyleMetrics.padding_12;
+        padding-bottom: root.side ? MaterialStyleMetrics.padding_12 : MaterialStyleMetrics.padding_28;
+        spacing: MaterialStyleMetrics.spacing_4;
 
         HorizontalLayout {
-            spacing: 4px;
+            spacing: MaterialStyleMetrics.spacing_4;
 
-            Rectangle {
-                horizontal-stretch: 0;
-                border-radius: 24px;
-                background: pick-touch.pressed ? Theme.surface-muted : transparent;
-                accessible-role: button;
-                accessible-enabled: Store.parts.length > 1;
-                accessible-label: Store.parts.length > 1 ? @tr("Choose part") : Store.part.title;
-                accessible-action-default => { Store.dialog = DialogKind.pick-part; }
-
-                HorizontalLayout {
-                    padding-left: 12px;
-                    padding-right: 12px;
-                    spacing: 4px;
-                    Text {
-                        text: Store.part.title;
-                        color: Theme.text;
-                        font-size: Theme.font-body;
-                        font-weight: 600;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-                    if Store.parts.length > 1: VerticalLayout {
-                        alignment: center;
-                        Icon {
-                            source: @image-url("../icons/chevron-down.svg");
-                            color: Theme.text-muted;
-                            width: 18px;
-                            height: 18px;
-                        }
-                    }
-                }
-                pick-touch := TouchArea {
+            VerticalLayout {
+                alignment: center;
+                padding-left: MaterialStyleMetrics.padding_4;
+                MenuChip {
+                    text: Store.part.title;
                     enabled: Store.parts.length > 1;
+                    accessible-label: Store.parts.length > 1 ? @tr("Choose part") : Store.part.title;
                     clicked => { Store.dialog = DialogKind.pick-part; }
                 }
             }
@@ -75,6 +67,8 @@ component LargeCounter inherits Rectangle {
             }
         }
 
+        if Store.dialog == DialogKind.reset: ResetQuestion { }
+
         if root.side: Rectangle {
             vertical-stretch: 1;
         }
@@ -86,13 +80,13 @@ component LargeCounter inherits Rectangle {
         }
 
         CounterButtons {
-            padding-top: 12px;
+            padding-top: MaterialStyleMetrics.padding_12;
             size: root.side ? 52px : 56px;
             primary-size: root.side ? 72px : 84px;
         }
 
         if Store.part.can-next-piece: VerticalLayout {
-            padding-top: 12px;
+            padding-top: MaterialStyleMetrics.padding_12;
             NextPieceButton { }
         }
 
@@ -194,6 +188,8 @@ export component PdfPage inherits Rectangle {
 
     property <bool> expanded: Store.counter-expanded && Store.current.has-active;
     property <bool> landscape: root.width > root.height;
+    // Height of the large counter below the page, for the part menu above its chip.
+    property <length> counter-height;
 
     HorizontalLayout {
         // Keeps the layout out of the page's own size, which `landscape` reads (else a binding loop).
@@ -308,10 +304,12 @@ export component PdfPage inherits Rectangle {
                     }
                 }
 
-                if Store.pdf.loading && Store.pdf.serial == 0: Text {
-                    text: @tr("Loading…");
-                    color: Theme.text-muted;
-                    font-size: Theme.font-body;
+                // Spins while the first page renders (stands still without motion).
+                if Store.pdf.loading && Store.pdf.serial == 0: CircularProgressIndicator {
+                    height: MaterialStyleMetrics.size_48;
+                    indeterminate: Theme.motion;
+                    progress: Theme.motion ? 0 : 0.25;
+                    accessible-label: @tr("Loading…");
                 }
 
                 // Reading line: sits on the page and scrolls with it; dragged by the grip on the right.
@@ -380,7 +378,6 @@ export component PdfPage inherits Rectangle {
                     visible: Store.pdf.page-count > 1;
 
                     IconButton {
-                        y: 4px;
                         icon: @image-url("../icons/chevron-left.svg");
                         label: @tr("Previous page");
                         enabled: Store.pdf.page > 0;
@@ -389,13 +386,13 @@ export component PdfPage inherits Rectangle {
                     Text {
                         text: "\{Store.pdf.page + 1}/\{Store.pdf.page-count}";
                         color: Theme.text-muted;
-                        font-size: Theme.font-small;
+                        font-size: MaterialTypography.label_large.font_size;
+                        font-weight: MaterialTypography.label_large.font_weight;
                         vertical-alignment: center;
-                        min-width: 36px;
+                        min-width: MaterialStyleMetrics.size_40;
                         horizontal-alignment: center;
                     }
                     IconButton {
-                        y: 4px;
                         icon: @image-url("../icons/chevron-right.svg");
                         label: @tr("Next page");
                         enabled: Store.pdf.page + 1 < Store.pdf.page-count;
@@ -407,35 +404,13 @@ export component PdfPage inherits Rectangle {
                     x: parent.width - self.width - 12px;
                     y: parent.height - self.height - 16px;
 
-                    Rectangle {
-                        border-radius: 24px;
-                        background: choose-touch.pressed ? Theme.surface-muted : transparent;
-                        accessible-role: button;
-                        accessible-label: @tr("Choose part");
-                        accessible-action-default => { Store.dialog = DialogKind.pick-part; }
-
-                        HorizontalLayout {
-                            padding-left: 16px;
-                            padding-right: 12px;
-                            spacing: 4px;
-                            Text {
-                                text: @tr("Choose part");
-                                color: Theme.text;
-                                font-size: Theme.font-body;
-                                font-weight: 600;
-                                vertical-alignment: center;
-                            }
-                            VerticalLayout {
-                                alignment: center;
-                                Icon {
-                                    source: @image-url("../icons/chevron-down.svg");
-                                    color: Theme.text-muted;
-                                    width: 18px;
-                                    height: 18px;
-                                }
-                            }
-                        }
-                        choose-touch := TouchArea {
+                    VerticalLayout {
+                        alignment: center;
+                        padding-left: MaterialStyleMetrics.padding_8;
+                        padding-right: MaterialStyleMetrics.padding_8;
+                        MenuChip {
+                            text: @tr("Choose part");
+                            accessible-label: self.text;
                             clicked => { Store.dialog = DialogKind.pick-part; }
                         }
                     }
@@ -447,7 +422,6 @@ export component PdfPage inherits Rectangle {
                     y: parent.height - self.height - 16px;
 
                     IconButton {
-                        y: 4px;
                         icon: @image-url("../icons/minus.svg");
                         label: @tr("Previous row");
                         enabled: Store.part.row > 0 || Store.part.piece > 1;
@@ -458,24 +432,28 @@ export component PdfPage inherits Rectangle {
                     Rectangle {
                         min-width: 72px;
                         max-width: 150px;
-                        border-radius: 12px;
-                        background: expand-touch.pressed ? Theme.surface-muted : transparent;
+                        border-radius: MaterialStyleMetrics.border_radius_12;
                         accessible-role: button;
                         accessible-label: @tr("Enlarge counter");
                         accessible-action-default => { Store.counter-expanded = true; }
 
+                        StateLayer {
+                            border-radius: parent.border-radius;
+                            pressed: expand-touch.pressed;
+                        }
                         VerticalLayout {
                             alignment: center;
-                            padding-left: 4px;
-                            padding-right: 4px;
+                            padding-left: MaterialStyleMetrics.padding_4;
+                            padding-right: MaterialStyleMetrics.padding_4;
 
                             HorizontalLayout {
                                 alignment: center;
-                                spacing: 2px;
+                                spacing: MaterialStyleMetrics.spacing_2;
                                 Text {
                                     text: Store.part.title;
                                     color: Theme.text-muted;
-                                    font-size: Theme.font-small;
+                                    font-size: MaterialTypography.label_medium.font_size;
+                                    font-weight: MaterialTypography.label_medium.font_weight;
                                     overflow: elide;
                                 }
                                 VerticalLayout {
@@ -483,16 +461,16 @@ export component PdfPage inherits Rectangle {
                                     Icon {
                                         source: @image-url("../icons/chevron-up.svg");
                                         color: Theme.text-muted;
-                                        width: 14px;
-                                        height: 14px;
+                                        width: MaterialStyleMetrics.icon_size_18;
+                                        height: self.width;
                                     }
                                 }
                             }
                             Text {
                                 text: @tr("Row {}", Store.part.row);
                                 color: Theme.text;
-                                font-size: Theme.font-body;
-                                font-weight: 600;
+                                font-size: MaterialTypography.title_medium.font_size;
+                                font-weight: MaterialTypography.title_medium.font_weight;
                                 horizontal-alignment: center;
                             }
                         }
@@ -501,21 +479,25 @@ export component PdfPage inherits Rectangle {
                         }
                     }
                     Rectangle {
-                        width: 48px;
+                        width: MaterialStyleMetrics.size_48;
                         Rectangle {
-                            width: 44px;
-                            height: 44px;
+                            width: MaterialStyleMetrics.size_48;
+                            height: self.width;
                             border-radius: self.height / 2;
-                            background: plus-touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
+                            background: Theme.accent-soft;
                             accessible-role: button;
                             accessible-label: @tr("Next row");
                             accessible-action-default => { Store.increment(); }
 
+                            StateLayer {
+                                border-radius: parent.border-radius;
+                                pressed: plus-touch.pressed;
+                            }
                             Image {
                                 source: @image-url("../icons/plus.svg");
                                 colorize: Theme.on-accent-soft;
-                                width: 22px;
-                                height: 22px;
+                                width: MaterialStyleMetrics.icon_size_24;
+                                height: self.width;
                             }
                             plus-touch := TouchArea {
                                 pointer-event(event) => {
@@ -530,7 +512,10 @@ export component PdfPage inherits Rectangle {
                 }
             }
 
-            if root.expanded && !root.landscape: LargeCounter { }
+            if root.expanded && !root.landscape: LargeCounter {
+                init => { root.counter-height = self.height; }
+                changed height => { root.counter-height = self.height; }
+            }
         }
         if root.expanded && root.landscape: LargeCounter {
             side: true;
@@ -560,5 +545,13 @@ export component PdfPage inherits Rectangle {
             enabled: root.zoom > 1;
             clicked => { root.zoom-to(root.zoom / 1.25, flick.width / 2, flick.height / 2); }
         }
+    }
+
+    // At the chip: above the one at the top of the large counter below the page, below the one of the counter
+    // beside it (landscape), above the "Choose part" pill at the bottom right.
+    if Store.dialog == DialogKind.pick-part: PartMenu {
+        bottom: !root.expanded ? 80px : root.landscape ? -1px : root.counter-height - 16px;
+        top: 120px;
+        left: !root.expanded ? -1px : root.landscape ? root.width - 300px + 16px : 16px;
     }
 }

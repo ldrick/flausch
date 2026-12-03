@@ -277,8 +277,9 @@ fn resetting_and_deleting_ask_first() {
     tap(&app, "Head, row 0");
     tap(&app, "Next row");
 
+    // Resetting asks right above the counter.
     tap(&app, "Reset counter");
-    tap(&app, "Cancel");
+    tap(&app, "Keep");
     assert_eq!(store(&app).get_part().row, 1);
     tap(&app, "Reset counter");
     tap(&app, "Reset");

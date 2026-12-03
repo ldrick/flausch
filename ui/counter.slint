@@ -1,8 +1,10 @@
 // Row counter building blocks, shared by the part screen and the PDF view.
 import { Theme } from "theme.slint";
 import { Store, DialogKind } from "store.slint";
-import { Icon, IconButton, PillButton, ProgressBar } from "components.slint";
+import { DeleteQuestion, Icon, IconButton, PillButton, ProgressBar, StateLayer } from "components.slint";
+import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
+// A round tonal icon button (Material): pink for the main action, neutral for the others; no ring.
 export component RoundButton inherits Rectangle {
     in property <image> icon;
     in property <string> label;
@@ -14,17 +16,19 @@ export component RoundButton inherits Rectangle {
     width: root.size;
     height: root.size;
     border-radius: self.height / 2;
-    background: root.primary ? (touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft) : (touch.pressed ? Theme.surface-muted : Theme.surface);
-    border-width: root.primary ? 0 : 1px;
-    border-color: Theme.border;
-    opacity: root.enabled ? 1 : 0.4;
+    background: root.primary ? Theme.accent-soft : MaterialPalette.surface_container_highest;
+    opacity: root.enabled ? 1 : 0.38;
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
 
+    StateLayer {
+        border-radius: parent.border-radius;
+        pressed: touch.pressed;
+    }
     Icon {
         source: root.icon;
-        color: root.primary ? Theme.on-accent-soft : Theme.text;
+        color: root.primary ? Theme.on-accent-soft : MaterialPalette.on_surface_variant;
         width: root.size * 0.4;
         height: root.size * 0.4;
     }
@@ -49,12 +53,13 @@ export component RowCount inherits Rectangle {
     VerticalLayout {
         alignment: center;
         padding: root.inset;
-        spacing: 4px;
+        spacing: MaterialStyleMetrics.spacing_4;
 
         Text {
             text: @tr("Row");
             color: Theme.text-muted;
-            font-size: Theme.font-body;
+            font-size: MaterialTypography.title_medium.font_size;
+            font-weight: MaterialTypography.title_medium.font_weight;
             horizontal-alignment: center;
         }
         Text {
@@ -67,14 +72,15 @@ export component RowCount inherits Rectangle {
             accessible-label: @tr("Row {}", Store.part.row);
         }
         if Store.part.goal > 0: VerticalLayout {
-            spacing: 10px;
-            padding-left: 24px;
-            padding-right: 24px;
+            spacing: MaterialStyleMetrics.spacing_12;
+            padding-left: MaterialStyleMetrics.padding_24;
+            padding-right: MaterialStyleMetrics.padding_24;
 
             Text {
                 text: @tr("of {}", Store.part.goal);
                 color: Theme.text-muted;
-                font-size: Theme.font-body;
+                font-size: MaterialTypography.title_medium.font_size;
+                font-weight: MaterialTypography.title_medium.font_weight;
                 horizontal-alignment: center;
             }
             ProgressBar {
@@ -135,4 +141,16 @@ export component CounterButtons inherits HorizontalLayout {
 export component NextPieceButton inherits PillButton {
     text: @tr("Next piece ({}/{})", Store.part.piece + 1, Store.part.quantity);
     clicked => { Store.next-piece(); }
+}
+
+// "Reset counter" asks first, right above the counter (Back closes it, like a dialog).
+export component ResetQuestion inherits DeleteQuestion {
+    text: Store.part.quantity > 1 ? @tr("Reset the row counter of “{}” to 0, starting again with the first piece?", Store.part.name)
+        : @tr("Reset the row counter of “{}” to 0?", Store.part.name);
+    confirm-text: @tr("Reset");
+    keep => { Store.dialog = DialogKind.none; }
+    delete => {
+        Store.dialog = DialogKind.none;
+        Store.reset();
+    }
 }

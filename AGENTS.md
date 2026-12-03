@@ -82,10 +82,10 @@ android/dev/           "Flausch Dev": wrapper crate for debug APKs (own package 
 android/res/          launcher icon (knitted PNG layers; the monochrome themed icon is the vector wordmark)
 slint-project.json    edition (1.19), main file and the "@material" library; read by build.rs and Slint tools
 ui/
-  app.slint           root window App: page switch, dialogs, notice, Back key, safe-area insets
+  app.slint           root window App: page switch, sheets, notice, Back key, safe-area insets
   store.slint         Store global = the Rust↔UI contract (state properties, enums, structs, callbacks)
   theme.slint         Theme global (maps onto MaterialPalette), FlauschScheme (the Material color scheme), fonts
-  components.slint    shared widgets (Card, PillButton, IconButton, Fab, TopBar, Dialog, Sheet, Field, Segmented, Switch, NavRow, Divider…)
+  components.slint    shared widgets (Card, PillButton, IconButton, ExtendedFab, TopBar, Sheet, TopMenu, MenuChip, Field, Segmented, Switch, DeleteQuestion, Divider…)
   material/           Slint Material Components (MIT), vendored unchanged, imported as "@material" (slint-project.json): the
                       `ui-libraries/material/src` folder of the Slint tag we use (v1.19.1); Dependabot doesn't
                       know it, so copy it again with every Slint update
@@ -207,7 +207,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   PDF cover (yarn on a tonal tile without one, as wide as the folder icon so the titles line up); there is no cover photo. Deleting a project deletes its photos. The list has filter chips (`Settings::project_filter`) and is grouped by status
   (`Library::sorted`: in progress, then planned and paused, then finished, each under a header (`SectionHeader`)
   when "All" shows more than one group; within a group by
-  `Settings::project_sort`: last used, name, newest, progress or custom, chosen in the sort dialog). Holding a
+  `Settings::project_sort`: last used, name, newest, progress or custom, chosen in the sort menu). Holding a
   card drags it within its group (`ProjectList` in `pages/list.slint`, auto-scrolls near the edges);
   `Store.move-project` → `Library::move_project` switches to the custom order (`Project::position`), starting
   from the current one. TalkBack gets "Move up"/"Move down" actions on cards (`list-item` role → `KIND_ITEM`)); with "All" and no search, finished
@@ -279,17 +279,20 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   directory) and usable with one hand (large touch targets, little text, nothing resets by accident). Open tasks
   live in GitHub Issues, grouped by milestone.
 - No new modals: on a phone they collide with the keyboard and landscape. New screens and forms are full-screen
-  pages (`Sheet` for input) or inline controls. The few existing `Dialog`s for short questions (reset, remove pattern,
-  sort, pick part) are legacy; don't add new ones.
+  pages (`Sheet` for input) or inline controls; there are no dialog windows. A short question is asked inline
+  (`DeleteQuestion` with its own `confirm-text`, e.g. reset, remove pattern, restore backup), a choice is a menu
+  (`TopMenu`, e.g. sort, pick part; `bottom` opens it upwards from a control near the bottom) or a sheet (folder
+  picker, incoming PDF). Rust still sets `Store.dialog` for them, so Back closes them first.
 - Design: Material 3, soft and light. The app is built on Slint Material (`ui/material`, never patched): use its
   components where they fit, and `MaterialPalette`, `MaterialTypography` and `MaterialStyleMetrics` for colors,
   text and sizes (or the `Theme` names that map onto them), never hard-coded colors and not `Palette`. The colors
   come from `FlauschScheme` in `theme.slint` (primary #B24B73, soft pink controls and lavender navigation, nearly
   neutral surfaces: white cards and fields on an off-white); `Theme.dark` follows the appearance setting.
-  Main actions are tonal (soft pink with dark text: `PillButton` primary, `Fab` with just its icon), not filled
+  Main actions are tonal (soft pink with dark text: `PillButton` primary, `ExtendedFab`), not filled
   with primary. Progress bars use a blue-pink-yellow gradient with contrast against their track.
   Where the library doesn't fit on a phone, our own components keep the Material look: the overlays (`Sheet`,
-  `Dialog`, `TopMenu`, notice), `Fab` (primary container), `Segmented` (equal segments), `Switch` (soft, fixed
+  `TopMenu`, the notice as a Material snackbar), `ExtendedFab` (primary container), `MenuChip` (a tonal chip that
+  opens a menu: status, part), `Segmented` (equal segments), `Switch` (soft, fixed
   size), `Field`/`TextArea` (outlined like MUI, the label moves into the top edge; the search in `MainTopBar` is
   bare). The gaps are collected
   for upstream issues at Slint.
@@ -364,9 +367,8 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
 - The status bar icon color follows `Theme.dark` (`Store.dark-changed` → `platform::set_dark_theme` →
   `FlauschHelper.setLightSystemBars`).
 - Text input (new project, rename, part, notes) happens on full-screen `Sheet`s (top bar with Back and a small
-  confirm pill), not in dialogs: a dialog doesn't fit above the keyboard in landscape. `Dialog` remains only for the
-  existing short questions (see UI conventions). Pages and sheets are inset by `safe-area-insets`; dialogs and the scrim cover the whole
-  window. `App` copies the on-screen keyboard height into the `Keyboard` global, and a sheet's fields scroll above
+  confirm pill), not in dialogs: a dialog doesn't fit above the keyboard in landscape. Pages and sheets are inset
+  by `safe-area-insets`. `App` copies the on-screen keyboard height into the `Keyboard` global, and a sheet's fields scroll above
   the keyboard (Slint keeps the focused field in view).
 - `Field.focus-input()` puts the cursor at the end instead of selecting everything: Gboard's Enter replaces a
   selection, which erased the name when jumping to the next field.
@@ -403,8 +405,8 @@ Slint's Android backend has no accessibility support, so Flausch brings its own 
 - Android can't draw the focus frame over the native surface, so Java reports focus (`onA11yFocus`) and
   `App` draws it from `Store.a11y-focus` in `Theme.a11y-focus`.
 - What the UI needs: `accessible-role` and `accessible-label` on every control (Text and Image nodes are folded
-  into the label of the smallest control that contains them). Dialog cards and sheets carry
-  `accessible-id: "dialog"` so only the dialog is exposed while it is open. Notices use `accessible-live-region` and are announced.
+  into the label of the smallest control that contains them). Sheets and menus carry
+  `accessible-id: "dialog"` so only they are exposed while they are open. Notices use `accessible-live-region` and are announced.
 - Testing: `adb shell input` bypasses touch exploration. On the emulator, real touches go through the console:
   `adb emu event mouse X Y 0 1` (down) / `… 0 0` (up); hold ~1 s to explore, two quick taps to double tap.
   `uiautomator dump` shows the nodes (it pauses TalkBack, which is why the bridge checks
