@@ -489,13 +489,8 @@ component FolderDialog inherits Sheet {
     title: root.editing ? @tr("Rename folder") : @tr("New folder");
     confirm-text: root.editing ? @tr("Save") : @tr("Create");
     confirm-enabled: !name.text.is-empty;
-    delete-label: root.editing ? @tr("Delete folder") : "";
     cancel => { root.done(); }
     confirm => { root.submit(); }
-    delete => {
-        Store.delete-folder();
-        root.done();
-    }
 
     function submit() {
         if name.text.is-empty {
