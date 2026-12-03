@@ -392,14 +392,21 @@ fn projects_are_organized_in_folders() {
     let app = launch(dir.path());
     settle();
     tap(&app, "Folder Toys, 2 projects");
+    tap(&app, "More options");
     tap(&app, "Rename folder");
     type_into(&app, "Name", "Amigurumi");
     tap(&app, "Save");
     assert_eq!(store(&app).get_folder().name, "Amigurumi");
+    assert!(!exists(&app, "Delete folder"), "renaming doesn't delete");
 
-    // Deleting the folder keeps its projects.
-    tap(&app, "Rename folder");
+    // Deleting the folder asks first and keeps its projects.
+    tap(&app, "More options");
     tap(&app, "Delete folder");
+    tap(&app, "Keep");
+    assert_eq!(store(&app).get_folder().name, "Amigurumi");
+    tap(&app, "More options");
+    tap(&app, "Delete folder");
+    tap(&app, "Delete");
     assert_eq!(store(&app).get_folder().id, 0);
     assert!(exists(&app, "Scarf") && exists(&app, "Bunny"));
     assert!(!exists(&app, "Move to folder"));
@@ -417,8 +424,10 @@ fn the_list_filters_and_groups_by_status() {
     create_project(&app, "Scarf");
     go_back(&app);
 
-    // Finished projects wait in a collapsed section at the bottom.
+    // Finished projects wait in a collapsed section at the bottom; the other groups have a header.
+    let header = |app: &App, title: &str| find(app, AccessibleRole::Text, title).is_some();
     assert!(exists(&app, "Scarf") && exists(&app, "Hat (Planned)"));
+    assert!(header(&app, "Planned & paused"));
     assert!(!exists(&app, "Bunny (Finished)"));
     tap(&app, "Show finished projects (1)");
     assert!(exists(&app, "Bunny (Finished)"));
@@ -428,6 +437,10 @@ fn the_list_filters_and_groups_by_status() {
     tap(&app, "Planned");
     assert!(exists(&app, "Hat (Planned)"));
     assert!(!exists(&app, "Scarf"));
+    assert!(
+        !header(&app, "Planned & paused"),
+        "one status needs no header"
+    );
     let app = launch(dir.path());
     settle();
     assert!(exists(&app, "Hat (Planned)"));
@@ -475,6 +488,10 @@ fn projects_can_be_moved_by_hand() {
 
     let (app, dir) = fresh();
     app.window().set_size(LogicalSize::new(412.0, 924.0));
+    // A planned project, so the groups get headers above the cards.
+    create_project(&app, "P");
+    set_status(&app, "Planned");
+    go_back(&app);
     for name in ["A", "B", "C"] {
         create_project(&app, name);
         go_back(&app);
@@ -487,12 +504,12 @@ fn projects_can_be_moved_by_hand() {
             .collect()
     };
     let card = |app: &App, name: &str| find(app, AccessibleRole::ListItem, name).unwrap();
-    assert_eq!(names(&app), ["C", "B", "A"]);
+    assert_eq!(names(&app), ["C", "B", "A", "P"]);
 
     // TalkBack's "Move up" action.
     card(&app, "A").invoke_accessible_increment_action();
     settle();
-    assert_eq!(names(&app), ["C", "A", "B"]);
+    assert_eq!(names(&app), ["C", "A", "B", "P"]);
     assert_eq!(store(&app).get_project_sort(), ProjectSort::Custom);
 
     // Hold C, then drag it down past A.
@@ -514,12 +531,12 @@ fn projects_can_be_moved_by_hand() {
     window.dispatch_event(WindowEvent::PointerReleased { position, button });
     settle();
     settle();
-    assert_eq!(names(&app), ["A", "C", "B"]);
+    assert_eq!(names(&app), ["A", "C", "B", "P"]);
     assert_eq!(store(&app).get_screen(), Screen::List, "a drag is no tap");
 
     let app = launch(dir.path());
     settle();
-    assert_eq!(names(&app), ["A", "C", "B"], "the order is kept");
+    assert_eq!(names(&app), ["A", "C", "B", "P"], "the order is kept");
 }
 
 #[test]

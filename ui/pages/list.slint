@@ -1,6 +1,13 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, Screen, FolderItem, ProjectItem, ProjectStatus, StatusFilter } from "../store.slint";
-import { Card, Fab, Chips, Icon, IconButton, MenuItem, PillButton, MainTopBar, ProgressBar, TopBar, TopMenu, Wordmark } from "../components.slint";
+import { Card, Chips, DeleteQuestion, ExtendedFab, Icon, IconButton, MenuItem, MainTopBar, ProgressBar, SectionHeader, TopBar, TopMenu, Wordmark } from "../components.slint";
+import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
+
+// The width of the leading element of folder and project cards, so their titles line up.
+global ListMetrics {
+    out property <length> leading: 54px;
+    out property <length> card-height: 96px;
+}
 
 component FolderCard inherits Card {
     in property <FolderItem> folder;
@@ -8,63 +15,68 @@ component FolderCard inherits Card {
     in property <bool> hovered;
 
     height: 72px;
-    background: root.hovered ? Theme.accent-soft : touch.pressed ? Theme.surface-muted : Theme.surface;
+    background: root.hovered ? Theme.accent-soft : Theme.surface;
     border-width: root.hovered ? 1.5px : 0;
     border-color: Theme.accent;
     accessible-role: button;
     accessible-label: @tr("Folder {}, {n} project" | "Folder {}, {n} projects" % root.folder.count, root.folder.name);
     accessible-action-default => { Store.open-folder(root.folder.id); }
 
+    // State layer while pressed.
+    Rectangle {
+        border-radius: parent.border-radius;
+        background: touch.pressed ? MaterialPalette.on_surface.with-alpha(10%) : transparent;
+    }
     touch := TouchArea {
         clicked => { Store.open-folder(root.folder.id); }
     }
 
     HorizontalLayout {
-        padding-left: 14px;
-        padding-right: 18px;
-        spacing: 16px;
+        padding-left: MaterialStyleMetrics.padding_12;
+        padding-right: MaterialStyleMetrics.padding_16;
+        spacing: MaterialStyleMetrics.spacing_16;
 
         VerticalLayout {
             alignment: center;
-            Rectangle {
-                width: 44px;
-                height: 44px;
-                border-radius: Theme.radius-small;
-                background: Theme.surface-muted;
+            HorizontalLayout {
+                width: ListMetrics.leading;
+                alignment: center;
+                Rectangle {
+                    width: MaterialStyleMetrics.size_48;
+                    height: self.width;
+                    border-radius: Theme.radius;
+                    background: Theme.accent-soft;
 
-                Icon {
-                    source: @image-url("../icons/folder.svg");
-                    color: Theme.accent;
-                    width: 22px;
-                    height: 22px;
+                    Icon {
+                        source: @image-url("../icons/folder.svg");
+                        color: Theme.on-accent-soft;
+                    }
                 }
             }
         }
         VerticalLayout {
             alignment: center;
-            spacing: 2px;
             horizontal-stretch: 1;
 
             Text {
                 text: root.folder.name;
                 color: Theme.text;
-                font-size: Theme.font-body + 1px;
-                font-weight: 600;
+                font-size: MaterialTypography.title_medium.font_size;
+                font-weight: MaterialTypography.title_medium.font_weight;
                 overflow: elide;
             }
             Text {
                 text: @tr("{n} project" | "{n} projects" % root.folder.count);
                 color: Theme.text-muted;
-                font-size: Theme.font-small;
+                font-size: MaterialTypography.body_medium.font_size;
+                overflow: elide;
             }
         }
         VerticalLayout {
             alignment: center;
             Icon {
                 source: @image-url("../icons/chevron-right.svg");
-                color: Theme.border;
-                width: 20px;
-                height: 20px;
+                color: MaterialPalette.on_surface_variant;
             }
         }
     }
@@ -85,8 +97,11 @@ component ProjectCard inherits Card {
     // The long press fired, so the release is no click.
     property <bool> holding;
 
-    height: 104px;
-    background: touch.pressed && !root.holding ? Theme.surface-muted : Theme.surface;
+    height: ListMetrics.card-height;
+    // A dragged card floats, like the floating button.
+    drop-shadow-offset-y: root.lifted ? 4px : 0;
+    drop-shadow-blur: root.lifted ? 8px : 0;
+    drop-shadow-color: MaterialPalette.shadow_30.with-alpha(Theme.dark ? 0.8 : 0.25);
     accessible-role: list-item;
     accessible-label: root.project.status == ProjectStatus.active ? root.project.name : @tr("{} ({})", root.project.name, root.status-text);
     accessible-action-default => { root.clicked(); }
@@ -96,7 +111,18 @@ component ProjectCard inherits Card {
     property <string> status-text: root.project.status == ProjectStatus.planned ? @tr("Planned")
         : root.project.status == ProjectStatus.paused ? @tr("Paused")
         : root.project.status == ProjectStatus.finished ? @tr("Finished") : "";
+    property <string> detail: !root.project.has-active ? (root.project.part-count == 0 ? @tr("No parts yet") : @tr("{n} part" | "{n} parts" % root.project.part-count))
+        : root.project.active.goal > 0 ? @tr("{} · row {} of {}", root.project.active.title, root.project.active.row, root.project.active.goal)
+        : @tr("{} · row {}", root.project.active.title, root.project.active.row);
+    // Planned and paused projects share a group (and its header), so the line names which one it is.
+    property <bool> show-status: Store.status-filter == StatusFilter.all
+        && (root.project.status == ProjectStatus.planned || root.project.status == ProjectStatus.paused);
 
+    // State layer while pressed.
+    Rectangle {
+        border-radius: parent.border-radius;
+        background: touch.pressed && !root.holding ? MaterialPalette.on_surface.with-alpha(10%) : transparent;
+    }
     // Below the content, so the continue button gets its own taps.
     touch := TouchArea {
         clicked => {
@@ -131,110 +157,63 @@ component ProjectCard inherits Card {
     }
 
     HorizontalLayout {
-        padding: 14px;
-        padding-right: 18px;
-        spacing: 16px;
+        padding: MaterialStyleMetrics.padding_12;
+        padding-right: MaterialStyleMetrics.padding_8;
+        spacing: MaterialStyleMetrics.spacing_16;
 
-        // First page of the pattern, top-aligned like a book cover.
-        if root.project.has-cover: VerticalLayout {
+        // First page of the pattern, top-aligned like a book cover; without one, yarn in its place.
+        VerticalLayout {
             alignment: center;
             Rectangle {
-                width: 58px;
-                height: 76px;
-                border-radius: 10px;
+                width: ListMetrics.leading;
+                height: 72px;
+                border-radius: Theme.radius-small;
                 clip: true;
-                background: #ffffff;
+                background: root.project.has-cover ? #ffffff : Theme.accent-soft;
 
-                Image {
+                if root.project.has-cover: Image {
                     width: parent.width;
                     height: parent.height;
                     source: root.project.cover;
                     image-fit: cover;
                     vertical-alignment: top;
                 }
-                Rectangle {
+                if root.project.has-cover: Rectangle {
                     border-radius: parent.border-radius;
                     border-width: 1px;
                     border-color: Theme.border;
                 }
-            }
-        }
-
-        // Without a cover: round badge with the row of the active part.
-        if !root.project.has-cover: VerticalLayout {
-            alignment: center;
-            Rectangle {
-                width: 56px;
-                height: 56px;
-                border-radius: self.height / 2;
-                background: Theme.accent-soft;
-
-                if root.project.has-active: Text {
-                    text: root.project.active.row;
+                if !root.project.has-cover: Icon {
+                    source: @image-url("../icons/yarn.svg");
                     color: Theme.on-accent-soft;
-                    font-size: 20px;
-                    font-weight: 700;
-                }
-                if !root.project.has-active: Text {
-                    text: "F";
-                    color: Theme.on-accent-soft;
-                    font-family: Theme.font-logo;
-                    font-size: 34px;
+                    width: 28px;
+                    height: 28px;
                 }
             }
         }
 
         VerticalLayout {
             alignment: center;
-            spacing: 6px;
+            spacing: MaterialStyleMetrics.spacing_4;
+            horizontal-stretch: 1;
 
-            HorizontalLayout {
-                spacing: 8px;
-
-                Text {
-                    text: root.project.name;
-                    color: Theme.text;
-                    font-size: Theme.font-body + 1px;
-                    font-weight: 600;
-                    overflow: elide;
-                }
-                if root.project.status != ProjectStatus.active: VerticalLayout {
-                    alignment: center;
-                    horizontal-stretch: 0;
-                    Rectangle {
-                        height: 22px;
-                        border-radius: self.height / 2;
-                        background: root.project.status == ProjectStatus.finished ? Theme.accent-soft : Theme.surface-muted;
-
-                        HorizontalLayout {
-                            padding-left: 8px;
-                            padding-right: 8px;
-                            Text {
-                                text: root.status-text;
-                                color: root.project.status == ProjectStatus.finished ? Theme.on-accent-soft : Theme.text-muted;
-                                font-size: Theme.font-small - 1px;
-                                font-weight: 600;
-                                vertical-alignment: center;
-                            }
-                        }
-                    }
-                }
-                // Keeps the badge as wide as its text.
-                Rectangle {
-                    horizontal-stretch: 1;
-                }
+            Text {
+                text: root.project.name;
+                color: Theme.text;
+                font-size: MaterialTypography.title_medium.font_size;
+                font-weight: MaterialTypography.title_medium.font_weight;
+                overflow: elide;
             }
             Text {
-                text: !root.project.has-active ? (root.project.part-count == 0 ? @tr("No parts yet") : @tr("{n} part" | "{n} parts" % root.project.part-count))
-                    : root.project.active.goal > 0 ? @tr("{} · row {} of {}", root.project.active.title, root.project.active.row, root.project.active.goal)
-                    : @tr("{} · row {}", root.project.active.title, root.project.active.row);
+                text: root.show-status ? @tr("{} · {}", root.status-text, root.detail) : root.detail;
                 overflow: elide;
                 color: Theme.text-muted;
-                font-size: Theme.font-small;
+                font-size: MaterialTypography.body_medium.font_size;
             }
             // Total progress over all parts.
             if root.project.rows-total > 0: HorizontalLayout {
-                spacing: 10px;
+                padding-top: MaterialStyleMetrics.padding_4;
+                spacing: MaterialStyleMetrics.spacing_8;
                 VerticalLayout {
                     alignment: center;
                     ProgressBar {
@@ -244,7 +223,7 @@ component ProjectCard inherits Card {
                 Text {
                     text: @tr("{}%", Math.floor(root.project.rows-done * 100 / root.project.rows-total));
                     color: Theme.text-muted;
-                    font-size: Theme.font-small;
+                    font-size: MaterialTypography.body_medium.font_size;
                     horizontal-stretch: 0;
                 }
             }
@@ -253,30 +232,34 @@ component ProjectCard inherits Card {
         // Finished projects have nothing to continue.
         if !root.project.has-pdf || root.project.status == ProjectStatus.finished: VerticalLayout {
             alignment: center;
+            padding-right: MaterialStyleMetrics.padding_8;
             Icon {
                 source: @image-url("../icons/chevron-right.svg");
-                color: Theme.border;
-                width: 20px;
-                height: 20px;
+                color: MaterialPalette.on_surface_variant;
             }
         }
-        // Continue at the saved page of the pattern.
+        // Continue at the saved page of the pattern: a tonal icon button.
         if root.project.has-pdf && root.project.status != ProjectStatus.finished: VerticalLayout {
             alignment: center;
             Rectangle {
-                width: 44px;
-                height: 44px;
-                border-radius: self.height / 2;
-                background: continue-touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
+                width: Theme.touch;
+                height: self.width;
                 accessible-role: button;
                 accessible-label: @tr("Continue {}", root.project.name);
                 accessible-action-default => { Store.continue-project(root.project.id); }
 
-                Icon {
-                    source: @image-url("../icons/file.svg");
-                    color: Theme.on-accent-soft;
-                    width: 20px;
-                    height: 20px;
+                Rectangle {
+                    width: MaterialStyleMetrics.size_40;
+                    height: self.width;
+                    border-radius: self.height / 2;
+                    background: continue-touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
+
+                    Icon {
+                        source: @image-url("../icons/file.svg");
+                        color: Theme.on-accent-soft;
+                        width: 20px;
+                        height: 20px;
+                    }
                 }
                 continue-touch := TouchArea {
                     clicked => { Store.continue-project(root.project.id); }
@@ -289,6 +272,8 @@ component ProjectCard inherits Card {
 // Cards that can be dragged to another place in their status group, or onto a folder.
 component ProjectList inherits VerticalLayout {
     in property <[ProjectItem]> items;
+    // A header above each status group.
+    in property <bool> headers;
     // Where a dropped card goes instead of its new place: a folder id, -1 for out of the folder, 0 for none.
     in property <int> drop-target;
     // Index of the dragged card, or -1.
@@ -302,15 +287,19 @@ component ProjectList inherits VerticalLayout {
     property <length> start-x;
     property <length> start-y;
     property <length> scrolled;
+    // Where the dragged card is in the list.
+    property <length> dragged-top;
     // A drag ended. Called before the drop is handled: that can remove the list.
     callback drag-done();
 
-    property <length> step: 104px + Theme.spacing;
+    property <length> header-height: 48px;
+    // Within a group, the cards are this far apart; a header comes only before the first one.
+    property <length> step: ListMetrics.card-height + Theme.spacing;
 
     // The dragged card stays under the finger (but not above the top of the list); only its new place is
     // limited to its status group.
     function follow() {
-        root.offset = max(-root.dragged * root.step - root.y, root.pointer-y - root.start-y + root.scrolled);
+        root.offset = max(-root.dragged-top - root.y, root.pointer-y - root.start-y + root.scrolled);
     }
 
     // The list scrolled by `by` while dragging.
@@ -327,15 +316,24 @@ component ProjectList inherits VerticalLayout {
     spacing: Theme.spacing;
 
     for project[index] in root.items: Rectangle {
-        height: 104px;
+        property <length> top: root.headers && index == project.group-start ? root.header-height : 0;
+
+        height: self.top + ListMetrics.card-height;
         z: index == root.dragged ? 1 : 0;
 
+        if self.top > 0: SectionHeader {
+            y: 0;
+            width: parent.width;
+            title: project.status == ProjectStatus.active ? @tr("In progress")
+                : project.status == ProjectStatus.finished ? @tr("Finished")
+                : @tr("Planned & paused");
+        }
         ProjectCard {
             x: index == root.dragged ? root.pointer-x - root.start-x : 0;
-            y: index == root.dragged ? root.offset
+            y: parent.top + (index == root.dragged ? root.offset
                 : root.dragged < 0 ? 0
                 : index > root.dragged && index <= root.target ? -root.step
-                : index < root.dragged && index >= root.target ? root.step : 0;
+                : index < root.dragged && index >= root.target ? root.step : 0);
             animate y {
                 duration: root.dragged >= 0 && index != root.dragged ? Theme.anim(150ms) : 0ms;
             }
@@ -347,6 +345,7 @@ component ProjectList inherits VerticalLayout {
             clicked => { Store.open-project(project.id); }
             drag-started(x, y) => {
                 root.dragged = index;
+                root.dragged-top = parent.y + parent.top;
                 root.offset = 0;
                 root.scrolled = 0;
                 root.start-x = x;
@@ -394,6 +393,15 @@ export component ListPage inherits Rectangle {
     property <length> strip-width: 68px;
     property <bool> over-strip: root.dragging && root.can-drop-out && root.pointer-x < root.absolute-position.x + root.strip-width;
     property <int> drop-target: !root.dragging ? 0 : root.over-strip ? -1 : root.folder-cards > 0 ? root.hovered-folder : 0;
+    // With all states shown, each group gets a header, unless there is only one.
+    property <bool> headers: Store.status-filter == StatusFilter.all && Store.projects.length > 0
+        && (Store.projects[0].group-end < Store.projects.length - 1 || Store.finished.length > 0);
+    // The list is at its top; scrolled down, the floating button shrinks to its icon.
+    property <bool> at-top: true;
+    // "Delete folder" from the ⋮ menu asks first, above the list.
+    property <bool> ask-delete;
+
+    changed in-folder => { root.ask-delete = false; }
 
     VerticalLayout {
         if root.in-folder: TopBar {
@@ -404,17 +412,23 @@ export component ListPage inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 IconButton {
-                    icon: @image-url("../icons/edit.svg");
-                    label: @tr("Rename folder");
-                    clicked => { Store.dialog = DialogKind.edit-folder; }
+                    icon: @image-url("../icons/more.svg");
+                    label: @tr("More options");
+                    clicked => { Store.menu-open = true; }
                 }
             }
-            if Store.has-projects: VerticalLayout {
-                alignment: center;
-                IconButton {
-                    icon: @image-url("../icons/sort.svg");
-                    label: @tr("Sort");
-                    clicked => { Store.dialog = DialogKind.sort; }
+        }
+        if root.in-folder && root.ask-delete: HorizontalLayout {
+            padding-left: Theme.padding;
+            padding-right: Theme.padding;
+            padding-bottom: Theme.spacing;
+            DeleteQuestion {
+                text: Store.folder.count == 0 ? @tr("Delete the folder “{}”?", Store.folder.name)
+                    : @tr("Delete the folder “{}”? Its project goes back to the main list." | "Delete the folder “{}”? Its {n} projects go back to the main list." % Store.folder.count, Store.folder.name);
+                keep => { root.ask-delete = false; }
+                delete => {
+                    root.ask-delete = false;
+                    Store.delete-folder();
                 }
             }
         }
@@ -473,6 +487,8 @@ export component ListPage inherits Rectangle {
             vertical-stretch: 1;
             interactive: !self.dragging;
             content-height: list.preferred-height;
+            init => { root.at-top = true; }
+            changed content-y => { root.at-top = self.content-y > -8px; }
 
             Timer {
                 interval: 16ms;
@@ -509,11 +525,12 @@ export component ListPage inherits Rectangle {
                 }
                 active-list := ProjectList {
                     items: Store.projects;
+                    headers: root.headers;
                     drop-target: root.drop-target;
                     drag-done => { flick.drag-done(); }
                 }
                 if Store.finished.length > 0: Rectangle {
-                    height: 32px;
+                    height: 48px;
                     // A dragged active card can't go there; out of its way, so it doesn't pass under it.
                     opacity: active-list.dragged >= 0 ? 0 : 1;
                     animate opacity { duration: Theme.anim(150ms); }
@@ -523,26 +540,18 @@ export component ListPage inherits Rectangle {
                     accessible-expanded: Store.finished-open;
                     accessible-action-default => { Store.finished-open = !Store.finished-open; }
 
-                    HorizontalLayout {
-                        spacing: 6px;
-                        Text {
-                            text: @tr("Finished ({})", Store.finished.length);
-                            color: Theme.text-muted;
-                            font-size: Theme.font-small;
-                            font-weight: 600;
-                            vertical-alignment: center;
-                            horizontal-stretch: 0;
-                        }
+                    SectionHeader {
+                        title: @tr("Finished ({})", Store.finished.length);
+                        padding-right: MaterialStyleMetrics.padding_16;
+
                         VerticalLayout {
                             alignment: center;
+                            padding-top: 8px;
                             Icon {
                                 source: Store.finished-open ? @image-url("../icons/chevron-up.svg") : @image-url("../icons/chevron-down.svg");
-                                color: Theme.text-muted;
-                                width: 18px;
-                                height: 18px;
+                                color: MaterialPalette.on_surface_variant;
                             }
                         }
-                        Rectangle {}
                     }
                     TouchArea {
                         clicked => { Store.finished-open = !Store.finished-open; }
@@ -642,12 +651,42 @@ export component ListPage inherits Rectangle {
         }
     }
 
-    Fab {
+    ExtendedFab {
         x: parent.width - self.width - Theme.padding;
         y: parent.height - self.height - Theme.padding;
+        max-size: parent.width - 2 * Theme.padding;
+        expanded: root.at-top || !root.has-items;
         text: @tr("New project");
         icon: @image-url("../icons/plus.svg");
         clicked => { Store.dialog = DialogKind.create; }
+    }
+
+    // The ⋮ menu of a folder.
+    if Store.menu-open && root.in-folder: TopMenu {
+        MenuItem {
+            icon: @image-url("../icons/edit.svg");
+            text: @tr("Rename folder");
+            clicked => {
+                Store.menu-open = false;
+                Store.dialog = DialogKind.edit-folder;
+            }
+        }
+        if Store.has-projects: MenuItem {
+            icon: @image-url("../icons/sort.svg");
+            text: @tr("Sort");
+            clicked => {
+                Store.menu-open = false;
+                Store.dialog = DialogKind.sort;
+            }
+        }
+        MenuItem {
+            icon: @image-url("../icons/trash.svg");
+            text: @tr("Delete folder");
+            clicked => {
+                Store.menu-open = false;
+                root.ask-delete = true;
+            }
+        }
     }
 
     // The ⋮ menu of the top bar.

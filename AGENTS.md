@@ -195,24 +195,26 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   project keeps the stash as it is (an unfinished one frees its yarn, a finished one used it). Deleting a yarn (line or color) or hook takes it off the
   projects, and `migrate` drops links to missing ones. The line page shows the projects that use a color and what is planned; lines
   with nothing left sit in a collapsed section (`Store.used-up-lines`), and only colors with something free are offered to
-  projects. A project also has a `Status` (planned, in progress, paused, finished; shown as a
-  badge in the list) and free-text `notes`. Its `photos` (`Project::photos`, oldest first; on the project screen
+  projects. A project also has a `Status` (planned, in progress, paused, finished; in the list
+  the header of its group, and planned or paused in front of the card's second line) and free-text `notes`. Its `photos` (`Project::photos`, oldest first; on the project screen
   the newest in one row of square tiles, with more than four the last tile "+N" opens all of them in a grid,
   `Screen.photos`, `PhotosPage`; `Store.current-photos`, newest first, loaded by `Controller::refresh_photos` when the project screen shows
   and not on every `refresh`) come from the camera or the gallery ("Take photo" only with a camera,
   `Store.has-camera`); a tap opens the viewer (`Screen.photo`, `pages/photo.slint`: swipe, pinch and double tap
   zoom like the PDF view, ⋮ with zoom and delete, asked inline with `DeleteQuestion`). The project list keeps the
-  PDF cover; there is no cover photo. Deleting a project deletes its photos. The list has filter chips (`Settings::project_filter`) and is grouped by status
-  (`Library::sorted`: in progress, then planned and paused, then finished; within a group by
+  PDF cover (yarn on a tonal tile without one, as wide as the folder icon so the titles line up); there is no cover photo. Deleting a project deletes its photos. The list has filter chips (`Settings::project_filter`) and is grouped by status
+  (`Library::sorted`: in progress, then planned and paused, then finished, each under a header (`SectionHeader`)
+  when "All" shows more than one group; within a group by
   `Settings::project_sort`: last used, name, newest, progress or custom, chosen in the sort dialog). Holding a
   card drags it within its group (`ProjectList` in `pages/list.slint`, auto-scrolls near the edges);
   `Store.move-project` → `Library::move_project` switches to the custom order (`Project::position`), starting
   from the current one. TalkBack gets "Move up"/"Move down" actions on cards (`list-item` role → `KIND_ITEM`)); with "All" and no search, finished
-  projects sit in a collapsed section (`Store.finished`). Folders (`Library::folders`, one level, sorted by name; `Project::folder`) show
+  projects sit in a collapsed section (`Store.finished`). "New project" is an `ExtendedFab` that shrinks to its icon
+  once the list is scrolled (`expanded`). Folders (`Library::folders`, one level, sorted by name; `Project::folder`) show
   as cards above the projects at the top level of the list; tapping one opens it in place (`Controller::folder`,
   `Store.folder`, Back closes it) and new projects go into the open folder. The search ignores folders and
-  matches in all of them. The folder's top bar renames it and deletes it on a sheet; deleting keeps the projects
-  (back to the top level). Holding a project card and dropping it on a folder card moves it there
+  matches in all of them. The folder's ⋮ menu renames it (a sheet), sorts and deletes it (asked inline with `DeleteQuestion`
+  above the list); deleting keeps the projects (back to the top level). Holding a project card and dropping it on a folder card moves it there
   (`Store.move-to-folder`); inside a folder, dragging it onto the strip at the left edge ("Main list", written along it) takes it out. For TalkBack, the ⋮ menu
   of the project screen opens a full-screen folder picker (only once a folder exists). Finished projects have no continue button. A part can be made several times (`Part::quantity`, e.g. 4 legs): `pieces_done` counts
   finished pieces, "Next piece" (`Library::next_piece`) starts the next one at row 0, Previous row at row 0 goes

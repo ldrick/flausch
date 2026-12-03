@@ -926,10 +926,13 @@ export component ExtendedFab inherits Rectangle {
     in property <image> icon;
     // At most this wide; a long text is cut off.
     in property <length> max-size: 360px;
+    // Without it, only the icon shows (like `Fab`), e.g. while the page is scrolled down.
+    in property <bool> expanded: true;
     callback clicked();
 
     height: MaterialStyleMetrics.size_56;
-    width: min(layout.preferred-width, root.max-size);
+    width: root.expanded ? min(layout.preferred-width, root.max-size) : self.height;
+    animate width { duration: Theme.anim(200ms); easing: ease-in-out; }
     accessible-role: button;
     accessible-label: root.text;
     accessible-action-default => { root.clicked(); }
@@ -962,11 +965,35 @@ export component ExtendedFab inherits Rectangle {
             font-weight: MaterialTypography.label_large.font_weight;
             vertical-alignment: center;
             overflow: elide;
+            opacity: root.expanded ? 1 : 0;
+            animate opacity { duration: Theme.anim(150ms); }
         }
     }
     touch := TouchArea {
         clicked => { root.clicked(); }
     }
+}
+
+// The title of a section of a page, with its actions on the right (children).
+export component SectionHeader inherits HorizontalLayout {
+    in property <string> title;
+
+    height: 48px;
+    padding-top: 8px;
+    padding-left: 4px;
+
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        Text {
+            text: root.title;
+            color: Theme.text-muted;
+            font-size: Theme.font-small;
+            font-weight: 600;
+            overflow: elide;
+        }
+    }
+    @children
 }
 
 // The search field of `MainTopBar`: a filled pill (like Signal's) with Back to close the search and, while there is
