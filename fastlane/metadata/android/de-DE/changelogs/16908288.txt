@@ -1,0 +1,16 @@
+TODO: translate
+• Garnvorrat: Garne und Farben, was du hast und was Projekte brauchen
+• Häkelnadeln mit US-Größen
+• Garn und Nadeln je Projekt, verbraucht, wenn es fertig ist
+• Fotos deiner Projekte von Kamera oder Galerie
+• Ordner für Projekte
+• Abkürzungstabelle Deutsch / US / UK
+• Neues Aussehen: Navigationsleiste, Suche, Bewegung und haptisches Feedback
+• Die Projektseite zeigt Seite 1 der Anleitung
+• Daten einer neueren Version bleiben erhalten statt überschrieben
+• Clearer project page
+• Refresh the logo and app colors
+• Refresh the logo and app colors
+• Clearer project list
+• Yarn, hooks, glossary and settings in the Material 3 look
+• No dialog windows, and the project page, counter and PDF view in the Material 3 look
