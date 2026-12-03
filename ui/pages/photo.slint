@@ -1,6 +1,7 @@
 import { Theme } from "../theme.slint";
 import { Store, PhotoItem } from "../store.slint";
-import { DeleteQuestion, FloatingPill, Icon, IconButton, MenuItem, TopBar, TopMenu } from "../components.slint";
+import { DeleteQuestion, FloatingPill, Icon, IconButton, MenuItem, StateLayer, TopBar, TopMenu } from "../components.slint";
+import { MaterialStyleMetrics, MaterialTypography } from "@material";
 
 // A photo of the project as a square tile; a tap opens it full screen.
 export component PhotoTile inherits Rectangle {
@@ -13,7 +14,7 @@ export component PhotoTile inherits Rectangle {
     height: root.size;
     border-radius: Theme.radius-small;
     clip: true;
-    background: touch.pressed ? Theme.surface-muted : Theme.surface;
+    background: Theme.surface;
     accessible-role: button;
     accessible-label: @tr("Photo {} of {}", root.index + 1, Store.current-photos.length);
     accessible-action-default => { Store.open-photo(root.index); }
@@ -29,6 +30,10 @@ export component PhotoTile inherits Rectangle {
         color: Theme.text-muted;
         width: 32px;
         height: 32px;
+    }
+    // Over the image, so the press shows on the photo.
+    StateLayer {
+        pressed: touch.pressed;
     }
     touch := TouchArea {
         clicked => { Store.open-photo(root.index); }
@@ -242,7 +247,6 @@ export component PhotoPage inherits Rectangle {
                 visible: root.count > 1 && !root.confirm-delete;
 
                 IconButton {
-                    y: 4px;
                     icon: @image-url("../icons/chevron-left.svg");
                     label: @tr("Previous photo");
                     enabled: root.index > 0;
@@ -251,13 +255,13 @@ export component PhotoPage inherits Rectangle {
                 Text {
                     text: "\{root.index + 1}/\{root.count}";
                     color: Theme.text-muted;
-                    font-size: Theme.font-small;
+                    font-size: MaterialTypography.label_large.font_size;
+                    font-weight: MaterialTypography.label_large.font_weight;
                     vertical-alignment: center;
-                    min-width: 36px;
+                    min-width: MaterialStyleMetrics.size_40;
                     horizontal-alignment: center;
                 }
                 IconButton {
-                    y: 4px;
                     icon: @image-url("../icons/chevron-right.svg");
                     label: @tr("Next photo");
                     enabled: root.index + 1 < root.count;

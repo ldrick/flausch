@@ -1,18 +1,17 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, HookItem, PartItem, ProjectStatus, ProjectYarnItem, YarnAmount, YarnItem } from "../store.slint";
-import { MaterialStyleMetrics, MaterialTypography } from "@material";
-import { Card, DeleteQuestion, Divider, ExtendedFab, Field, Icon, IconButton, MenuItem, ProgressBar, SectionHeader, Sheet, SwatchDot, TopBar, TopMenu } from "../components.slint";
+import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
+import { Card, DeleteQuestion, Divider, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MenuChip, MenuItem, ProgressBar, SectionHeader, Sheet, StateLayer, SwatchDot, TopBar, TopMenu } from "../components.slint";
 import { PhotoTile } from "photo.slint";
 import { HookText } from "hooks.slint";
 
 export component PatternCard inherits Card {
-    // Shows a button to remove the PDF from the project.
+    // Shows a button to take the PDF out of the new project form again.
     in property <bool> removable: true;
     // The PDF picked in the new project form, which can't be opened yet.
     in property <bool> draft;
 
     height: 72px;
-    background: touch.pressed ? Theme.surface-muted : Theme.surface;
     accessible-role: button;
     accessible-label: root.draft ? Store.new-pdf-title : @tr("Open pattern");
     accessible-enabled: !root.draft;
@@ -22,95 +21,74 @@ export component PatternCard inherits Card {
         }
     }
 
+    StateLayer {
+        border-radius: parent.border-radius;
+        pressed: touch.pressed;
+    }
     touch := TouchArea {
         enabled: !root.draft;
         clicked => { Store.open-pdf(); }
     }
 
     HorizontalLayout {
-        padding-left: 18px;
-        padding-right: 6px;
-        spacing: 14px;
+        padding-left: MaterialStyleMetrics.padding_12;
+        padding-right: MaterialStyleMetrics.padding_4;
+        spacing: MaterialStyleMetrics.spacing_16;
 
         // The first page of the pattern, top-aligned like a book cover (as in the project list); the icon until
         // it is rendered and in the new project form.
-        if !root.draft && Store.current.has-cover: VerticalLayout {
+        if !root.draft && Store.current.has-cover: HorizontalLayout {
+            width: ListMetrics.leading;
             alignment: center;
-            Rectangle {
-                width: 42px;
-                height: 56px;
-                border-radius: Theme.radius-small;
-                clip: true;
-                background: #ffffff;
-
-                Image {
-                    width: parent.width;
-                    height: parent.height;
-                    source: Store.current.cover;
-                    image-fit: cover;
-                    vertical-alignment: top;
-                }
+            VerticalLayout {
+                alignment: center;
                 Rectangle {
-                    border-radius: parent.border-radius;
-                    border-width: 1px;
-                    border-color: Theme.border;
+                    width: 42px;
+                    height: 56px;
+                    border-radius: Theme.radius-small;
+                    clip: true;
+                    background: #ffffff;
+
+                    Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: Store.current.cover;
+                        image-fit: cover;
+                        vertical-alignment: top;
+                    }
                 }
             }
         }
-        if root.draft || !Store.current.has-cover: VerticalLayout {
-            alignment: center;
-            Rectangle {
-                width: 40px;
-                height: 40px;
-                border-radius: Theme.radius-small;
-                background: Theme.accent-soft;
-
-                Icon {
-                    source: @image-url("../icons/file.svg");
-                    color: Theme.on-accent-soft;
-                    width: 20px;
-                    height: 20px;
-                }
-            }
+        if root.draft || !Store.current.has-cover: LeadingTile {
+            icon: @image-url("../icons/file.svg");
         }
         VerticalLayout {
             alignment: center;
-            spacing: 2px;
+            spacing: MaterialStyleMetrics.spacing_2;
             horizontal-stretch: 1;
 
             Text {
                 text: @tr("Pattern");
                 color: Theme.text-muted;
-                font-size: Theme.font-small;
+                font-size: MaterialTypography.body_medium.font_size;
             }
             Text {
                 text: root.draft ? Store.new-pdf-title : Store.current.pdf-title;
                 color: Theme.text;
-                font-size: Theme.font-body;
+                font-size: MaterialTypography.title_medium.font_size;
+                font-weight: MaterialTypography.title_medium.font_weight;
                 overflow: elide;
             }
         }
-        if root.removable: VerticalLayout {
+        if root.removable && root.draft: VerticalLayout {
             alignment: center;
             IconButton {
                 icon: @image-url("../icons/close.svg");
                 label: @tr("Remove pattern");
-                clicked => {
-                    if root.draft {
-                        Store.discard-new-pdf();
-                    } else {
-                        Store.dialog = DialogKind.remove-pdf;
-                    }
-                }
+                clicked => { Store.discard-new-pdf(); }
             }
         }
     }
-}
-
-export component SectionTitle inherits Text {
-    color: Theme.text-muted;
-    font-size: Theme.font-small;
-    font-weight: 600;
 }
 
 // A part as a compact row of the parts card; the active one (counted in the PDF view) has a dot.
@@ -121,19 +99,21 @@ component PartCard inherits Rectangle {
     callback edit();
 
     height: root.part.goal > 0 ? 64px : 56px;
-    background: touch.pressed ? Theme.surface-muted : transparent;
     accessible-role: button;
     accessible-label: root.part.goal > 0 ? @tr("{}, row {} of {}", root.part.title, root.part.row, root.part.goal) : @tr("{}, row {}", root.part.title, root.part.row);
     accessible-action-default => { root.clicked(); }
 
+    StateLayer {
+        pressed: touch.pressed;
+    }
     touch := TouchArea {
         clicked => { root.clicked(); }
     }
 
     HorizontalLayout {
-        padding-left: 8px;
-        padding-right: 4px;
-        spacing: 8px;
+        padding-left: MaterialStyleMetrics.padding_8;
+        padding-right: MaterialStyleMetrics.padding_4;
+        spacing: MaterialStyleMetrics.spacing_8;
 
         VerticalLayout {
             alignment: center;
@@ -146,24 +126,25 @@ component PartCard inherits Rectangle {
         }
         VerticalLayout {
             alignment: center;
-            spacing: 8px;
+            spacing: MaterialStyleMetrics.spacing_8;
             horizontal-stretch: 1;
 
             HorizontalLayout {
-                spacing: 8px;
+                spacing: MaterialStyleMetrics.spacing_8;
 
+                // The dot marks the active part; the type stays the same.
                 Text {
                     text: root.part.title;
                     color: Theme.text;
-                    font-size: Theme.font-body;
-                    font-weight: root.active ? 700 : 400;
+                    font-size: MaterialTypography.title_medium.font_size;
+                    font-weight: MaterialTypography.title_medium.font_weight;
                     overflow: elide;
                     horizontal-stretch: 1;
                 }
                 Text {
                     text: root.part.goal > 0 ? @tr("Row {} of {}", root.part.row, root.part.goal) : @tr("Row {}", root.part.row);
                     color: Theme.text-muted;
-                    font-size: Theme.font-small;
+                    font-size: MaterialTypography.body_medium.font_size;
                     vertical-alignment: center;
                 }
             }
@@ -217,11 +198,11 @@ component MaterialText inherits VerticalLayout {
     in property <int> swatch: -1;
 
     alignment: center;
-    spacing: 2px;
+    spacing: MaterialStyleMetrics.spacing_2;
     horizontal-stretch: 1;
 
     HorizontalLayout {
-        spacing: 8px;
+        spacing: MaterialStyleMetrics.spacing_8;
         if root.swatch >= 0: VerticalLayout {
             alignment: center;
             SwatchDot {
@@ -231,8 +212,8 @@ component MaterialText inherits VerticalLayout {
         Text {
             text: root.title;
             color: Theme.text;
-            font-size: Theme.font-body;
-            font-weight: 600;
+            font-size: MaterialTypography.title_medium.font_size;
+            font-weight: MaterialTypography.title_medium.font_weight;
             overflow: elide;
             horizontal-stretch: 1;
         }
@@ -240,7 +221,7 @@ component MaterialText inherits VerticalLayout {
     if root.detail != "": Text {
         text: root.detail;
         color: Theme.text-muted;
-        font-size: Theme.font-small;
+        font-size: MaterialTypography.body_medium.font_size;
         overflow: elide;
     }
 }
@@ -258,9 +239,9 @@ component ProjectYarnCard inherits Rectangle {
     accessible-label: Materials.yarn-title(root.item.yarn) + ", " + Materials.amount(root.used);
 
     row := HorizontalLayout {
-        padding: 8px;
-        padding-left: 16px;
-        spacing: 4px;
+        padding: MaterialStyleMetrics.padding_8;
+        padding-left: MaterialStyleMetrics.padding_16;
+        spacing: MaterialStyleMetrics.spacing_4;
 
         MaterialText {
             title: Materials.yarn-title(root.item.yarn);
@@ -277,9 +258,8 @@ component ProjectYarnCard inherits Rectangle {
             }
         }
         Rectangle {
-            min-width: 48px;
+            min-width: MaterialStyleMetrics.size_48;
             border-radius: Theme.radius-small;
-            background: amount-touch.pressed ? Theme.surface-muted : transparent;
             accessible-role: button;
             accessible-label: @tr("Change amount used");
             accessible-description: Materials.amount(root.used);
@@ -288,6 +268,10 @@ component ProjectYarnCard inherits Rectangle {
                 Store.dialog = DialogKind.yarn-grams;
             }
 
+            StateLayer {
+                border-radius: parent.border-radius;
+                pressed: amount-touch.pressed;
+            }
             amount-touch := TouchArea {
                 clicked => {
                     Store.edited-project-yarn = root.item;
@@ -296,19 +280,19 @@ component ProjectYarnCard inherits Rectangle {
             }
             VerticalLayout {
                 alignment: center;
-                padding-left: 6px;
-                padding-right: 6px;
+                padding-left: MaterialStyleMetrics.padding_6;
+                padding-right: MaterialStyleMetrics.padding_6;
                 Text {
                     text: root.used.in-grams ? root.used.grams : root.used.skeins;
                     color: Theme.text;
-                    font-size: 20px;
-                    font-weight: 700;
+                    font-size: MaterialTypography.title_large.font_size;
+                    font-weight: MaterialTypography.title_large.font_weight;
                     horizontal-alignment: center;
                 }
                 Text {
                     text: root.used.in-grams ? @tr("g") : @tr("skein" | "skeins" % (root.used.one ? 1 : 2));
                     color: Theme.accent-text;
-                    font-size: 10px;
+                    font-size: MaterialTypography.label_small.font_size;
                     horizontal-alignment: center;
                 }
             }
@@ -373,7 +357,7 @@ export component YarnGramsDialog inherits Sheet {
         text: root.in-grams ? @tr("{} more free in the stash. Tip: weigh what is left and subtract it from what you started with.", Materials.amount(root.item.yarn.free))
             : @tr("{} more free in the stash.", Materials.amount(root.item.yarn.free));
         color: Theme.text-muted;
-        font-size: Theme.font-small;
+        font-size: MaterialTypography.body_medium.font_size;
         wrap: word-wrap;
     }
 }
@@ -387,9 +371,9 @@ component ProjectHookCard inherits Rectangle {
     accessible-label: Materials.join(Materials.hook-size(root.hook), root.hook.title);
 
     row := HorizontalLayout {
-        padding: 4px;
-        padding-left: 16px;
-        spacing: 4px;
+        padding: MaterialStyleMetrics.padding_4;
+        padding-left: MaterialStyleMetrics.padding_16;
+        spacing: MaterialStyleMetrics.spacing_4;
 
         MaterialText {
             title: Materials.hook-size(root.hook);
@@ -406,17 +390,17 @@ component ProjectHookCard inherits Rectangle {
     }
 }
 
-// A row of the material picker.
-component PickRow inherits Rectangle {
+// A row of the material picker, like the cards of the yarn and hook tabs: the swatch or a hook tile in the
+// leading column.
+component PickRow inherits Card {
     in property <string> title;
     in property <string> detail;
     in property <int> swatch: -1;
+    in property <bool> hook;
     in property <bool> enabled: true;
     callback clicked();
 
-    height: max(Theme.touch + 16px, text.preferred-height + 16px);
-    border-radius: Theme.radius-small;
-    background: touch.pressed ? Theme.surface-muted : Theme.surface;
+    height: max(72px, text.preferred-height + 16px);
     opacity: root.enabled ? 1 : 0.45;
     accessible-role: button;
     accessible-label: Materials.join(root.title, root.detail);
@@ -427,17 +411,38 @@ component PickRow inherits Rectangle {
         }
     }
 
+    StateLayer {
+        border-radius: parent.border-radius;
+        pressed: touch.pressed;
+    }
     touch := TouchArea {
         enabled: root.enabled;
         clicked => { root.clicked(); }
     }
-    text := MaterialText {
-        x: 16px;
-        width: parent.width - 32px;
-        height: parent.height;
-        title: root.title;
-        detail: root.detail;
-        swatch: root.swatch;
+    HorizontalLayout {
+        padding-left: MaterialStyleMetrics.padding_12;
+        padding-right: MaterialStyleMetrics.padding_16;
+        spacing: MaterialStyleMetrics.spacing_16;
+
+        if root.hook: LeadingTile {
+            icon: @image-url("../icons/hook.svg");
+        }
+        if !root.hook: HorizontalLayout {
+            width: ListMetrics.leading;
+            alignment: center;
+            VerticalLayout {
+                alignment: center;
+                SwatchDot {
+                    width: MaterialStyleMetrics.size_32;
+                    swatch: root.swatch;
+                    opacity: root.swatch >= 0 ? 1 : 0;
+                }
+            }
+        }
+        text := MaterialText {
+            title: root.title;
+            detail: root.detail;
+        }
     }
 }
 
@@ -449,16 +454,13 @@ export component MaterialPicker inherits Sheet {
     cancel => { root.done(); }
 
     if Store.other-yarns.length == 0 && Store.other-hooks.length == 0: Text {
-        text: @tr("Nothing left to add. New yarns go into the yarn stash and new hooks under crochet hooks, both in the menu of the project list.");
+        text: @tr("Nothing left to add. New yarn goes into the Yarn tab, new hooks into the Hooks tab.");
         color: Theme.text-muted;
-        font-size: Theme.font-body;
+        font-size: MaterialTypography.body_large.font_size;
         wrap: word-wrap;
     }
-    if Store.other-yarns.length > 0: Text {
-        text: @tr("Yarn stash");
-        color: Theme.text-muted;
-        font-size: Theme.font-small;
-        font-weight: 600;
+    if Store.other-yarns.length > 0: SectionHeader {
+        title: @tr("Yarn stash");
     }
     for yarn in Store.other-yarns: PickRow {
         title: Materials.yarn-title(yarn);
@@ -479,15 +481,13 @@ export component MaterialPicker inherits Sheet {
             }
         }
     }
-    if Store.other-hooks.length > 0: Text {
-        text: @tr("Crochet hooks");
-        color: Theme.text-muted;
-        font-size: Theme.font-small;
-        font-weight: 600;
+    if Store.other-hooks.length > 0: SectionHeader {
+        title: @tr("Crochet hooks");
     }
     for hook in Store.other-hooks: PickRow {
         title: Materials.hook-size(hook);
         detail: hook.title;
+        hook: true;
         clicked => {
             Store.set-project-hook(hook.id, true);
             root.done();
@@ -503,7 +503,7 @@ component PhotoRow inherits HorizontalLayout {
     property <bool> more: root.count > 4;
 
     height: root.size;
-    spacing: 8px;
+    spacing: MaterialStyleMetrics.spacing_8;
     alignment: start;
 
     for index in root.more ? 3 : root.count: PhotoTile {
@@ -515,16 +515,20 @@ component PhotoRow inherits HorizontalLayout {
         width: root.size;
         height: root.size;
         border-radius: Theme.radius-small;
-        background: more-touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
+        background: Theme.accent-soft;
         accessible-role: button;
         accessible-label: @tr("All {} photos", root.count);
         accessible-action-default => { Store.open-photos(); }
 
+        StateLayer {
+            border-radius: parent.border-radius;
+            pressed: more-touch.pressed;
+        }
         Text {
             text: @tr("+{}", root.count - 3);
             color: Theme.on-accent-soft;
             font-size: MaterialTypography.title_large.font_size;
-            font-weight: 600;
+            font-weight: MaterialTypography.title_large.font_weight;
         }
         more-touch := TouchArea {
             clicked => { Store.open-photos(); }
@@ -533,44 +537,11 @@ component PhotoRow inherits HorizontalLayout {
 }
 
 // Status as a chip; a tap opens the menu with the four states.
-component StatusChip inherits Rectangle {
-    callback clicked();
-
+component StatusChip inherits MenuChip {
     property <string> name: Store.status-names[Store.current.status == ProjectStatus.planned ? 0 : Store.current.status == ProjectStatus.paused ? 2 : Store.current.status == ProjectStatus.finished ? 3 : 1];
 
-    height: MaterialStyleMetrics.size_32;
-    width: layout.preferred-width;
-    border-radius: MaterialStyleMetrics.border_radius_8;
-    background: touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
-    accessible-role: button;
+    text: root.name;
     accessible-label: @tr("Status: {}", root.name);
-    accessible-action-default => { root.clicked(); }
-
-    layout := HorizontalLayout {
-        padding-left: MaterialStyleMetrics.padding_12;
-        padding-right: MaterialStyleMetrics.padding_8;
-        spacing: MaterialStyleMetrics.spacing_4;
-
-        Text {
-            text: root.name;
-            color: Theme.on-accent-soft;
-            font-size: MaterialTypography.label_large.font_size;
-            font-weight: MaterialTypography.label_large.font_weight;
-            vertical-alignment: center;
-        }
-        VerticalLayout {
-            alignment: center;
-            Icon {
-                source: @image-url("../icons/chevron-down.svg");
-                color: Theme.on-accent-soft;
-                width: MaterialStyleMetrics.icon_size_18;
-                height: self.width;
-            }
-        }
-    }
-    touch := TouchArea {
-        clicked => { root.clicked(); }
-    }
 }
 
 // The top of the project screen: the cover of the pattern (a tap opens it, or adds one), the status, the
@@ -592,15 +563,15 @@ component ProjectHeader inherits Card {
     }
 
     layout := HorizontalLayout {
-        padding: 12px;
-        spacing: 16px;
+        padding: MaterialStyleMetrics.padding_12;
+        spacing: MaterialStyleMetrics.spacing_16;
 
         Rectangle {
             width: 96px;
             height: 128px;
             border-radius: Theme.radius-small;
             clip: true;
-            background: Store.current.has-cover ? #ffffff : cover-touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
+            background: Store.current.has-cover ? #ffffff : Theme.accent-soft;
             accessible-role: button;
             accessible-label: Store.current.has-pdf ? @tr("Open pattern") : @tr("Add PDF pattern");
             accessible-action-default => { root.pattern(); }
@@ -615,7 +586,7 @@ component ProjectHeader inherits Card {
             }
             if !Store.current.has-cover: VerticalLayout {
                 alignment: center;
-                spacing: 6px;
+                spacing: MaterialStyleMetrics.spacing_6;
                 HorizontalLayout {
                     alignment: center;
                     Icon {
@@ -628,14 +599,14 @@ component ProjectHeader inherits Card {
                 if !Store.current.has-pdf: Text {
                     text: @tr("Pattern");
                     color: Theme.on-accent-soft;
-                    font-size: Theme.font-small;
+                    font-size: MaterialTypography.label_large.font_size;
+                    font-weight: MaterialTypography.label_large.font_weight;
                     horizontal-alignment: center;
                 }
             }
-            if Store.current.has-cover: Rectangle {
+            StateLayer {
                 border-radius: parent.border-radius;
-                border-width: 1px;
-                border-color: Theme.border;
+                pressed: cover-touch.pressed;
             }
             cover-touch := TouchArea {
                 clicked => { root.pattern(); }
@@ -644,7 +615,7 @@ component ProjectHeader inherits Card {
 
         VerticalLayout {
             alignment: start;
-            spacing: 10px;
+            spacing: MaterialStyleMetrics.spacing_12;
             horizontal-stretch: 1;
 
             HorizontalLayout {
@@ -656,17 +627,17 @@ component ProjectHeader inherits Card {
             if Store.current.has-pdf: Text {
                 text: Store.current.pdf-title;
                 color: Theme.text-muted;
-                font-size: Theme.font-small;
+                font-size: MaterialTypography.body_medium.font_size;
                 wrap: word-wrap;
                 overflow: elide;
                 max-height: 40px;
             }
             if Store.current.rows-total > 0: VerticalLayout {
-                spacing: 6px;
+                spacing: MaterialStyleMetrics.spacing_6;
                 Text {
                     text: @tr("{}%", Math.floor(Store.current.rows-done * 100 / Store.current.rows-total));
                     color: Theme.text-muted;
-                    font-size: Theme.font-small;
+                    font-size: MaterialTypography.body_medium.font_size;
                 }
                 ProgressBar {
                     progress: Store.current.rows-done / Store.current.rows-total;
@@ -677,9 +648,10 @@ component ProjectHeader inherits Card {
 }
 
 // What goes into an empty section.
+// (Left-aligned in its section; the tabs center theirs, as there the whole page is empty.)
 component EmptyHint inherits Text {
     color: Theme.text-muted;
-    font-size: Theme.font-small;
+    font-size: MaterialTypography.body_medium.font_size;
     wrap: word-wrap;
 }
 
@@ -713,6 +685,21 @@ export component ProjectPage inherits Rectangle {
                 }
             }
         }
+        // "Remove pattern" from the ⋮ menu asks first, above the page (Back closes it, like a dialog).
+        if Store.dialog == DialogKind.remove-pdf: HorizontalLayout {
+            padding-left: Theme.padding;
+            padding-right: Theme.padding;
+            padding-bottom: Theme.spacing;
+            DeleteQuestion {
+                text: @tr("Remove the pattern from this project? The row counters stay.");
+                confirm-text: @tr("Remove");
+                keep => { Store.dialog = DialogKind.none; }
+                delete => {
+                    Store.dialog = DialogKind.none;
+                    Store.remove-pdf();
+                }
+            }
+        }
         if root.ask-delete: HorizontalLayout {
             padding-left: Theme.padding;
             padding-right: Theme.padding;
@@ -734,10 +721,10 @@ export component ProjectPage inherits Rectangle {
 
             content := VerticalLayout {
                 padding: Theme.padding;
-                padding-top: 4px;
+                padding-top: MaterialStyleMetrics.padding_4;
                 // Room for the floating button.
                 padding-bottom: root.can-continue ? 88px : Theme.padding;
-                spacing: 4px;
+                spacing: MaterialStyleMetrics.spacing_4;
                 alignment: start;
 
                 header := ProjectHeader {
@@ -794,8 +781,8 @@ export component ProjectPage inherits Rectangle {
                     clip: true;
 
                     parts := VerticalLayout {
-                        padding-top: 4px;
-                        padding-bottom: 4px;
+                        padding-top: MaterialStyleMetrics.padding_4;
+                        padding-bottom: MaterialStyleMetrics.padding_4;
                         for part[index] in Store.parts: VerticalLayout {
                             if index > 0: Divider { }
                             PartCard {
@@ -864,22 +851,25 @@ export component ProjectPage inherits Rectangle {
                 }
                 if Store.current.notes != "": Card {
                     height: notes.preferred-height;
-                    background: notes-touch.pressed ? Theme.surface-muted : Theme.surface;
                     accessible-role: button;
                     accessible-label: @tr("Edit notes");
                     accessible-description: Store.current.notes;
                     accessible-action-default => { Store.dialog = DialogKind.notes; }
 
+                    StateLayer {
+                        border-radius: parent.border-radius;
+                        pressed: notes-touch.pressed;
+                    }
                     notes-touch := TouchArea {
                         clicked => { Store.dialog = DialogKind.notes; }
                     }
                     notes := VerticalLayout {
-                        padding: 16px;
+                        padding: MaterialStyleMetrics.padding_16;
                         // Long notes are cut off here; a tap shows them all.
                         Text {
                             text: Store.current.notes;
                             color: Theme.text;
-                            font-size: Theme.font-body;
+                            font-size: MaterialTypography.body_large.font_size;
                             wrap: word-wrap;
                             overflow: elide;
                             max-height: 120px;

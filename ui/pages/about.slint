@@ -2,6 +2,7 @@ import { AboutSlint } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { Store, Screen } from "../store.slint";
 import { ButtonKind, Card, Icon, PillButton, TopBar, Wordmark } from "../components.slint";
+import { MaterialStyleMetrics, MaterialTypography } from "@material";
 
 // "Made with ♥ in the Black Forest", with a red heart.
 component MadeWithLove inherits HorizontalLayout {
@@ -13,7 +14,7 @@ component MadeWithLove inherits HorizontalLayout {
     Text {
         text: @tr("Made with");
         color: Theme.text-muted;
-        font-size: Theme.font-small;
+        font-size: MaterialTypography.body_medium.font_size;
         vertical-alignment: center;
     }
     VerticalLayout {
@@ -28,7 +29,7 @@ component MadeWithLove inherits HorizontalLayout {
     Text {
         text: @tr("in the Black Forest");
         color: Theme.text-muted;
-        font-size: Theme.font-small;
+        font-size: MaterialTypography.body_medium.font_size;
         vertical-alignment: center;
     }
 }
@@ -54,8 +55,8 @@ export component AboutPage inherits Rectangle {
                     height: about.preferred-height;
 
                     about := VerticalLayout {
-                        padding: 18px;
-                        spacing: 14px;
+                        padding: MaterialStyleMetrics.padding_16;
+                        spacing: MaterialStyleMetrics.spacing_12;
 
                         // The wordmark with how to say it and the version, centered like on the donate page.
                         VerticalLayout {
@@ -69,22 +70,22 @@ export component AboutPage inherits Rectangle {
                             Text {
                                 text: "/flaʊʃ/";
                                 color: Theme.text-muted;
-                                font-size: Theme.font-body;
+                                font-size: MaterialTypography.body_large.font_size;
                                 horizontal-alignment: center;
                                 accessible-role: none;
                             }
                             Text {
                                 text: Store.version;
                                 color: Theme.text-muted;
-                                font-size: Theme.font-small;
-                                font-weight: 600;
+                                font-size: MaterialTypography.label_large.font_size;
+                                font-weight: MaterialTypography.label_large.font_weight;
                                 horizontal-alignment: center;
                             }
                         }
                         Text {
                             text: @tr("A crochet companion. Flausch is German for fluff and sounds like “fl”, then “ow” as in “now”, then “sh”.");
                             color: Theme.text;
-                            font-size: Theme.font-body;
+                            font-size: MaterialTypography.body_large.font_size;
                             wrap: word-wrap;
                         }
                         VerticalLayout {
@@ -92,13 +93,13 @@ export component AboutPage inherits Rectangle {
                             Text {
                                 text: @tr("Logo font: Montez by Astigmatic, Apache License 2.0");
                                 color: Theme.text-muted;
-                                font-size: Theme.font-small;
+                                font-size: MaterialTypography.body_medium.font_size;
                                 wrap: word-wrap;
                             }
                             Text {
                                 text: @tr("Icons: Material Symbols by Google, Apache License 2.0, and Tabler Icons, MIT License");
                                 color: Theme.text-muted;
-                                font-size: Theme.font-small;
+                                font-size: MaterialTypography.body_medium.font_size;
                                 wrap: word-wrap;
                             }
                         }
@@ -139,14 +140,14 @@ export component ChangelogPage inherits Rectangle {
                     height: entry.preferred-height;
 
                     entry := VerticalLayout {
-                        padding: 18px;
-                        spacing: 6px;
+                        padding: MaterialStyleMetrics.padding_16;
+                        spacing: MaterialStyleMetrics.spacing_6;
 
                         Text {
                             text: @tr("Version {}", change.version);
                             color: Theme.text;
-                            font-size: Theme.font-body;
-                            font-weight: 600;
+                            font-size: MaterialTypography.title_medium.font_size;
+                            font-weight: MaterialTypography.title_medium.font_weight;
                         }
                         for point in change.points: Rectangle {
                             height: row.preferred-height;
@@ -159,12 +160,12 @@ export component ChangelogPage inherits Rectangle {
                                 Text {
                                     text: "•";
                                     color: Theme.accent;
-                                    font-size: Theme.font-small;
+                                    font-size: MaterialTypography.body_medium.font_size;
                                 }
                                 Text {
                                     text: point;
                                     color: Theme.text-muted;
-                                    font-size: Theme.font-small;
+                                    font-size: MaterialTypography.body_medium.font_size;
                                     wrap: word-wrap;
                                     horizontal-stretch: 1;
                                 }
@@ -198,8 +199,8 @@ export component DonatePage inherits Rectangle {
                     height: donate.preferred-height;
 
                     donate := VerticalLayout {
-                        padding: 18px;
-                        spacing: 14px;
+                        padding: MaterialStyleMetrics.padding_16;
+                        spacing: MaterialStyleMetrics.spacing_12;
 
                         HorizontalLayout {
                             alignment: center;
@@ -210,7 +211,7 @@ export component DonatePage inherits Rectangle {
                         Text {
                             text: @tr("I develop Flausch on my own, in my spare time, free and without ads or tracking. If it helps you with your projects, I would be happy if you bought me a coffee. Thank you!");
                             color: Theme.text;
-                            font-size: Theme.font-body;
+                            font-size: MaterialTypography.body_large.font_size;
                             wrap: word-wrap;
                         }
                         PillButton {
@@ -225,7 +226,7 @@ export component DonatePage inherits Rectangle {
                         Text {
                             text: @tr("Opens the page in your browser.");
                             color: Theme.text-muted;
-                            font-size: Theme.font-small;
+                            font-size: MaterialTypography.body_medium.font_size;
                             horizontal-alignment: center;
                             wrap: word-wrap;
                         }

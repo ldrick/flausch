@@ -4,7 +4,7 @@ import { Store } from "store.slint";
 
 // The generic widgets of Flausch. Most are thin wrappers around Slint's Material components (ui/material)
 // so the pages keep working while they move over to the Material components directly; the overlays
-// (Dialog, Sheet, TopMenu) stay our own because the Material ones don't handle the phone yet
+// (Sheet, TopMenu) stay our own because the Material ones don't handle the phone yet
 // (safe area, keyboard, width).
 
 export component Icon inherits Image {
@@ -13,6 +13,12 @@ export component Icon inherits Image {
     height: 24px;
     colorize: root.color;
     image-fit: contain;
+}
+
+// The Material state layer of a pressed card or row. Put it first, below the content, with the card's radius.
+export component StateLayer inherits Rectangle {
+    in property <bool> pressed;
+    background: root.pressed ? MaterialPalette.on_surface.with-alpha(10%) : transparent;
 }
 
 export component Wordmark inherits Image {
@@ -476,7 +482,7 @@ export component Suggestions inherits Flickable {
     content-height: self.height;
 
     row := HorizontalLayout {
-        spacing: 8px;
+        spacing: MaterialStyleMetrics.spacing_8;
         for item in root.items: Rectangle {
             border-radius: MaterialStyleMetrics.border_radius_8;
             background: touch.pressed ? MaterialPalette.on_surface.with-alpha(10%) : transparent;
@@ -487,8 +493,8 @@ export component Suggestions inherits Flickable {
             accessible-action-default => { root.pick(item); }
 
             HorizontalLayout {
-                padding-left: 14px;
-                padding-right: 14px;
+                padding-left: MaterialStyleMetrics.padding_16;
+                padding-right: MaterialStyleMetrics.padding_16;
                 Text {
                     text: item;
                     color: MaterialPalette.on_surface;
@@ -592,8 +598,16 @@ export component TopMenu inherits TouchArea {
     in property <length> top: 56px;
     // Distance from the left, for a menu that drops down from a control; negative: at the right edge.
     in property <length> left: -1px;
+    // Distance of the menu's bottom from the bottom of the page, for a menu that opens upwards from a control
+    // near the bottom; negative: it drops down from `top`.
+    in property <length> bottom: -1px;
+    // A tap outside closed it.
+    callback dismissed();
 
-    clicked => { Store.menu-open = false; }
+    clicked => {
+        Store.menu-open = false;
+        root.dismissed();
+    }
 
     // Opens from its top right corner (top left with `left`), growing and fading in.
     property <float> shown;
@@ -602,12 +616,12 @@ export component TopMenu inherits TouchArea {
 
     Rectangle {
         x: root.left >= 0 ? min(root.left, parent.width - self.width - 8px) : parent.width - self.width - 8px;
-        y: root.top;
+        y: root.bottom >= 0 ? parent.height - root.bottom - self.height : root.top;
         width: 240px;
         height: menu.preferred-height;
         opacity: root.shown;
         transform-scale: 0.85 + 0.15 * root.shown;
-        transform-origin: { x: root.left >= 0 ? 0 : self.width, y: 0 };
+        transform-origin: { x: root.left >= 0 ? 0 : self.width, y: root.bottom >= 0 ? self.height : 0 };
         background: MaterialPalette.surface_container;
         border-radius: MaterialStyleMetrics.border_radius_4;
         drop-shadow-blur: 6px;
@@ -633,102 +647,16 @@ export global Keyboard {
     in-out property <length> height;
 }
 
-// Modal sheet with a dimmed backdrop for short questions without text input. Tapping the backdrop
-// dismisses it.
-export component Dialog inherits Rectangle {
-    in property <string> title;
-    in property <string> message;
-    callback dismissed();
-
-    background: Theme.scrim;
-    // Scrim and card fade in, the card grows a little.
-    property <float> shown;
-    animate shown { duration: Theme.anim(Theme.enter-duration); easing: MaterialAnimations.emphasized_easing; }
-    init => { self.shown = 1; }
-    opacity: self.shown;
-
-    TouchArea {
-        clicked => { root.dismissed(); }
-    }
-
-    card := Rectangle {
-        transform-scale: 0.92 + 0.08 * root.shown;
-        width: min(root.width - 40px, 380px);
-        // Scrolls if it doesn't fit, e.g. in landscape.
-        height: min(layout.preferred-height, root.height - 64px);
-        x: (root.width - self.width) / 2;
-        y: (root.height - self.height) / 2;
-        background: MaterialPalette.surface_container_high;
-        border-radius: MaterialStyleMetrics.border_radius_28;
-        // The TalkBack bridge (src/a11y.rs) only exposes what lies inside this card.
-        accessible-role: groupbox;
-        accessible-id: "dialog";
-
-        // Swallow taps so they don't reach the backdrop.
-        TouchArea { }
-
-        Flickable {
-            content-height: layout.preferred-height;
-            interactive: layout.preferred-height > self.height;
-
-            layout := VerticalLayout {
-                width: parent.width;
-                padding: 24px;
-                spacing: 16px;
-
-                Text {
-                    text: root.title;
-                    color: MaterialPalette.on_surface;
-                    font-size: MaterialTypography.headline_small.font_size;
-                    wrap: word-wrap;
-                }
-                if root.message != "": Text {
-                    text: root.message;
-                    color: MaterialPalette.on_surface_variant;
-                    font-size: MaterialTypography.body_medium.font_size;
-                    wrap: word-wrap;
-                }
-                @children
-            }
-        }
-    }
-}
-
-// Two buttons at the bottom of a dialog: dismiss and confirm.
-export component DialogButtons inherits HorizontalLayout {
-    // No confirm button if empty, e.g. for a list that acts on a tap.
-    in property <string> confirm-text;
-    in property <bool> confirm-enabled: true;
-    callback cancel();
-    callback confirm();
-
-    spacing: 8px;
-    alignment: end;
-    padding-top: 8px;
-
-    PillButton {
-        text: @tr("Cancel");
-        kind: ButtonKind.quiet;
-        clicked => { root.cancel(); }
-    }
-    if root.confirm-text != "": PillButton {
-        text: root.confirm-text;
-        kind: ButtonKind.quiet;
-        enabled: root.confirm-enabled;
-        clicked => { root.confirm(); }
-    }
-}
-
 // Top bar with an optional back button, a title and trailing actions as children.
 export component TopBar inherits HorizontalLayout {
     in property <string> title;
     in property <bool> show-back: true;
     callback back();
 
-    height: 64px;
-    padding-left: root.show-back ? 4px : Theme.padding;
-    padding-right: 8px;
-    spacing: 4px;
+    height: MaterialStyleMetrics.size_64;
+    padding-left: root.show-back ? MaterialStyleMetrics.padding_4 : Theme.padding;
+    padding-right: MaterialStyleMetrics.padding_8;
+    spacing: MaterialStyleMetrics.spacing_4;
 
     if root.show-back: VerticalLayout {
         alignment: center;
@@ -840,52 +768,6 @@ export component SectionTitle inherits Text {
     font-weight: MaterialTypography.title_small.font_weight;
 }
 
-// An entry that opens a sub-page.
-export component NavRow inherits Rectangle {
-    in property <string> text;
-    // Small text on the right, e.g. the version.
-    in property <string> detail;
-    callback clicked();
-
-    height: MaterialStyleMetrics.size_56;
-    background: touch.pressed ? MaterialPalette.on_surface.with-alpha(10%) : transparent;
-    accessible-role: button;
-    accessible-label: root.text;
-    accessible-action-default => { root.clicked(); }
-
-    touch := TouchArea {
-        clicked => { root.clicked(); }
-    }
-    HorizontalLayout {
-        padding-left: MaterialStyleMetrics.padding_16;
-        padding-right: MaterialStyleMetrics.padding_16;
-        spacing: 8px;
-
-        Text {
-            text: root.text;
-            color: MaterialPalette.on_surface;
-            font-size: MaterialTypography.body_large.font_size;
-            vertical-alignment: center;
-            horizontal-stretch: 1;
-        }
-        Text {
-            text: root.detail;
-            color: Theme.text-muted;
-            font-size: Theme.font-small;
-            vertical-alignment: center;
-        }
-        VerticalLayout {
-            alignment: center;
-            Icon {
-                source: @image-url("icons/chevron-right.svg");
-                color: Theme.text-muted;
-                width: 20px;
-                height: 20px;
-            }
-        }
-    }
-}
-
 // A thin line between the rows of a card.
 export component Divider inherits Rectangle {
     height: 1px;
@@ -897,47 +779,13 @@ export component Divider inherits Rectangle {
     }
 }
 
-// FAB in Material's default color (primary container), with just its icon. The library's FloatingActionButton is always
-// filled with primary, which is too heavy for Flausch. Pages put it at the bottom right.
-export component Fab inherits Rectangle {
-    in property <string> text;
-    in property <image> icon;
-    callback clicked();
-
-    width: self.height;
-    height: MaterialStyleMetrics.size_56;
-    accessible-role: button;
-    // The text is only for TalkBack (and the tests); the button shows just its icon.
-    accessible-label: root.text;
-    accessible-action-default => { root.clicked(); }
-
-    // Material's elevation 3, but with a stronger shadow in dark mode, where the usual 15–30 % black doesn't show
-    // on the dark background and the button wouldn't look like it floats.
-    Rectangle {
-        border-radius: MaterialStyleMetrics.border_radius_16;
-        background: touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
-        drop-shadow-offset-y: Theme.dark ? 6px : 4px;
-        drop-shadow-blur: Theme.dark ? 14px : 8px;
-        drop-shadow-color: MaterialPalette.shadow_30.with-alpha(Theme.dark ? 0.8 : 0.25);
-    }
-    Image {
-        source: root.icon;
-        colorize: Theme.on-accent-soft;
-        width: MaterialStyleMetrics.icon_size_24;
-        height: self.width;
-    }
-    touch := TouchArea {
-        clicked => { root.clicked(); }
-    }
-}
-
 // Extended FAB (icon and text) in the same tonal color as `Fab`, for the main action of a page.
 export component ExtendedFab inherits Rectangle {
     in property <string> text;
     in property <image> icon;
     // At most this wide; a long text is cut off.
     in property <length> max-size: 360px;
-    // Without it, only the icon shows (like `Fab`), e.g. while the page is scrolled down.
+    // Without it, only the icon shows (Material's small FAB), e.g. while the page is scrolled down.
     in property <bool> expanded: true;
     callback clicked();
 
@@ -950,10 +798,15 @@ export component ExtendedFab inherits Rectangle {
 
     Rectangle {
         border-radius: MaterialStyleMetrics.border_radius_16;
-        background: touch.pressed ? Theme.accent-soft-pressed : Theme.accent-soft;
+        background: Theme.accent-soft;
         drop-shadow-offset-y: Theme.dark ? 6px : 4px;
         drop-shadow-blur: Theme.dark ? 14px : 8px;
         drop-shadow-color: MaterialPalette.shadow_30.with-alpha(Theme.dark ? 0.8 : 0.25);
+
+        StateLayer {
+            border-radius: parent.border-radius;
+            pressed: touch.pressed;
+        }
     }
     layout := HorizontalLayout {
         padding-left: MaterialStyleMetrics.padding_16;
@@ -1037,17 +890,66 @@ export component CollapsibleHeader inherits Rectangle {
     }
 }
 
+// A tonal chip that opens a menu (Material's filter chip with a drop-down arrow), e.g. the status of a project or
+// the part being counted. 32 px high, but taps count 8 px above and below it (48 px).
+export component MenuChip inherits Rectangle {
+    in property <string> text;
+    // Without, it only shows its text (e.g. a single part, nothing to choose).
+    in property <bool> enabled: true;
+    callback clicked();
+
+    height: MaterialStyleMetrics.size_32;
+    width: layout.preferred-width;
+    border-radius: MaterialStyleMetrics.border_radius_8;
+    background: Theme.accent-soft;
+    accessible-role: button;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+
+    StateLayer {
+        border-radius: parent.border-radius;
+        pressed: touch.pressed;
+    }
+    layout := HorizontalLayout {
+        padding-left: MaterialStyleMetrics.padding_12;
+        padding-right: root.enabled ? MaterialStyleMetrics.padding_8 : MaterialStyleMetrics.padding_12;
+        spacing: MaterialStyleMetrics.spacing_4;
+
+        Text {
+            text: root.text;
+            color: Theme.on-accent-soft;
+            font-size: MaterialTypography.label_large.font_size;
+            font-weight: MaterialTypography.label_large.font_weight;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.enabled: VerticalLayout {
+            alignment: center;
+            Icon {
+                source: @image-url("icons/chevron-down.svg");
+                color: Theme.on-accent-soft;
+                width: MaterialStyleMetrics.icon_size_18;
+                height: self.width;
+            }
+        }
+    }
+    touch := TouchArea {
+        y: -8px;
+        height: parent.height + 16px;
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
 // Sizes shared by the cards of the lists on the main tabs.
 export global ListMetrics {
     // The width of the leading element (cover or tile), so the titles of all lists line up.
     out property <length> leading: 54px;
     out property <length> card-height: 96px;
-}
-
-// The Material state layer of a pressed card or row. Put it first, below the content, with the card's radius.
-export component StateLayer inherits Rectangle {
-    in property <bool> pressed;
-    background: root.pressed ? MaterialPalette.on_surface.with-alpha(10%) : transparent;
 }
 
 // The leading element of a list card: a tonal tile with an icon, or with its children (e.g. a size).
@@ -1397,6 +1299,7 @@ export component NavBar inherits Rectangle {
 // Asks before deleting, inline in a form or page instead of in a dialog.
 export component DeleteQuestion inherits Card {
     in property <string> text;
+    in property <string> confirm-text: @tr("Delete"); // or e.g. "Remove", "Reset"; the other button keeps things
     callback keep();
     callback delete();
 
@@ -1404,18 +1307,18 @@ export component DeleteQuestion inherits Card {
     accessible-role: groupbox;
 
     question := VerticalLayout {
-        padding: 18px;
-        spacing: 14px;
+        padding: MaterialStyleMetrics.padding_16;
+        spacing: MaterialStyleMetrics.spacing_12;
 
         Text {
             text: root.text;
             color: Theme.text;
-            font-size: Theme.font-body;
-            font-weight: 600;
+            font-size: MaterialTypography.body_large.font_size;
+            font-weight: MaterialTypography.title_medium.font_weight;
             wrap: word-wrap;
         }
         HorizontalLayout {
-            spacing: 8px;
+            spacing: MaterialStyleMetrics.spacing_8;
             alignment: end;
             PillButton {
                 text: @tr("Keep");
@@ -1423,7 +1326,7 @@ export component DeleteQuestion inherits Card {
                 clicked => { root.keep(); }
             }
             PillButton {
-                text: @tr("Delete");
+                text: root.confirm-text;
                 clicked => { root.delete(); }
             }
         }
@@ -1432,16 +1335,18 @@ export component DeleteQuestion inherits Card {
 
 // Floating controls over a page, like the page navigation of the PDF view.
 export component FloatingPill inherits Rectangle {
-    height: 56px;
+    height: MaterialStyleMetrics.size_56;
     width: layout.preferred-width;
     border-radius: self.height / 2;
-    background: Theme.surface;
-    border-width: 1px;
-    border-color: Theme.border;
+    // Floats like the ⋮ menu: a soft elevation, no border.
+    background: MaterialPalette.surface_container;
+    drop-shadow-blur: 6px;
+    drop-shadow-offset-y: 2px;
+    drop-shadow-color: MaterialPalette.shadow_30;
 
+    // 48 px controls fit with 4 px around them.
     layout := HorizontalLayout {
-        padding-left: 4px;
-        padding-right: 4px;
+        padding: MaterialStyleMetrics.padding_4;
         @children
     }
 }

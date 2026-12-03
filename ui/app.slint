@@ -2,9 +2,9 @@ import { Palette } from "std-widgets.slint";
 import { MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, MaterialWindow } from "@material";
 import { FlauschScheme, Theme, Appearance, LineColor } from "theme.slint";
 import { Store, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize } from "store.slint";
-import { Card, DeleteQuestion, Dialog, DialogButtons, Field, Icon, IconButton, Keyboard, NavBar, NavMotion, PillButton, ButtonKind, Chips, Sheet, TextArea, Wordmark } from "components.slint";
+import { Card, DeleteQuestion, Field, SectionTitle, Icon, IconButton, Keyboard, NavBar, NavMotion, PillButton, ButtonKind, Chips, Sheet, StateLayer, TextArea, Wordmark } from "components.slint";
 import { ListPage } from "pages/list.slint";
-import { MaterialPicker, PatternCard, ProjectPage, SectionTitle, YarnGramsDialog } from "pages/project.slint";
+import { MaterialPicker, PatternCard, ProjectPage, YarnGramsDialog } from "pages/project.slint";
 import { PartPage } from "pages/part.slint";
 import { PdfPage } from "pages/pdf.slint";
 import { PhotoPage, PhotosPage } from "pages/photo.slint";
@@ -165,62 +165,9 @@ component Drawer inherits Rectangle {
     }
 }
 
-component SortDialog inherits Dialog {
-    callback done();
-
-    title: @tr("Sort by");
-    dismissed => { root.done(); }
-
-    VerticalLayout {
-        spacing: 4px;
-
-        for option in [
-            { sort: ProjectSort.recent, label: @tr("Last used") },
-            { sort: ProjectSort.name, label: @tr("Name") },
-            { sort: ProjectSort.newest, label: @tr("Newest") },
-            { sort: ProjectSort.progress, label: @tr("Progress") },
-            { sort: ProjectSort.custom, label: @tr("Custom") },
-        ]: row := Rectangle {
-            property <bool> selected: option.sort == Store.project-sort;
-            height: 56px;
-            border-radius: Theme.radius-small;
-            background: self.selected ? Theme.accent-soft : touch.pressed ? Theme.surface-muted : transparent;
-            accessible-role: button;
-            accessible-label: option.label;
-            accessible-checked: self.selected;
-            accessible-action-default => { touch.clicked(); }
-
-            HorizontalLayout {
-                padding-left: 16px;
-                padding-right: 16px;
-                Text {
-                    text: option.label;
-                    color: Theme.text;
-                    font-size: Theme.font-body;
-                    font-weight: row.selected ? 600 : 400;
-                    vertical-alignment: center;
-                }
-            }
-            touch := TouchArea {
-                clicked => {
-                    Store.set-project-sort(option.sort);
-                    root.done();
-                }
-            }
-        }
-        Text {
-            text: @tr("Hold a project to move it, or drop it on a folder.");
-            color: Theme.text-muted;
-            font-size: Theme.font-small;
-            wrap: word-wrap;
-            horizontal-alignment: center;
-        }
-    }
-}
-
 // The parts added in the new project form.
 component NewParts inherits VerticalLayout {
-    spacing: 16px;
+    spacing: MaterialStyleMetrics.spacing_8;
 
     for part[index] in Store.new-parts: Card {
         height: 64px;
@@ -228,9 +175,9 @@ component NewParts inherits VerticalLayout {
         accessible-label: part.name;
 
         HorizontalLayout {
-            padding-left: 18px;
-            padding-right: 8px;
-            spacing: 8px;
+            padding-left: MaterialStyleMetrics.padding_16;
+            padding-right: MaterialStyleMetrics.padding_4;
+            spacing: MaterialStyleMetrics.spacing_8;
 
             VerticalLayout {
                 alignment: center;
@@ -238,14 +185,14 @@ component NewParts inherits VerticalLayout {
                 Text {
                     text: part.name;
                     color: Theme.text;
-                    font-size: Theme.font-body;
-                    font-weight: 600;
+                    font-size: MaterialTypography.title_medium.font_size;
+                    font-weight: MaterialTypography.title_medium.font_weight;
                     overflow: elide;
                 }
                 if part.rows != "" || part.quantity != "": Text {
                     text: part.rows == "" ? @tr("{} times", part.quantity) : part.quantity == "" ? @tr("{n} row" | "{n} rows" % part.rows.to-float()) : @tr("{n} row, {} times" | "{n} rows, {} times" % part.rows.to-float(), part.quantity);
                     color: Theme.text-muted;
-                    font-size: Theme.font-small;
+                    font-size: MaterialTypography.body_medium.font_size;
                     overflow: elide;
                 }
             }
@@ -536,29 +483,50 @@ component FolderDialog inherits Sheet {
     }
 }
 
-component FolderRow inherits Rectangle {
+// A choice in a list on a sheet (folders, projects): a state layer when pressed and a check on the current one,
+// like the items of a menu.
+component ChoiceRow inherits Rectangle {
     in property <string> label;
+    // Smaller text on the right, e.g. what picking it does.
+    in property <string> detail;
     in property <bool> selected;
     callback clicked();
 
-    height: 56px;
+    height: MaterialStyleMetrics.size_56;
     border-radius: Theme.radius-small;
-    background: root.selected ? Theme.accent-soft : touch.pressed ? Theme.surface-muted : transparent;
     accessible-role: button;
     accessible-label: root.label;
     accessible-checked: root.selected;
     accessible-action-default => { root.clicked(); }
 
+    StateLayer {
+        border-radius: parent.border-radius;
+        pressed: touch.pressed;
+    }
     HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 16px;
+        padding-left: MaterialStyleMetrics.padding_16;
+        padding-right: MaterialStyleMetrics.padding_16;
+        spacing: MaterialStyleMetrics.spacing_12;
         Text {
             text: root.label;
             color: Theme.text;
-            font-size: Theme.font-body;
-            font-weight: root.selected ? 600 : 400;
+            font-size: MaterialTypography.body_large.font_size;
             vertical-alignment: center;
             overflow: elide;
+            horizontal-stretch: 1;
+        }
+        if root.detail != "": Text {
+            text: root.detail;
+            color: Theme.text-muted;
+            font-size: MaterialTypography.body_medium.font_size;
+            vertical-alignment: center;
+        }
+        if root.selected: VerticalLayout {
+            alignment: center;
+            Icon {
+                source: @image-url("icons/check.svg");
+                color: MaterialPalette.primary;
+            }
         }
     }
     touch := TouchArea {
@@ -574,9 +542,9 @@ component FolderPicker inherits Sheet {
     cancel => { root.done(); }
 
     VerticalLayout {
-        spacing: 4px;
+        spacing: MaterialStyleMetrics.spacing_4;
 
-        FolderRow {
+        ChoiceRow {
             label: @tr("No folder");
             selected: Store.current.folder.id == 0;
             clicked => {
@@ -584,13 +552,41 @@ component FolderPicker inherits Sheet {
                 root.done();
             }
         }
-        for folder in Store.folders: FolderRow {
+        for folder in Store.folders: ChoiceRow {
             label: folder.name;
             selected: folder.id == Store.current.folder.id;
             clicked => {
                 Store.move-to-folder(Store.current.id, folder.id);
                 root.done();
             }
+        }
+    }
+}
+
+// A PDF opened from another app: a new project with it, or a project it goes into.
+component IncomingPdfSheet inherits Sheet {
+    title: @tr("Open PDF");
+    confirm-text: @tr("New project");
+    cancel => { Store.discard-incoming(); }
+    confirm => { Store.incoming-to-new-project(); }
+
+    Text {
+        text: Store.has-projects ? @tr("Create a new project with “{}” or add it to a project.", Store.incoming-title)
+            : @tr("Create a new project with “{}”.", Store.incoming-title);
+        color: Theme.text-muted;
+        font-size: MaterialTypography.body_large.font_size;
+        wrap: word-wrap;
+    }
+    if Store.has-projects: SectionTitle {
+        text: @tr("Add to a project");
+    }
+    if Store.has-projects: VerticalLayout {
+        spacing: MaterialStyleMetrics.spacing_4;
+        for project in Store.incoming-projects: ChoiceRow {
+            label: project.name;
+            detail: project.has-pdf ? @tr("Replaces its pattern") : "";
+            accessible-description: self.detail;
+            clicked => { Store.incoming-to-project(project.id); }
         }
     }
 }
@@ -749,23 +745,31 @@ export component App inherits MaterialWindow {
                 bottom-inset: root.safe-area-insets.bottom;
                 done => { root.close-dialog(); }
             }
+            if Store.dialog == DialogKind.incoming-pdf: IncomingPdfSheet {
+                bottom-inset: root.safe-area-insets.bottom;
+            }
 
             if Store.notice != Notice.none: Rectangle {
                 // Rises a little and fades in.
                 property <float> shown;
                 animate shown { duration: Theme.anim(Theme.enter-duration); easing: MaterialAnimations.emphasized_easing; }
                 init => { self.shown = 1; }
+                // A Material snackbar: above the navigation bar and the floating button.
                 opacity: self.shown;
                 x: (parent.width - self.width) / 2;
-                y: parent.height - self.height - 96px + (1 - self.shown) * 16px;
-                width: min(parent.width - 40px, 380px);
-                height: notice-text.preferred-height + 32px;
-                border-radius: Theme.radius;
-                background: Theme.text;
+                y: parent.height - self.height - (Store.top-level ? 80px : 0px) - 88px + (1 - self.shown) * 16px;
+                width: min(parent.width - 2 * Theme.padding, 600px);
+                height: max(MaterialStyleMetrics.size_48, notice-text.preferred-height + 2 * MaterialStyleMetrics.padding_12);
+                border-radius: MaterialStyleMetrics.border_radius_4;
+                background: MaterialPalette.inverse_surface;
+                drop-shadow-blur: 6px;
+                drop-shadow-offset-y: 2px;
+                drop-shadow-color: MaterialPalette.shadow_30;
 
                 notice-text := Text {
-                    x: 20px;
-                    width: parent.width - 40px;
+                    x: MaterialStyleMetrics.padding_16;
+                    width: parent.width - 2 * MaterialStyleMetrics.padding_16;
+                    vertical-alignment: center;
                     text: Store.notice == Notice.pdf-invalid ? @tr("This file could not be opened as a PDF.")
                         : Store.notice == Notice.pdf-render-failed ? @tr("The page could not be displayed.")
                         : Store.notice == Notice.backup-saved ? @tr("Backup saved.")
@@ -780,8 +784,8 @@ export component App inherits MaterialWindow {
                         : Store.notice == Notice.photo-import-failed ? @tr("The photo could not be added.")
                         : Store.notice == Notice.data-too-new ? @tr("Your data comes from a newer version of Flausch. A copy was kept. Please update the app.")
                         : @tr("The PDF could not be imported.");
-                    color: Theme.background;
-                    font-size: Theme.font-body;
+                    color: MaterialPalette.inverse_on_surface;
+                    font-size: MaterialTypography.body_medium.font_size;
                     wrap: word-wrap;
                     accessible-live-region: polite;
                 }
@@ -801,177 +805,6 @@ export component App inherits MaterialWindow {
         }
 
 
-        if Store.dialog == DialogKind.incoming-pdf: Dialog {
-            title: @tr("Open PDF");
-            message: Store.has-projects ? @tr("Create a new project with “{}” or add it to a project.", Store.incoming-title)
-                : @tr("Create a new project with “{}”.", Store.incoming-title);
-            dismissed => { Store.discard-incoming(); }
-
-            if Store.has-projects: Flickable {
-                height: min(targets.preferred-height, 280px);
-                content-height: targets.preferred-height;
-
-                targets := VerticalLayout {
-                    alignment: start;
-                    spacing: 4px;
-
-                    for project in Store.incoming-projects: Rectangle {
-                        height: 56px;
-                        border-radius: Theme.radius-small;
-                        background: target-touch.pressed ? Theme.surface-muted : transparent;
-                        accessible-role: button;
-                        accessible-label: project.name;
-                        accessible-description: project.has-pdf ? @tr("Replaces its pattern") : "";
-                        accessible-action-default => { Store.incoming-to-project(project.id); }
-
-                        HorizontalLayout {
-                            padding-left: 16px;
-                            padding-right: 16px;
-                            spacing: 12px;
-
-                            Text {
-                                text: project.name;
-                                color: Theme.text;
-                                font-size: Theme.font-body;
-                                vertical-alignment: center;
-                                overflow: elide;
-                                horizontal-stretch: 1;
-                            }
-                            if project.has-pdf: Text {
-                                text: @tr("Replaces its pattern");
-                                color: Theme.text-muted;
-                                font-size: Theme.font-small;
-                                vertical-alignment: center;
-                            }
-                        }
-                        target-touch := TouchArea {
-                            clicked => { Store.incoming-to-project(project.id); }
-                        }
-                    }
-                }
-            }
-            DialogButtons {
-                confirm-text: @tr("New project");
-                cancel => { Store.discard-incoming(); }
-                confirm => { Store.incoming-to-new-project(); }
-            }
-        }
-
-
-        if Store.dialog == DialogKind.pick-part: Dialog {
-            title: @tr("Choose part");
-            dismissed => { root.close-dialog(); }
-
-            Flickable {
-                height: min(parts.preferred-height, 336px);
-                content-height: parts.preferred-height;
-
-                parts := VerticalLayout {
-                    alignment: start;
-                    spacing: 4px;
-
-                    for part in Store.parts: Rectangle {
-                        property <bool> active: Store.current.has-active && part.id == Store.current.active.id;
-                        height: 56px;
-                        border-radius: Theme.radius-small;
-                        background: self.active ? Theme.accent-soft : part-touch.pressed ? Theme.surface-muted : transparent;
-                        accessible-role: button;
-                        accessible-label: part.title;
-                        accessible-checked: self.active;
-                        accessible-action-default => {
-                            Store.select-part(part.id);
-                            root.close-dialog();
-                        }
-
-                        HorizontalLayout {
-                            padding-left: 16px;
-                            padding-right: 16px;
-                            spacing: 12px;
-
-                            Text {
-                                text: part.title;
-                                color: Theme.text;
-                                font-size: Theme.font-body;
-                                font-weight: Store.current.has-active && part.id == Store.current.active.id ? 600 : 400;
-                                vertical-alignment: center;
-                                overflow: elide;
-                                horizontal-stretch: 1;
-                            }
-                            Text {
-                                text: part.goal > 0 ? @tr("Row {} of {}", part.row, part.goal) : @tr("Row {}", part.row);
-                                color: Theme.text-muted;
-                                font-size: Theme.font-small;
-                                vertical-alignment: center;
-                            }
-                        }
-                        part-touch := TouchArea {
-                            clicked => {
-                                Store.select-part(part.id);
-                                root.close-dialog();
-                            }
-                        }
-                    }
-                }
-            }
-            HorizontalLayout {
-                alignment: end;
-                PillButton {
-                    text: @tr("Cancel");
-                    kind: ButtonKind.quiet;
-                    clicked => { root.close-dialog(); }
-                }
-            }
-        }
-
-        if Store.dialog == DialogKind.sort: SortDialog {
-            done => { root.close-dialog(); }
-        }
-
-        if Store.dialog == DialogKind.reset: Dialog {
-            title: @tr("Reset counter?");
-            message: Store.part.quantity > 1 ? @tr("The row counter of “{}” goes back to 0, starting again with the first piece.", Store.part.name)
-                : @tr("The row counter of “{}” goes back to 0.", Store.part.name);
-            dismissed => { root.close-dialog(); }
-
-            DialogButtons {
-                confirm-text: @tr("Reset");
-                cancel => { root.close-dialog(); }
-                confirm => {
-                    root.close-dialog();
-                    Store.reset();
-                }
-            }
-        }
-
-        if Store.dialog == DialogKind.remove-pdf: Dialog {
-            title: @tr("Remove pattern?");
-            message: @tr("The PDF is removed from this project. The row counters stay.");
-            dismissed => { root.close-dialog(); }
-
-            DialogButtons {
-                confirm-text: @tr("Remove");
-                cancel => { root.close-dialog(); }
-                confirm => {
-                    root.close-dialog();
-                    Store.remove-pdf();
-                }
-            }
-        }
-
-        if Store.dialog == DialogKind.restore-backup: Dialog {
-            title: @tr("Restore backup?");
-            message: @tr("The backup contains {n} project. It replaces all projects and settings on this device. This cannot be undone." | "The backup contains {n} projects. It replaces all projects and settings on this device. This cannot be undone." % Store.backup-projects);
-            dismissed => { root.close-dialog(); }
-
-            DialogButtons {
-                confirm-text: @tr("Restore");
-                cancel => { root.close-dialog(); }
-                confirm => {
-                    root.close-dialog();
-                    Store.restore-backup();
-                }
-            }
-        }
     }
 
     // Android can't draw TalkBack's focus frame over the native surface, so we draw it here.

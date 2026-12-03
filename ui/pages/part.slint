@@ -1,7 +1,8 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind } from "../store.slint";
 import { Card, DeleteQuestion, IconButton, MenuItem, TopBar, TopMenu } from "../components.slint";
-import { CounterButtons, NextPieceButton, RowCount } from "../counter.slint";
+import { CounterButtons, NextPieceButton, ResetQuestion, RowCount } from "../counter.slint";
+import { MaterialStyleMetrics } from "@material";
 import { PatternCard } from "project.slint";
 
 // The row counter of a part. Editing and deleting it are in the ⋮ menu, like on every page.
@@ -39,9 +40,10 @@ export component PartPage inherits Rectangle {
         VerticalLayout {
             vertical-stretch: 1;
             padding: Theme.padding;
-            padding-top: 8px;
-            spacing: 24px;
+            padding-top: MaterialStyleMetrics.padding_8;
+            spacing: MaterialStyleMetrics.padding_24;
 
+            if Store.dialog == DialogKind.reset: ResetQuestion { }
             Card {
                 vertical-stretch: 1;
                 min-height: 220px;

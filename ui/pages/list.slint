@@ -1,5 +1,5 @@
 import { Theme } from "../theme.slint";
-import { Store, DialogKind, Screen, FolderItem, ProjectItem, ProjectStatus, StatusFilter } from "../store.slint";
+import { Store, DialogKind, Screen, FolderItem, ProjectItem, ProjectSort, ProjectStatus, StatusFilter } from "../store.slint";
 import { Card, Chips, CollapsibleHeader, DeleteQuestion, ExtendedFab, Icon, IconButton, LeadingTile, ListMetrics, MenuItem, MainTopBar, ProgressBar, SectionHeader, StateLayer, TopBar, TopMenu, Wordmark } from "../components.slint";
 import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
@@ -663,6 +663,38 @@ export component ListPage inherits Rectangle {
             clicked => {
                 Store.menu-open = false;
                 Store.dialog = DialogKind.sort;
+            }
+        }
+    }
+
+    // "Sort" from the ⋮ menu: the orders, the current one checked (Back closes it, like a dialog).
+    if Store.dialog == DialogKind.sort: TopMenu {
+        dismissed => { Store.dialog = DialogKind.none; }
+
+        for option in [
+            { sort: ProjectSort.recent, label: @tr("Last used") },
+            { sort: ProjectSort.name, label: @tr("Name") },
+            { sort: ProjectSort.newest, label: @tr("Newest") },
+            { sort: ProjectSort.progress, label: @tr("Progress") },
+            { sort: ProjectSort.custom, label: @tr("Custom") },
+        ]: MenuItem {
+            icon: option.sort == Store.project-sort ? @image-url("../icons/check.svg") : @image-url("");
+            text: option.label;
+            accessible-checked: option.sort == Store.project-sort;
+            clicked => {
+                Store.dialog = DialogKind.none;
+                Store.set-project-sort(option.sort);
+            }
+        }
+        HorizontalLayout {
+            padding-left: MaterialStyleMetrics.padding_12;
+            padding-right: MaterialStyleMetrics.padding_12;
+            padding-top: MaterialStyleMetrics.padding_4;
+            Text {
+                text: @tr("Hold a project to move it, or drop it on a folder.");
+                color: Theme.text-muted;
+                font-size: MaterialTypography.body_small.font_size;
+                wrap: word-wrap;
             }
         }
     }
