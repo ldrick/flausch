@@ -1,6 +1,7 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, YarnItem, YarnLineItem } from "../store.slint";
-import { ButtonKind, Card, DeleteQuestion, Fab, Chip, Field, Icon, IconButton, PillButton, MainTopBar, Sheet, Suggestions, SwatchDot, TextArea, TopBar } from "../components.slint";
+import { Card, Chip, CollapsibleHeader, DeleteQuestion, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MainTopBar, MenuItem, SectionHeader, Sheet, StateLayer, Suggestions, SwatchDot, TextArea, TopBar, TopMenu } from "../components.slint";
+import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
 global YarnText {
     // "a · b", leaving out empty parts.
@@ -53,68 +54,59 @@ component YarnLineCard inherits Card {
     property <bool> has-some: root.line.skeins != "0";
     property <string> detail: YarnText.detail(root.line);
 
-    height: max(88px, content.preferred-height);
-    background: touch.pressed ? Theme.surface-muted : Theme.surface;
+    height: max(72px, content.preferred-height);
     accessible-role: button;
     accessible-label: YarnText.title(root.line) + ", " + YarnText.total(root.line);
     accessible-description: root.detail;
     accessible-action-default => { root.clicked(); }
 
+    StateLayer {
+        border-radius: parent.border-radius;
+        pressed: touch.pressed;
+    }
     touch := TouchArea {
         clicked => { root.clicked(); }
     }
 
     content := HorizontalLayout {
-        padding: 14px;
-        padding-right: 18px;
-        spacing: 16px;
+        padding: MaterialStyleMetrics.padding_12;
+        padding-right: MaterialStyleMetrics.padding_16;
+        spacing: MaterialStyleMetrics.spacing_16;
 
-        // Round badge with a ball of yarn, muted when nothing is left.
-        VerticalLayout {
-            alignment: start;
-            Rectangle {
-                width: 56px;
-                height: 56px;
-                border-radius: self.height / 2;
-                background: root.has-some ? Theme.accent-soft : Theme.surface-muted;
-
-                Icon {
-                    source: @image-url("../icons/yarn.svg");
-                    color: root.has-some ? Theme.on-accent-soft : Theme.text-muted;
-                    width: 30px;
-                    height: 30px;
-                }
-            }
+        // A ball of yarn, muted when nothing is left.
+        LeadingTile {
+            icon: @image-url("../icons/yarn.svg");
+            muted: !root.has-some;
         }
 
         VerticalLayout {
             alignment: center;
-            spacing: 4px;
+            spacing: MaterialStyleMetrics.spacing_4;
             horizontal-stretch: 1;
 
             Text {
                 text: YarnText.title(root.line);
                 color: Theme.text;
-                font-size: Theme.font-body + 1px;
-                font-weight: 600;
+                font-size: MaterialTypography.title_medium.font_size;
+                font-weight: MaterialTypography.title_medium.font_weight;
                 overflow: elide;
             }
             if root.detail != "": Text {
                 text: root.detail;
                 color: Theme.text-muted;
-                font-size: Theme.font-small;
+                font-size: MaterialTypography.body_medium.font_size;
                 overflow: elide;
             }
             if root.line.color-count == 0: Text {
                 text: @tr("No colors yet");
                 color: Theme.text-muted;
-                font-size: Theme.font-small;
+                font-size: MaterialTypography.body_medium.font_size;
             }
             for yarn[index] in root.line.colors: HorizontalLayout {
                 visible: index < root.shown;
                 height: index < root.shown ? self.preferred-height : 0;
-                spacing: 8px;
-                padding-top: index == 0 ? 4px : 0;
+                spacing: MaterialStyleMetrics.spacing_8;
+                padding-top: index == 0 ? MaterialStyleMetrics.padding_4 : 0;
 
                 VerticalLayout {
                     alignment: center;
@@ -126,68 +118,39 @@ component YarnLineCard inherits Card {
                 Text {
                     text: yarn.color;
                     color: Theme.text;
-                    font-size: Theme.font-small;
+                    font-size: MaterialTypography.body_medium.font_size;
                     overflow: elide;
                     horizontal-stretch: 1;
                 }
                 Text {
                     text: YarnText.amount(yarn);
                     color: Theme.text-muted;
-                    font-size: Theme.font-small;
+                    font-size: MaterialTypography.body_medium.font_size;
                     horizontal-stretch: 0;
                 }
             }
             if root.line.colors.length > root.shown: Text {
                 text: @tr("and {} more", root.line.colors.length - root.shown);
                 color: Theme.accent-text;
-                font-size: Theme.font-small;
+                font-size: MaterialTypography.body_medium.font_size;
             }
         }
-    }
-}
 
-// Opens or closes a collapsed section.
-component Expander inherits Rectangle {
-    in property <string> text;
-    in property <string> show-label;
-    in property <string> hide-label;
-    in-out property <bool> open;
-
-    height: 32px;
-    accessible-role: button;
-    accessible-label: root.open ? root.hide-label : root.show-label;
-    accessible-expandable: true;
-    accessible-expanded: root.open;
-    accessible-action-default => { root.open = !root.open; }
-
-    HorizontalLayout {
-        spacing: 6px;
-        Text {
-            text: root.text;
-            color: Theme.text-muted;
-            font-size: Theme.font-small;
-            font-weight: 600;
-            vertical-alignment: center;
-            horizontal-stretch: 0;
-        }
+        // Opens the page of the yarn line.
         VerticalLayout {
             alignment: center;
             Icon {
-                source: root.open ? @image-url("../icons/chevron-up.svg") : @image-url("../icons/chevron-down.svg");
-                color: Theme.text-muted;
-                width: 18px;
-                height: 18px;
+                source: @image-url("../icons/chevron-right.svg");
+                color: MaterialPalette.on_surface_variant;
             }
         }
-        Rectangle { }
-    }
-    TouchArea {
-        clicked => { root.open = !root.open; }
     }
 }
 
 export component StashPage inherits Rectangle {
     property <bool> has-items: Store.yarn-lines.length + Store.used-up-lines.length > 0;
+    // The list is at its top; scrolled down, the floating button shrinks to its icon.
+    property <bool> at-top: true;
 
     VerticalLayout {
         MainTopBar {
@@ -199,15 +162,16 @@ export component StashPage inherits Rectangle {
         }
 
         // Filter by brand, once there is more than one.
+        // Like `Chips`, but with "All" before the brands.
         if Store.yarn-brands.length > 1: Flickable {
-            height: 36px;
+            height: MaterialStyleMetrics.size_32;
             content-width: brands.preferred-width;
             content-height: self.height;
 
             brands := HorizontalLayout {
                 padding-left: Theme.padding;
                 padding-right: Theme.padding;
-                spacing: 8px;
+                spacing: MaterialStyleMetrics.spacing_8;
                 Chip {
                     label: @tr("All");
                     selected: Store.yarn-brand-filter == "";
@@ -224,28 +188,28 @@ export component StashPage inherits Rectangle {
         if root.has-items: Flickable {
             vertical-stretch: 1;
             content-height: list.preferred-height;
+            init => { root.at-top = true; }
+            changed content-y => { root.at-top = self.content-y > -8px; }
 
             list := VerticalLayout {
                 padding: Theme.padding;
-                padding-top: Store.yarn-brands.length > 1 ? 12px : 4px;
+                padding-top: 0;
                 // Leave room for the floating button.
                 padding-bottom: 112px;
                 spacing: Theme.spacing;
                 alignment: start;
 
-                Text {
-                    text: Store.yarn-grams > 0 ? @tr("{} skein, {} g in total" | "{} skeins, {} g in total" % (Store.yarn-skeins == "1" ? 1 : 2), Store.yarn-skeins, Store.yarn-grams)
+                // What is in the stash, as the header of the list.
+                SectionHeader {
+                    title: Store.yarn-grams > 0 ? @tr("{} skein, {} g in total" | "{} skeins, {} g in total" % (Store.yarn-skeins == "1" ? 1 : 2), Store.yarn-skeins, Store.yarn-grams)
                         : @tr("{} skein in total" | "{} skeins in total" % (Store.yarn-skeins == "1" ? 1 : 2), Store.yarn-skeins);
-                    color: Theme.text-muted;
-                    font-size: Theme.font-small;
-                    font-weight: 600;
                 }
                 for line in Store.yarn-lines: YarnLineCard {
                     line: line;
                     clicked => { Store.open-yarn-line(line.id); }
                 }
                 // Yarns without skeins left, e.g. all in projects: out of the way, but still there.
-                if Store.used-up-lines.length > 0: Expander {
+                if Store.used-up-lines.length > 0: CollapsibleHeader {
                     text: @tr("Used up ({})", Store.used-up-lines.length);
                     show-label: @tr("Show used up yarns ({})", Store.used-up-lines.length);
                     hide-label: @tr("Hide used up yarns ({})", Store.used-up-lines.length);
@@ -308,9 +272,11 @@ export component StashPage inherits Rectangle {
         }
     }
 
-    Fab {
+    ExtendedFab {
         x: parent.width - self.width - Theme.padding;
         y: parent.height - self.height - Theme.padding;
+        max-size: parent.width - 2 * Theme.padding;
+        expanded: root.at-top || !root.has-items;
         text: @tr("Add yarn");
         icon: @image-url("../icons/plus.svg");
         clicked => { Store.dialog = DialogKind.add-yarn-line; }
@@ -331,9 +297,9 @@ component ColorRow inherits Card {
     accessible-label: root.yarn.color + ", " + YarnText.amount(root.yarn);
 
     row := HorizontalLayout {
-        padding: 12px;
-        padding-left: 18px;
-        spacing: 4px;
+        padding: MaterialStyleMetrics.padding_12;
+        padding-right: MaterialStyleMetrics.padding_4;
+        spacing: MaterialStyleMetrics.spacing_4;
 
         Rectangle {
             horizontal-stretch: 1;
@@ -342,39 +308,54 @@ component ColorRow inherits Card {
             accessible-description: YarnText.join(root.yarn.form.notes, root.used-in);
             accessible-action-default => { root.edit(); }
 
-            TouchArea {
+            // The state layer covers the whole card up to the − button.
+            StateLayer {
+                x: -MaterialStyleMetrics.padding_12;
+                y: -MaterialStyleMetrics.padding_12;
+                width: parent.width + MaterialStyleMetrics.padding_12;
+                height: root.height;
+                border-top-left-radius: Theme.radius;
+                border-bottom-left-radius: Theme.radius;
+                pressed: edit-touch.pressed;
+            }
+            edit-touch := TouchArea {
                 clicked => { root.edit(); }
             }
             HorizontalLayout {
-                spacing: 10px;
-                VerticalLayout {
+                spacing: MaterialStyleMetrics.spacing_16;
+                // The color as a large swatch in the leading column.
+                HorizontalLayout {
+                    width: ListMetrics.leading;
                     alignment: center;
-                    SwatchDot {
-                        width: 20px;
-                        swatch: root.yarn.form.swatch;
-                        opacity: root.yarn.form.swatch >= 0 ? 1 : 0;
+                    VerticalLayout {
+                        alignment: center;
+                        SwatchDot {
+                            width: MaterialStyleMetrics.size_32;
+                            swatch: root.yarn.form.swatch;
+                            opacity: root.yarn.form.swatch >= 0 ? 1 : 0;
+                        }
                     }
                 }
                 VerticalLayout {
                     alignment: center;
-                    spacing: 2px;
+                    spacing: MaterialStyleMetrics.spacing_2;
                     Text {
                         text: root.yarn.color;
                         color: root.has-some ? Theme.text : Theme.text-muted;
-                        font-size: Theme.font-body;
-                        font-weight: 600;
+                        font-size: MaterialTypography.title_medium.font_size;
+                        font-weight: MaterialTypography.title_medium.font_weight;
                         overflow: elide;
                     }
                     if root.yarn.form.notes != "": Text {
                         text: root.yarn.form.notes;
                         color: Theme.text-muted;
-                        font-size: Theme.font-small;
+                        font-size: MaterialTypography.body_medium.font_size;
                         overflow: elide;
                     }
                     if root.used-in != "": Text {
                         text: root.used-in;
                         color: Theme.accent-text;
-                        font-size: Theme.font-small;
+                        font-size: MaterialTypography.body_medium.font_size;
                         overflow: elide;
                     }
                 }
@@ -390,11 +371,11 @@ component ColorRow inherits Card {
             }
         }
         Text {
-            min-width: 44px;
+            min-width: MaterialStyleMetrics.size_40;
             text: YarnText.number(root.yarn) + (root.yarn.amount.in-grams ? " g" : "");
             color: root.has-some ? Theme.text : Theme.text-muted;
-            font-size: Theme.font-body;
-            font-weight: 600;
+            font-size: MaterialTypography.title_medium.font_size;
+            font-weight: MaterialTypography.title_medium.font_weight;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
@@ -414,9 +395,13 @@ component ColorRow inherits Card {
     }
 }
 
-// A yarn line with all of its colors.
+// A yarn line with all of its colors. Editing and deleting it are in the ⋮ menu, like on every page.
 export component YarnLinePage inherits Rectangle {
     property <YarnLineItem> line: Store.current-yarn-line;
+    // The list is at its top; scrolled down, the floating button shrinks to its icon.
+    property <bool> at-top: true;
+    // "Delete yarn" from the ⋮ menu asks first, above the colors.
+    property <bool> ask-delete;
 
     VerticalLayout {
         TopBar {
@@ -426,9 +411,24 @@ export component YarnLinePage inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 IconButton {
-                    icon: @image-url("../icons/edit.svg");
-                    label: @tr("Edit yarn");
-                    clicked => { Store.dialog = DialogKind.edit-yarn-line; }
+                    icon: @image-url("../icons/more.svg");
+                    label: @tr("More options");
+                    clicked => { Store.menu-open = true; }
+                }
+            }
+        }
+        if root.ask-delete: HorizontalLayout {
+            padding-left: Theme.padding;
+            padding-right: Theme.padding;
+            padding-bottom: Theme.spacing;
+            DeleteQuestion {
+                text: root.line.color-count > 0
+                    ? @tr("Delete this yarn and its {n} color from the stash?" | "Delete this yarn and its {n} colors from the stash?" % root.line.color-count)
+                    : @tr("Delete this yarn from the stash?");
+                keep => { root.ask-delete = false; }
+                delete => {
+                    root.ask-delete = false;
+                    Store.delete-yarn-line(root.line.id);
                 }
             }
         }
@@ -436,10 +436,11 @@ export component YarnLinePage inherits Rectangle {
         Flickable {
             vertical-stretch: 1;
             content-height: colors.preferred-height;
+            changed content-y => { root.at-top = self.content-y > -8px; }
 
             colors := VerticalLayout {
                 padding: Theme.padding;
-                padding-top: 4px;
+                padding-top: MaterialStyleMetrics.padding_4;
                 // Leave room for the floating button.
                 padding-bottom: 112px;
                 spacing: Theme.spacing;
@@ -449,41 +450,41 @@ export component YarnLinePage inherits Rectangle {
                 if YarnText.detail(root.line) != "": Text {
                     text: YarnText.detail(root.line);
                     color: Theme.text-muted;
-                    font-size: Theme.font-body;
+                    font-size: MaterialTypography.body_large.font_size;
                     wrap: word-wrap;
                 }
                 // Notes on the yarn; a tap edits them with the yarn.
                 if root.line.form.notes != "": Card {
                     height: notes.preferred-height;
-                    background: notes-touch.pressed ? Theme.surface-muted : Theme.surface;
                     accessible-role: button;
-                    accessible-label: @tr("Edit yarn");
+                    accessible-label: @tr("Edit notes");
                     accessible-description: root.line.form.notes;
                     accessible-action-default => { Store.dialog = DialogKind.edit-yarn-line; }
 
+                    StateLayer {
+                        border-radius: parent.border-radius;
+                        pressed: notes-touch.pressed;
+                    }
                     notes-touch := TouchArea {
                         clicked => { Store.dialog = DialogKind.edit-yarn-line; }
                     }
                     notes := VerticalLayout {
-                        padding: 18px;
+                        padding: MaterialStyleMetrics.padding_16;
                         Text {
                             text: root.line.form.notes;
                             color: Theme.text;
-                            font-size: Theme.font-body;
+                            font-size: MaterialTypography.body_large.font_size;
                             wrap: word-wrap;
                         }
                     }
                 }
-                if root.line.colors.length > 0: Text {
-                    text: @tr("{} in total", YarnText.total(root.line));
-                    color: Theme.text-muted;
-                    font-size: Theme.font-small;
-                    font-weight: 600;
+                if root.line.colors.length > 0: SectionHeader {
+                    title: @tr("{} in total", YarnText.total(root.line));
                 }
                 if root.line.colors.length == 0: Text {
                     text: @tr("Add the colors you have of this yarn, e.g. Black 112, and how many skeins of each.");
                     color: Theme.text-muted;
-                    font-size: Theme.font-body;
+                    font-size: MaterialTypography.body_large.font_size;
                     wrap: word-wrap;
                 }
                 for yarn in root.line.colors: ColorRow {
@@ -493,32 +494,49 @@ export component YarnLinePage inherits Rectangle {
         }
     }
 
-    Fab {
+    ExtendedFab {
         x: parent.width - self.width - Theme.padding;
         y: parent.height - self.height - Theme.padding;
+        max-size: parent.width - 2 * Theme.padding;
+        expanded: root.at-top;
         text: @tr("Add color");
         icon: @image-url("../icons/plus.svg");
         clicked => { Store.dialog = DialogKind.add-yarn; }
     }
+
+    if Store.menu-open: TopMenu {
+        MenuItem {
+            icon: @image-url("../icons/edit.svg");
+            text: @tr("Edit yarn");
+            clicked => {
+                Store.menu-open = false;
+                Store.dialog = DialogKind.edit-yarn-line;
+            }
+        }
+        MenuItem {
+            icon: @image-url("../icons/trash.svg");
+            text: @tr("Delete yarn");
+            clicked => {
+                Store.menu-open = false;
+                root.ask-delete = true;
+            }
+        }
+    }
 }
 
-// Asks before deleting, right in a form.
 // Adds a yarn line or edits one: what all its colors share. The brand suggests those in the stash.
 export component YarnLineDialog inherits Sheet {
     in property <bool> editing;
     callback done();
 
-    property <bool> confirm-delete;
     property <bool> valid: (hook-from.text.is-empty || Store.valid-hook-size(hook-from.text))
         && (hook-to.text.is-empty || Store.valid-hook-size(hook-to.text));
 
     title: root.editing ? @tr("Edit yarn") : @tr("New yarn");
     confirm-text: root.editing ? @tr("Save") : @tr("Add");
     confirm-enabled: root.valid;
-    delete-label: root.editing ? @tr("Delete yarn") : "";
     cancel => { root.done(); }
     confirm => { root.submit(); }
-    delete => { root.confirm-delete = true; }
 
     function submit() {
         if !root.valid {
@@ -559,17 +577,6 @@ export component YarnLineDialog inherits Sheet {
         }
     }
 
-    if root.confirm-delete: DeleteQuestion {
-        text: Store.current-yarn-line.color-count > 0
-            ? @tr("Delete this yarn and its {n} color from the stash?" | "Delete this yarn and its {n} colors from the stash?" % Store.current-yarn-line.color-count)
-            : @tr("Delete this yarn from the stash?");
-        keep => { root.confirm-delete = false; }
-        delete => {
-            Store.delete-yarn-line(Store.current-yarn-line.id);
-            root.done();
-        }
-    }
-
     brand := Field {
         label: @tr("Brand");
         placeholder: @tr("Brand, e.g. Drops");
@@ -603,7 +610,7 @@ export component YarnLineDialog inherits Sheet {
         accepted => { weight.focus-input(); }
     }
     HorizontalLayout {
-        spacing: 8px;
+        spacing: MaterialStyleMetrics.spacing_8;
         weight := Field {
             label: @tr("Grams per skein");
             placeholder: @tr("g per skein");
@@ -619,7 +626,7 @@ export component YarnLineDialog inherits Sheet {
     }
     // The hook sizes from the label; one is enough.
     HorizontalLayout {
-        spacing: 8px;
+        spacing: MaterialStyleMetrics.spacing_8;
         hook-from := Field {
             label: @tr("Hook from (mm)");
             placeholder: @tr("Hook from (mm)");
@@ -635,8 +642,8 @@ export component YarnLineDialog inherits Sheet {
     }
     if !root.valid: Text {
         text: @tr("Not a hook size");
-        color: Theme.accent-text;
-        font-size: Theme.font-small;
+        color: MaterialPalette.error;
+        font-size: MaterialTypography.body_medium.font_size;
     }
     notes := TextArea {
         height: 140px;
@@ -646,18 +653,59 @@ export component YarnLineDialog inherits Sheet {
     if brand.text.is-empty && name.text.is-empty: Text {
         text: @tr("Without brand and name, the colors go to “Other yarn”, e.g. for leftovers.");
         color: Theme.text-muted;
-        font-size: Theme.font-small;
+        font-size: MaterialTypography.body_medium.font_size;
         wrap: word-wrap;
     }
 }
 
-// The color of a yarn, from a fixed palette, or none.
+// A spot of the swatch picker: a tap anywhere in its cell picks it; the picked one has a check.
+component SwatchSpot inherits Rectangle {
+    in property <length> size;
+    in property <bool> selected;
+    in property <string> label;
+    callback picked();
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.picked(); }
+
+    StateLayer {
+        width: root.size + 8px;
+        height: self.width;
+        border-radius: self.width / 2;
+        pressed: touch.pressed;
+    }
+    @children
+    // In the primary color with a ring, so it shows on every yarn color, white included.
+    if root.selected: Rectangle {
+        width: 24px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Theme.accent;
+        border-width: 2px;
+        border-color: Theme.surface;
+
+        Icon {
+            source: @image-url("../icons/check.svg");
+            color: Theme.on-accent;
+            width: 16px;
+            height: 16px;
+        }
+    }
+    touch := TouchArea {
+        clicked => { root.picked(); }
+    }
+}
+
+// The color of a yarn, from a fixed palette, or none. Each cell is at least 48 px wide, so every spot is
+// easy to tap.
 component SwatchPicker inherits Rectangle {
     in-out property <int> selected: -1;
 
     property <int> columns: 7;
-    property <length> gap: 8px;
-    property <length> size: min(44px, (self.width - (root.columns - 1) * root.gap) / root.columns);
+    property <length> cell: self.width / root.columns;
+    property <length> size: min(40px, root.cell - 8px);
     // In the order of `Theme.yarn-colors`.
     property <[string]> names: [
         @tr("White"), @tr("Cream"), @tr("Beige"), @tr("Camel"), @tr("Brown"), @tr("Black"),
@@ -666,55 +714,51 @@ component SwatchPicker inherits Rectangle {
         @tr("Light blue"), @tr("Blue"), @tr("Navy"), @tr("Turquoise"), @tr("Green"), @tr("Olive"),
     ];
 
-    height: ceil((Theme.yarn-colors.length + 1) / root.columns) * (root.size + root.gap) - root.gap;
+    height: ceil((Theme.yarn-colors.length + 1) / root.columns) * max(root.cell, MaterialStyleMetrics.size_48);
 
     // The first spot is "no color".
-    Rectangle {
+    SwatchSpot {
         x: 0;
         y: 0;
-        width: root.size;
-        height: root.size;
-        border-radius: self.width / 2;
-        border-width: root.selected < 0 ? 3px : 1px;
-        border-color: root.selected < 0 ? Theme.accent : Theme.border;
-        accessible-role: button;
-        accessible-label: @tr("No color");
-        accessible-checked: root.selected < 0;
-        accessible-action-default => { root.selected = -1; }
-
-        Icon {
-            source: @image-url("../icons/close.svg");
-            color: Theme.text-muted;
-            width: 18px;
-            height: 18px;
-        }
-        TouchArea {
-            clicked => { root.selected = -1; }
-        }
-    }
-    for tint[index] in Theme.yarn-colors: Rectangle {
-        x: mod(index + 1, root.columns) * (root.size + root.gap);
-        y: floor((index + 1) / root.columns) * (root.size + root.gap);
-        width: root.size;
-        height: root.size;
-        border-radius: self.width / 2;
-        border-width: root.selected == index ? 3px : 0;
-        border-color: Theme.accent;
-        accessible-role: button;
-        accessible-label: root.names[index];
-        accessible-checked: root.selected == index;
-        accessible-action-default => { root.selected = index; }
+        width: root.cell;
+        height: max(root.cell, MaterialStyleMetrics.size_48);
+        size: root.size;
+        label: @tr("No color");
+        selected: root.selected < 0;
+        picked => { root.selected = -1; }
 
         Rectangle {
-            width: root.selected == index ? parent.width - 10px : parent.width;
+            width: root.size;
+            height: self.width;
+            border-radius: self.width / 2;
+            border-width: 1px;
+            border-color: MaterialPalette.outline;
+
+            if root.selected >= 0: Icon {
+                source: @image-url("../icons/close.svg");
+                color: Theme.text-muted;
+                width: 18px;
+                height: 18px;
+            }
+        }
+    }
+    for tint[index] in Theme.yarn-colors: SwatchSpot {
+        x: mod(index + 1, root.columns) * root.cell;
+        y: floor((index + 1) / root.columns) * max(root.cell, MaterialStyleMetrics.size_48);
+        width: root.cell;
+        height: max(root.cell, MaterialStyleMetrics.size_48);
+        size: root.size;
+        label: root.names[index];
+        selected: root.selected == index;
+        picked => { root.selected = index; }
+
+        Rectangle {
+            width: root.size;
             height: self.width;
             border-radius: self.width / 2;
             background: tint;
             border-width: 1px;
             border-color: Theme.border;
-        }
-        TouchArea {
-            clicked => { root.selected = index; }
         }
     }
 }
@@ -777,7 +821,7 @@ export component YarnDialog inherits Sheet {
     }
 
     HorizontalLayout {
-        spacing: 8px;
+        spacing: MaterialStyleMetrics.spacing_8;
         color := Field {
             horizontal-stretch: 2;
             label: @tr("Color");

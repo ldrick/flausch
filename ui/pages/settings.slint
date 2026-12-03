@@ -1,5 +1,5 @@
-import { ListTile, MaterialPalette, MaterialStyleMetrics, MaterialText, MaterialTypography, OutlineButton, SmallAppBar } from "@material";
-import { Segmented, Switch } from "../components.slint";
+import { MaterialPalette, MaterialStyleMetrics, MaterialText, MaterialTypography, SmallAppBar } from "@material";
+import { ButtonKind, Icon, PillButton, Segmented, StateLayer, Switch } from "../components.slint";
 import { Theme, Appearance, LineColor } from "../theme.slint";
 import { Store, Language, Screen } from "../store.slint";
 
@@ -14,20 +14,36 @@ component ColorSwatch inherits Rectangle {
     width: MaterialStyleMetrics.size_48;
     height: self.width;
     border-radius: self.height / 2;
-    border-width: root.selected ? 3px : 0;
-    border-color: MaterialPalette.primary;
     accessible-role: radio-button;
     accessible-label: root.label;
     accessible-checked: root.selected;
     accessible-action-default => { root.select(); }
 
+    StateLayer {
+        border-radius: parent.border-radius;
+        pressed: touch.pressed;
+    }
     Rectangle {
-        width: MaterialStyleMetrics.size_32;
+        width: MaterialStyleMetrics.size_40;
         height: self.width;
         border-radius: self.height / 2;
         background: Theme.line-color(root.value);
     }
-    TouchArea {
+    // The picked one has a check, like the yarn colors.
+    if root.selected: Rectangle {
+        width: 22px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Theme.surface;
+
+        Icon {
+            source: @image-url("../icons/check.svg");
+            color: Theme.accent;
+            width: 16px;
+            height: 16px;
+        }
+    }
+    touch := TouchArea {
         clicked => { root.select(); }
     }
 }
@@ -43,8 +59,49 @@ component Subheader inherits MaterialText {
     color: MaterialPalette.primary;
 }
 
+// A row of a settings list (like Material's ListTile, whose supporting text can't wrap): the name, a line
+// below it that may take two lines, and the control on the right (children).
+component SettingRow inherits Rectangle {
+    in property <string> text;
+    in property <string> supporting-text;
+    callback clicked();
+
+    min-height: max(MaterialStyleMetrics.size_56, layout.min-height);
+
+    StateLayer {
+        pressed: touch.pressed;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    layout := HorizontalLayout {
+        padding-left: MaterialStyleMetrics.padding_16;
+        padding-right: MaterialStyleMetrics.padding_16;
+        padding-top: MaterialStyleMetrics.padding_8;
+        padding-bottom: MaterialStyleMetrics.padding_8;
+        spacing: MaterialStyleMetrics.spacing_16;
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            MaterialText {
+                text: root.text;
+                style: MaterialTypography.body_large;
+                color: MaterialPalette.on_surface;
+            }
+            if root.supporting-text != "": Text {
+                text: root.supporting-text;
+                color: MaterialPalette.on_surface_variant;
+                font-size: MaterialTypography.body_medium.font_size;
+                wrap: word-wrap;
+            }
+        }
+        @children
+    }
+}
+
 // A setting that is switched on or off. The whole row toggles it.
-component SwitchRow inherits ListTile {
+component SwitchRow inherits SettingRow {
     in property <bool> checked;
     callback toggled();
 
@@ -203,13 +260,22 @@ export component SettingsPage inherits Rectangle {
                 Group {
                     title: @tr("Data");
 
-                    ListTile {
+                    // A sub-page, so a chevron.
+                    SettingRow {
                         text: @tr("Backup");
                         supporting-text: @tr("ZIP file");
                         accessible-role: button;
                         accessible-label: self.text;
                         accessible-action-default => { Store.open-page(Screen.backup); }
                         clicked => { Store.open-page(Screen.backup); }
+
+                        VerticalLayout {
+                            alignment: center;
+                            Icon {
+                                source: @image-url("../icons/chevron-right.svg");
+                                color: MaterialPalette.on_surface_variant;
+                            }
+                        }
                     }
                 }
             }
@@ -237,16 +303,22 @@ export component BackupPage inherits Rectangle {
                 color: MaterialPalette.on_surface_variant;
                 wrap: word-wrap;
             }
+            // Exporting is the main action (tonal), importing replaces it all (outlined).
             HorizontalLayout {
                 spacing: MaterialStyleMetrics.spacing_12;
-                OutlineButton {
+                PillButton {
                     text: @tr("Export");
+                    icon: @image-url("../icons/download.svg");
+                    has-icon: true;
                     horizontal-stretch: 1;
                     enabled: !Store.backup-busy;
                     clicked => { Store.export-backup(); }
                 }
-                OutlineButton {
+                PillButton {
                     text: @tr("Import");
+                    icon: @image-url("../icons/upload.svg");
+                    has-icon: true;
+                    kind: ButtonKind.secondary;
                     horizontal-stretch: 1;
                     enabled: !Store.backup-busy;
                     clicked => { Store.import-backup(); }

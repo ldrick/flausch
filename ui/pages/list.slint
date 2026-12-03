@@ -1,13 +1,7 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, Screen, FolderItem, ProjectItem, ProjectStatus, StatusFilter } from "../store.slint";
-import { Card, Chips, DeleteQuestion, ExtendedFab, Icon, IconButton, MenuItem, MainTopBar, ProgressBar, SectionHeader, TopBar, TopMenu, Wordmark } from "../components.slint";
+import { Card, Chips, CollapsibleHeader, DeleteQuestion, ExtendedFab, Icon, IconButton, LeadingTile, ListMetrics, MenuItem, MainTopBar, ProgressBar, SectionHeader, StateLayer, TopBar, TopMenu, Wordmark } from "../components.slint";
 import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
-
-// The width of the leading element of folder and project cards, so their titles line up.
-global ListMetrics {
-    out property <length> leading: 54px;
-    out property <length> card-height: 96px;
-}
 
 component FolderCard inherits Card {
     in property <FolderItem> folder;
@@ -22,10 +16,9 @@ component FolderCard inherits Card {
     accessible-label: @tr("Folder {}, {n} project" | "Folder {}, {n} projects" % root.folder.count, root.folder.name);
     accessible-action-default => { Store.open-folder(root.folder.id); }
 
-    // State layer while pressed.
-    Rectangle {
+    StateLayer {
         border-radius: parent.border-radius;
-        background: touch.pressed ? MaterialPalette.on_surface.with-alpha(10%) : transparent;
+        pressed: touch.pressed;
     }
     touch := TouchArea {
         clicked => { Store.open-folder(root.folder.id); }
@@ -36,23 +29,8 @@ component FolderCard inherits Card {
         padding-right: MaterialStyleMetrics.padding_16;
         spacing: MaterialStyleMetrics.spacing_16;
 
-        VerticalLayout {
-            alignment: center;
-            HorizontalLayout {
-                width: ListMetrics.leading;
-                alignment: center;
-                Rectangle {
-                    width: MaterialStyleMetrics.size_48;
-                    height: self.width;
-                    border-radius: Theme.radius;
-                    background: Theme.accent-soft;
-
-                    Icon {
-                        source: @image-url("../icons/folder.svg");
-                        color: Theme.on-accent-soft;
-                    }
-                }
-            }
+        LeadingTile {
+            icon: @image-url("../icons/folder.svg");
         }
         VerticalLayout {
             alignment: center;
@@ -118,10 +96,9 @@ component ProjectCard inherits Card {
     property <bool> show-status: Store.status-filter == StatusFilter.all
         && (root.project.status == ProjectStatus.planned || root.project.status == ProjectStatus.paused);
 
-    // State layer while pressed.
-    Rectangle {
+    StateLayer {
         border-radius: parent.border-radius;
-        background: touch.pressed && !root.holding ? MaterialPalette.on_surface.with-alpha(10%) : transparent;
+        pressed: touch.pressed && !root.holding;
     }
     // Below the content, so the continue button gets its own taps.
     touch := TouchArea {
@@ -529,33 +506,14 @@ export component ListPage inherits Rectangle {
                     drop-target: root.drop-target;
                     drag-done => { flick.drag-done(); }
                 }
-                if Store.finished.length > 0: Rectangle {
-                    height: 48px;
+                if Store.finished.length > 0: CollapsibleHeader {
                     // A dragged active card can't go there; out of its way, so it doesn't pass under it.
                     opacity: active-list.dragged >= 0 ? 0 : 1;
                     animate opacity { duration: Theme.anim(150ms); }
-                    accessible-role: button;
-                    accessible-label: Store.finished-open ? @tr("Hide finished projects ({})", Store.finished.length) : @tr("Show finished projects ({})", Store.finished.length);
-                    accessible-expandable: true;
-                    accessible-expanded: Store.finished-open;
-                    accessible-action-default => { Store.finished-open = !Store.finished-open; }
-
-                    SectionHeader {
-                        title: @tr("Finished ({})", Store.finished.length);
-                        padding-right: MaterialStyleMetrics.padding_16;
-
-                        VerticalLayout {
-                            alignment: center;
-                            padding-top: 8px;
-                            Icon {
-                                source: Store.finished-open ? @image-url("../icons/chevron-up.svg") : @image-url("../icons/chevron-down.svg");
-                                color: MaterialPalette.on_surface_variant;
-                            }
-                        }
-                    }
-                    TouchArea {
-                        clicked => { Store.finished-open = !Store.finished-open; }
-                    }
+                    text: @tr("Finished ({})", Store.finished.length);
+                    show-label: @tr("Show finished projects ({})", Store.finished.length);
+                    hide-label: @tr("Hide finished projects ({})", Store.finished.length);
+                    open <=> Store.finished-open;
                 }
                 finished-list := ProjectList {
                     items: Store.finished-open ? Store.finished : [];

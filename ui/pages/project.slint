@@ -1,7 +1,7 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, HookItem, PartItem, ProjectStatus, ProjectYarnItem, YarnAmount, YarnItem } from "../store.slint";
 import { MaterialStyleMetrics, MaterialTypography } from "@material";
-import { Card, Divider, ExtendedFab, Field, Icon, IconButton, MenuItem, ProgressBar, SectionHeader, Sheet, SwatchDot, TopBar, TopMenu } from "../components.slint";
+import { Card, DeleteQuestion, Divider, ExtendedFab, Field, Icon, IconButton, MenuItem, ProgressBar, SectionHeader, Sheet, SwatchDot, TopBar, TopMenu } from "../components.slint";
 import { PhotoTile } from "photo.slint";
 import { HookText } from "hooks.slint";
 
@@ -693,6 +693,8 @@ export component ProjectPage inherits Rectangle {
     property <bool> can-continue: Store.current.status != ProjectStatus.finished && (Store.current.has-pdf || Store.current.has-active);
     property <bool> has-photos: Store.current-photos.length > 0;
     property <bool> has-material: Store.current-yarns.length + Store.current-hooks.length > 0;
+    // "Delete project" from the ⋮ menu asks first, above the page.
+    property <bool> ask-delete;
 
     VerticalLayout {
         TopBar {
@@ -708,6 +710,20 @@ export component ProjectPage inherits Rectangle {
                         root.status-menu = false;
                         Store.menu-open = true;
                     }
+                }
+            }
+        }
+        if root.ask-delete: HorizontalLayout {
+            padding-left: Theme.padding;
+            padding-right: Theme.padding;
+            padding-bottom: Theme.spacing;
+            DeleteQuestion {
+                text: root.has-photos ? @tr("Delete “{}” with its pattern and photos? This cannot be undone.", Store.current.name)
+                    : @tr("Delete “{}” with its pattern? This cannot be undone.", Store.current.name);
+                keep => { root.ask-delete = false; }
+                delete => {
+                    root.ask-delete = false;
+                    Store.delete-project();
                 }
             }
         }
@@ -921,7 +937,7 @@ export component ProjectPage inherits Rectangle {
             text: @tr("Delete project");
             clicked => {
                 Store.menu-open = false;
-                Store.dialog = DialogKind.delete;
+                root.ask-delete = true;
             }
         }
     }
