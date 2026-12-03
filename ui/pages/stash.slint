@@ -655,17 +655,18 @@ component SwatchSpot inherits Rectangle {
         pressed: touch.pressed;
     }
     @children
+    // In the primary color with a ring, so it shows on every yarn color, white included.
     if root.selected: Rectangle {
-        width: 22px;
+        width: 24px;
         height: self.width;
         border-radius: self.width / 2;
-        background: Theme.surface;
-        drop-shadow-blur: 2px;
-        drop-shadow-color: MaterialPalette.shadow_30.with-alpha(0.3);
+        background: Theme.accent;
+        border-width: 2px;
+        border-color: Theme.surface;
 
         Icon {
             source: @image-url("../icons/check.svg");
-            color: Theme.accent;
+            color: Theme.on-accent;
             width: 16px;
             height: 16px;
         }
