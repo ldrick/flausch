@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Renders the knitted launcher icon: the wordmark "Flausch" (Montez, ui/fonts) embroidered in white yarn on bulging
-pink stockinette; the lettering bows with the fabric.
+"""Renders the knitted launcher icon: the wordmark "Flausch" (Montez, ui/fonts) embroidered in gradient yarn on
+bulging white stockinette; the lettering bows with the fabric.
 
 Writes
 - android/res/drawable-nodpi/ic_launcher_knit.png: adaptive icon background (knitted fabric)
@@ -24,10 +24,15 @@ TEXT = "Flausch"
 OUT = 432  # 108dp at xxxhdpi
 SS = 3  # supersampling
 COLUMNS = 9.5  # stitch columns across the 108dp icon
-FABRIC = np.array([0xF0, 0xB9, 0xCE]) / 255
-FABRIC_DARK = np.array([0xB2, 0x4B, 0x73]) / 255
+FABRIC = np.array([1.0, 0.995, 0.985])
+FABRIC_DARK = np.array([0.75, 0.74, 0.73])
 YARN = np.array([0xFF, 0xF8, 0xF2]) / 255
 YARN_DARK = np.array([0xE6, 0xC4, 0xD3]) / 255
+GRADIENT_POSITIONS = [-0.25, -0.125, 0, 0.125, 0.25, 0.375, 0.5]
+GRADIENT_COLORS = np.array([
+    [73, 198, 255], [114, 169, 251], [181, 118, 251], [243, 77, 245],
+    [248, 129, 197], [252, 178, 153], [252, 224, 117],
+]) / 255
 BULGE = 0.45  # how strongly the fabric bows outwards
 WIDTH = 0.62  # width of the lettering in the 108dp icon (tools/logo.py uses the same)
 BOLD = 0.007  # the yarn is a little thicker than the font's strokes, relative to the icon size
@@ -102,7 +107,7 @@ def knit(size, columns):
     lit = np.clip(dome @ LIGHT, 0, 1)
     color *= (0.8 + 0.35 * lit)[..., None]
     color *= (1 - 0.25 * np.clip(np.sqrt(r2) - 0.45, 0, 1) ** 1.5)[..., None]
-    return np.clip(color, 0, 1)
+    return 0.3 + 0.7 * np.clip(color, 0, 1)
 
 
 def lettering(size, width):
@@ -124,7 +129,7 @@ def lettering(size, width):
 
 
 def foreground(size, width):
-    """The lettering in white yarn: a rounded cord, lit like the dome of the fabric, with a soft drop shadow."""
+    """The lettering as a rounded, shaded cord with a soft drop shadow, ready for the gradient."""
     mask = lettering(size, width)
     filled = mask > 0.5
     dist = ndimage.distance_transform_edt(filled)
@@ -152,10 +157,29 @@ def to_image(rgb, alpha=None):
     return Image.fromarray((np.clip(data, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
 
 
+def color_lettering(text):
+    """Apply the diagonal blue-pink-yellow gradient across the visible word, not the icon's safe zone."""
+    data = np.asarray(text).copy()
+    height, width = data.shape[:2]
+    y, x = np.where(data[:, :, 3] > 128)
+    left, right, top, bottom = x.min(), x.max(), y.min(), y.max()
+    u = np.clip((np.arange(width) - left) / (right - left), 0, 1)
+    # Stretch blue and pink to twice their original width, compressing the yellow end.
+    u = np.where(u <= 0.8, u / 2, 0.4 + (u - 0.8) * 3)
+    v = np.clip((np.arange(height) - top) / (bottom - top), 0, 1)
+    position = u[None, :] - 0.25 * v[:, None]
+    gradient = np.stack(
+        [np.interp(position, GRADIENT_POSITIONS, GRADIENT_COLORS[:, channel]) for channel in range(3)],
+        axis=2,
+    )
+    data[:, :, :3] = (data[:, :, :3] * gradient).astype(np.uint8)
+    return Image.fromarray(data, "RGBA")
+
+
 def render(size, width, columns=COLUMNS):
     big = size * SS
     fabric = to_image(knit(big, columns)).resize((size, size), Image.LANCZOS)
-    text = foreground(big, width).resize((size, size), Image.LANCZOS)
+    text = color_lettering(foreground(big, width).resize((size, size), Image.LANCZOS))
     return fabric, text
 
 

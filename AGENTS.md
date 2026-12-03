@@ -96,7 +96,7 @@ ui/
   fonts/              Montez (Apache 2.0) for the wordmark "Flausch"
 tools/release.py      prepares a release (version bump, CHANGELOG.md, F-Droid changelogs) and prints release notes
 tools/logo.py         generates logo/flausch.svg (README) and the monochrome launcher icon from the Montez outlines – never edit those by hand (needs fonttools)
-tools/knit.py         renders the launcher and store icons: "Flausch" embroidered in white on bulging pink knit (needs numpy, scipy, pillow)
+tools/knit.py         renders the launcher and store icons: "Flausch" embroidered in gradient yarn on bulging white knit (needs numpy, scipy, pillow)
 logo/                 the wordmark SVG; logo/cat/ keeps the old cat logo (ball of yarn with cat ears) and its generators
 fastlane/metadata/    F-Droid store texts, icon, screenshots (en-US, de-DE)
 website/              ldrick.github.io/flausch: static HTML (English, de/), deployed by pages.yml via `make site`;
@@ -280,10 +280,10 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
 - Design: Material 3, soft and light. The app is built on Slint Material (`ui/material`, never patched): use its
   components where they fit, and `MaterialPalette`, `MaterialTypography` and `MaterialStyleMetrics` for colors,
   text and sizes (or the `Theme` names that map onto them), never hard-coded colors and not `Palette`. The colors
-  come from `FlauschScheme` in `theme.slint` (seed #DF7FA5, primary #B24B73, light primary containers, nearly
-  neutral surfaces: white cards and fields on a warm off-white); `Theme.dark` follows the appearance setting.
+  come from `FlauschScheme` in `theme.slint` (primary #B24B73, soft pink controls and lavender navigation, nearly
+  neutral surfaces: white cards and fields on an off-white); `Theme.dark` follows the appearance setting.
   Main actions are tonal (soft pink with dark text: `PillButton` primary, `Fab` with just its icon), not filled
-  with primary.
+  with primary. Progress bars use a blue-pink-yellow gradient with contrast against their track.
   Where the library doesn't fit on a phone, our own components keep the Material look: the overlays (`Sheet`,
   `Dialog`, `TopMenu`, notice), `Fab` (primary container), `Segmented` (equal segments), `Switch` (soft, fixed
   size), `Field`/`TextArea` (outlined like MUI, the label moves into the top edge; the search in `MainTopBar` is
@@ -299,10 +299,11 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   and resume by `Controller::apply_motion`; `FLAUSCH_NO_ANIMATIONS=1` on the desktop). UI tests turn motion off.
 - No borders around cards and no hard shadows; layers differ by tone. Only floating elements (FAB, menus) get
   a soft Material elevation.
-- Logo: the wordmark "Flausch" in Montez, no picture. In Slint use a `Text` with `font-family: Theme.font-logo`
-  and `color: Theme.accent` (`Theme.on-accent` on accent backgrounds); `theme.slint` imports the font. The About
+- Logo: the wordmark "Flausch" in Montez, no picture. In Slint use `Wordmark` for the blue-pink-yellow gradient;
+  it shows the generated `logo/flausch.svg`. `theme.slint` imports the font. The About
   page credits the font (Apache 2.0). If the pink changes, update `PINK` in `tools/logo.py` and run it. The
-  launcher and store icons embroider the wordmark in white yarn on bulging pink knitted fabric (`tools/knit.py`).
+  launcher and store icons embroider the wordmark in blue, pink and yellow yarn on bulging white knitted fabric
+  (`tools/knit.py`).
 - Design window: Pixel 9a size, 412×924 logical px (1080×2424 at density 2.625). The AVD "flausch" uses the
   `pixel_9a` profile.
 - `Rectangle` already has a (deprecated) `color` property, so name custom color properties differently

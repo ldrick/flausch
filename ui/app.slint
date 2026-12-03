@@ -2,7 +2,7 @@ import { Palette } from "std-widgets.slint";
 import { MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, MaterialWindow } from "@material";
 import { FlauschScheme, Theme, Appearance, LineColor } from "theme.slint";
 import { Store, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize } from "store.slint";
-import { Card, Dialog, DialogButtons, Field, Icon, IconButton, Keyboard, NavBar, NavMotion, PillButton, ButtonKind, Chips, Sheet, TextArea } from "components.slint";
+import { Card, Dialog, DialogButtons, Field, Icon, IconButton, Keyboard, NavBar, NavMotion, PillButton, ButtonKind, Chips, Sheet, TextArea, Wordmark } from "components.slint";
 import { ListPage } from "pages/list.slint";
 import { MaterialPicker, PatternCard, ProjectPage, SectionTitle, YarnGramsDialog } from "pages/project.slint";
 import { PartPage } from "pages/part.slint";
@@ -122,12 +122,9 @@ component Drawer inherits Rectangle {
             HorizontalLayout {
                 padding-left: MaterialStyleMetrics.padding_16;
                 height: 72px;
-                Text {
-                    text: "Flausch";
-                    color: Theme.accent;
-                    font-family: Theme.font-logo;
+                alignment: start;
+                Wordmark {
                     font-size: 40px;
-                    vertical-alignment: center;
                     accessible-role: none;
                 }
             }

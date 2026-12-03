@@ -1,4 +1,4 @@
-import { FilledButton, IconButton as MaterialIconButton, LinearProgressIndicator, MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, OutlineButton, TextButton, TonalButton } from "@material";
+import { FilledButton, IconButton as MaterialIconButton, MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, OutlineButton, TextButton, TonalButton } from "@material";
 import { Theme } from "theme.slint";
 import { Store } from "store.slint";
 
@@ -13,6 +13,17 @@ export component Icon inherits Image {
     height: 24px;
     colorize: root.color;
     image-fit: contain;
+}
+
+export component Wordmark inherits Image {
+    in property <length> font-size: 56px;
+    source: @image-url("../logo/flausch.svg");
+    width: root.font-size * 2.7;
+    height: root.font-size;
+    image-fit: contain;
+    horizontal-stretch: 0;
+    accessible-role: text;
+    accessible-label: "Flausch";
 }
 
 export component IconButton inherits Rectangle {
@@ -87,7 +98,28 @@ export component Card inherits Rectangle {
     border-radius: MaterialStyleMetrics.border_radius_12;
 }
 
-export component ProgressBar inherits LinearProgressIndicator { }
+export component ProgressBar inherits Rectangle {
+    in property <float> progress;
+    in property <bool> indeterminate;
+
+    height: 6px;
+    border-radius: self.height / 2;
+    background: Theme.dark ? MaterialPalette.surface_variant : MaterialPalette.surface_dim;
+    clip: true;
+    accessible-role: progress-indicator;
+    accessible-value: !root.indeterminate ? root.progress : "";
+    accessible-value-minimum: 0.0;
+    accessible-value-maximum: 1.0;
+
+    fill := Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width * min(1, max(0, root.progress));
+        height: parent.height;
+        border-radius: parent.border-radius;
+        background: Theme.progress-fill;
+    }
+}
 
 // An outlined text field (Material, like MUI's outlined variant): a frame whose label sits in it while the field is
 // empty and moves into a gap in its top edge once it has focus or text. Fields sit on the page background, which
@@ -351,10 +383,8 @@ export component Chip inherits Rectangle {
     callback clicked();
 
     height: MaterialStyleMetrics.size_32;
-    border-radius: MaterialStyleMetrics.border_radius_8;
-    background: root.selected ? MaterialPalette.secondary_container : transparent;
-    border-width: root.selected ? 0 : 1px;
-    border-color: MaterialPalette.outline;
+    border-radius: self.height / 2;
+    background: root.selected ? MaterialPalette.secondary_container : Theme.surface;
     accessible-role: button;
     accessible-label: root.label;
     accessible-checked: root.selected;
@@ -1142,7 +1172,7 @@ component NavTab inherits Rectangle {
         duration: root.moving ? Theme.anim(root.move-duration) : 0ms;
         easing: ease-out;
     }
-    property <color> tint: root.selected ? MaterialPalette.on_secondary_container : MaterialPalette.on_surface_variant;
+    property <color> tint: root.selected ? MaterialPalette.on_tertiary_container : MaterialPalette.on_surface_variant;
     property <bool> hops: root.item.motion != NavMotion.wiggle;
     // Stretch (> 0) and squash (< 0) of the `stretch` hop over its run.
     property <float> stretch: root.item.motion == NavMotion.stretch ? sin(root.t * 360deg) : 0;
@@ -1171,7 +1201,7 @@ component NavTab inherits Rectangle {
         width: root.selected ? 64px : 0;
         height: 32px;
         border-radius: self.height / 2;
-        background: MaterialPalette.secondary_container;
+        background: MaterialPalette.tertiary_container;
         opacity: root.selected ? 1 : 0;
         animate width, opacity {
             duration: Theme.anim(MaterialAnimations.emphasized_decelerate_duration);
