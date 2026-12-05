@@ -1,7 +1,14 @@
 name: Pages
 
 on:
-  # Hold the website until v2.0.0 is published; restore the push trigger as part of #74.
+  push:
+    branches: [main]
+    paths:
+      - website/**
+      - fastlane/metadata/android/*/images/**
+      - ui/fonts/**
+      - Makefile
+      - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions:
