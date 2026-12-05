@@ -95,7 +95,7 @@ component YarnLineCard inherits Card {
                 text: root.detail;
                 color: Theme.text-muted;
                 font-size: MaterialTypography.body_medium.font_size;
-                overflow: elide;
+                wrap: word-wrap;
             }
             if root.line.color-count == 0: Text {
                 text: @tr("No colors yet");
@@ -361,7 +361,7 @@ component ColorRow inherits Card {
                         text: root.used-in;
                         color: Theme.accent-text;
                         font-size: MaterialTypography.body_medium.font_size;
-                        overflow: elide;
+                        wrap: word-wrap;
                     }
                 }
             }

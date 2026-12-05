@@ -934,7 +934,10 @@ fn the_yarn_stash_keeps_yarn_lines_and_colors() {
         &[("Color", "Black"), ("Color no.", "112"), ("Skeins", "3")],
     );
     let line = store(&app).get_current_yarn_line();
-    assert_eq!(line.hooks, "2.50–4.00 mm", "from the smallest");
+    assert_eq!(
+        line.hooks, "2.50\u{2060}–\u{2060}4.00\u{a0}mm",
+        "from the smallest"
+    );
     assert_eq!(line.form.notes, "Washable");
     // Without a number of skeins, it is one; the swatch shows on the card.
     tap(&app, "Add color");
