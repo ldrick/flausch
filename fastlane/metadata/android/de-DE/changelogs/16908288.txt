@@ -1,4 +1,3 @@
-TODO: translate
 • Garnvorrat: Garne und Farben, was du hast und was Projekte planen
 • Häkelnadeln mit US-Größen
 • Garn und Nadeln je Projekt, verbraucht, wenn es fertig ist
@@ -9,4 +8,3 @@ TODO: translate
 • Klarere Projektliste und Projektseite mit Deckblatt der Anleitung
 • Der Reihenzähler stoppt am Ziel
 • Daten einer neueren Version werden nicht überschrieben
-• Yarn details wrap instead of being cut off

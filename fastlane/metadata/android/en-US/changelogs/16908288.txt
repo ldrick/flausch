@@ -8,4 +8,3 @@
 • Clearer project list and project page with the pattern's cover
 • The row counter stops at the goal
 • Data from a newer version is kept, not overwritten
-• Yarn details wrap instead of being cut off
