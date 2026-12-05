@@ -993,6 +993,46 @@ fn skeins_have_one_decimal() {
 }
 
 #[test]
+fn number_fields_keep_to_the_limits() {
+    for (kind, ok, not) in [
+        (
+            NumberKind::Rows,
+            &["1", " 999 "][..],
+            &["0", "1000", "-1", "1.5", "x"][..],
+        ),
+        (NumberKind::Pieces, &["4"], &["1000"]),
+        (NumberKind::Weight, &["1000"], &["1001"]),
+        (NumberKind::Length, &["5000"], &["5001"]),
+        (
+            NumberKind::Skeins,
+            &["0", "2,5", "99"],
+            &["99.5", "2.55", "-1"],
+        ),
+        (
+            NumberKind::HookSize,
+            &["0,5", "3.25", "30 mm"],
+            &["0.4", "30.5", "3.555"],
+        ),
+    ] {
+        for text in ok {
+            assert!(valid_number(kind, text), "{kind:?} {text}");
+        }
+        for text in not {
+            assert!(!valid_number(kind, text), "{kind:?} {text}");
+        }
+    }
+    assert!(valid_yarn_amount("4950", 50, true));
+    assert!(!valid_yarn_amount("4951", 50, true));
+    assert!(!valid_yarn_amount("12.5", 50, true), "whole grams");
+
+    let limits = limits(true);
+    assert_eq!(
+        (limits.hook_min.as_str(), limits.hook_max.as_str()),
+        ("0,5", "30")
+    );
+}
+
+#[test]
 fn the_navigation_bar_switches_main_areas() {
     let h = Harness::new();
     ctl(|c| c.create_project(&named("Scarf")));

@@ -478,20 +478,29 @@ export component PdfPage inherits Rectangle {
                             clicked => { Store.counter-expanded = true; }
                         }
                     }
+                    // With a row goal, a ring around + shows the progress of the current piece (full at the goal).
                     Rectangle {
                         width: MaterialStyleMetrics.size_48;
-                        Rectangle {
+                        accessible-role: button;
+                        accessible-label: @tr("Next row");
+                        accessible-enabled: !Store.part.at-last-row;
+                        accessible-action-default => { Store.increment(); }
+
+                        if Store.part.goal > 0: CircularProgressIndicator {
                             width: MaterialStyleMetrics.size_48;
+                            height: self.width;
+                            progress: Store.part.row / Store.part.goal;
+                        }
+                        Rectangle {
+                            width: Store.part.goal > 0 ? 36px : MaterialStyleMetrics.size_48;
                             height: self.width;
                             border-radius: self.height / 2;
                             background: Theme.accent-soft;
-                            accessible-role: button;
-                            accessible-label: @tr("Next row");
-                            accessible-action-default => { Store.increment(); }
+                            opacity: Store.part.at-last-row ? 0.45 : 1;
 
                             StateLayer {
                                 border-radius: parent.border-radius;
-                                pressed: plus-touch.pressed;
+                                pressed: plus-touch.pressed && !Store.part.at-last-row;
                             }
                             Image {
                                 source: @image-url("../icons/plus.svg");
@@ -499,14 +508,15 @@ export component PdfPage inherits Rectangle {
                                 width: MaterialStyleMetrics.icon_size_24;
                                 height: self.width;
                             }
-                            plus-touch := TouchArea {
-                                pointer-event(event) => {
-                                    if event.kind == PointerEventKind.down {
-                                        Store.tap-feedback();
-                                    }
+                        }
+                        plus-touch := TouchArea {
+                            enabled: !Store.part.at-last-row;
+                            pointer-event(event) => {
+                                if event.kind == PointerEventKind.down {
+                                    Store.tap-feedback();
                                 }
-                                clicked => { Store.increment(); }
                             }
+                            clicked => { Store.increment(); }
                         }
                     }
                 }

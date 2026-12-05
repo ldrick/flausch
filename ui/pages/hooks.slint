@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
-import { Store, DialogKind, HookItem, UsHookSize } from "../store.slint";
-import { Card, DeleteQuestion, ExtendedFab, Field, Icon, LeadingTile, MainTopBar, Sheet, StateLayer, Suggestions } from "../components.slint";
+import { Store, DialogKind, HookItem, NumberKind, UsHookSize } from "../store.slint";
+import { Card, DeleteQuestion, ExtendedFab, Field, Icon, LeadingTile, MainTopBar, NumberHint, Sheet, StateLayer, Suggestions } from "../components.slint";
 import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
 export global HookText {
@@ -189,18 +189,19 @@ export component HookDialog inherits Sheet {
 
     property <bool> confirm-delete;
     property <UsHookSize> us: Store.us-hook-size(size.text);
-    property <bool> sized: Store.valid-hook-size(size.text);
+    property <bool> sized: !size.text.is-empty && Store.valid-number(NumberKind.hook-size, size.text);
+    property <bool> valid: root.sized && brand.valid && kind.valid;
 
     title: root.editing ? @tr("Edit hook") : @tr("New hook");
     confirm-text: root.editing ? @tr("Save") : @tr("Add");
-    confirm-enabled: root.sized;
+    confirm-enabled: root.valid;
     delete-label: root.editing ? @tr("Delete hook") : "";
     cancel => { root.done(); }
     confirm => { root.submit(); }
     delete => { root.confirm-delete = true; }
 
     function submit() {
-        if !root.sized {
+        if !root.valid {
             return;
         }
         let form = {
@@ -239,12 +240,13 @@ export component HookDialog inherits Sheet {
         label: @tr("Size in mm");
         placeholder: @tr("Size in mm, e.g. 3.5");
         input-type: InputType.decimal;
+        error: NumberHint.error(NumberKind.hook-size, self.text);
         accepted => { brand.focus-input(); }
     }
     // The US size of what is typed, so it can be checked against a US pattern.
-    if !size.text.is-empty: Text {
-        text: !root.sized ? @tr("Not a hook size") : root.us.name == "" ? @tr("No US size") : HookText.us(root.us);
-        color: !root.sized ? MaterialPalette.error : Theme.text-muted;
+    if root.sized: Text {
+        text: root.us.name == "" ? @tr("No US size") : HookText.us(root.us);
+        color: Theme.text-muted;
         font-size: MaterialTypography.body_medium.font_size;
         accessible-role: text;
         accessible-label: self.text;
@@ -253,6 +255,7 @@ export component HookDialog inherits Sheet {
     brand := Field {
         label: @tr("Brand");
         placeholder: @tr("Brand, e.g. Clover");
+        max-length: Store.limits.short-name;
         accepted => { kind.focus-input(); }
         changed has-focus => {
             if self.has-focus {
@@ -275,6 +278,7 @@ export component HookDialog inherits Sheet {
     kind := Field {
         label: @tr("Type");
         placeholder: @tr("Type, e.g. ergonomic or Tunisian");
+        max-length: Store.limits.short-name;
         accepted => { root.submit(); }
         changed has-focus => {
             if self.has-focus {

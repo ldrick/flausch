@@ -6,6 +6,28 @@ export enum Language { system, de, en }
 
 export enum DialogKind { none, create, edit, notes, add-part, edit-part, pick-part, sort, reset, remove-pdf, restore-backup, incoming-pdf, create-folder, edit-folder, pick-folder, add-yarn-line, edit-yarn-line, add-yarn, edit-yarn, add-hook, edit-hook, pick-material, yarn-grams }
 
+// What a number field takes (`Store.valid-number`).
+export enum NumberKind { rows, pieces, skeins, weight, length, hook-size }
+
+// The limits of the forms (`model.rs`): numbers, and characters of texts.
+export struct Limits {
+    rows: int,
+    pieces: int,
+    skeins: int,
+    // Grams and meters per skein.
+    weight: int,
+    length: int,
+    // Hook sizes in millimeters as shown, e.g. "0,5" and "30".
+    hook-min: string,
+    hook-max: string,
+    // Project names, names and fibers of yarn lines.
+    long-name: int,
+    // Folders, parts, brands, colors and hook types.
+    short-name: int,
+    color-code: int,
+    notes: int,
+}
+
 // One release in the changelog.
 export struct ChangeItem {
     version: string,
@@ -61,6 +83,8 @@ export struct PartItem {
     piece: int,
     // The current piece is done and another one is left.
     can-next-piece: bool,
+    // The counter stops here: at the goal, or at the limit without one.
+    at-last-row: bool,
 }
 
 // The fields of the part dialog, as typed; empty optional fields mean none.
@@ -464,12 +488,15 @@ export global Store {
     callback set-project-yarn(int, int);
     // The same as typed: grams when the yarn is shown in grams, else skeins, e.g. "1,5".
     callback set-project-yarn-text(int, string);
-    // Whether such an amount can be typed.
-    pure callback valid-yarn-amount(string) -> bool;
+    // Whether such an amount can be typed for a yarn with these units per skein, in grams or skeins.
+    pure callback valid-yarn-amount(string, int, bool) -> bool;
+    // An amount as shown: grams, or skeins like "1,5" (units, units per skein, in grams).
+    pure callback amount-text(int, int, bool) -> string;
     // Adds a hook to the current project (true) or takes it off.
     callback set-project-hook(int, bool);
-    // Whether the hook form takes a size in millimeters as typed.
-    pure callback valid-hook-size(string) -> bool;
+    // Whether a number field takes what is typed (within `limits`).
+    pure callback valid-number(NumberKind, string) -> bool;
+    in property <Limits> limits;
 
     // The counter callbacks act on the active part.
     callback increment();

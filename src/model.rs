@@ -8,6 +8,25 @@ use serde::{Deserialize, Serialize};
 pub const LIBRARY_VERSION: u32 = 3;
 pub const SETTINGS_VERSION: u32 = 1;
 
+/// Limits of what the forms take. `Library::migrate` brings older data into them.
+pub const MAX_ROWS: u32 = 999;
+pub const MAX_PIECES: u32 = 999;
+pub const MAX_SKEINS: u32 = 99;
+/// Grams and meters per skein.
+pub const MAX_WEIGHT: u32 = 1000;
+pub const MAX_LENGTH: u32 = 5000;
+/// Hook sizes in hundredths of a millimeter: 0.5 to 30 mm.
+pub const MIN_HOOK_SIZE: u32 = 50;
+pub const MAX_HOOK_SIZE: u32 = 3000;
+/// Characters: project names, names and fibers of yarn lines.
+pub const LONG_NAME: usize = 60;
+/// Characters: folders, parts, brands, colors and hook types.
+pub const SHORT_NAME: usize = 40;
+/// Characters of a color number.
+pub const CODE_LEN: usize = 20;
+/// Characters of notes.
+pub const NOTES_LEN: usize = 5000;
+
 pub const MIN_ZOOM: f32 = 1.0;
 pub const MAX_ZOOM: f32 = 4.0;
 
@@ -151,10 +170,16 @@ impl Part {
     }
 
     fn edit(&mut self, spec: &PartSpec) {
-        self.name = clean_name(spec.name);
-        self.row_goal = spec.row_goal.filter(|g| *g > 0);
-        self.quantity = spec.quantity.max(1);
+        self.name = clean_name(spec.name, SHORT_NAME);
+        self.row_goal = spec.row_goal.filter(|g| *g > 0).map(|g| g.min(MAX_ROWS));
+        self.quantity = spec.quantity.clamp(1, MAX_PIECES);
         self.pieces_done = self.pieces_done.min(self.quantity - 1);
+        self.row = self.row.min(self.last_row());
+    }
+
+    /// The counter stops here: at the goal, or at `MAX_ROWS` without one.
+    pub fn last_row(&self) -> u32 {
+        self.row_goal.unwrap_or(MAX_ROWS)
     }
 
     /// Whether the current piece is done (its goal reached, or any row without a goal) and
@@ -334,6 +359,7 @@ impl ProjectYarn {
     }
 
     fn set_units(&mut self, units: u32, unit: u32) {
+        let units = units.min(MAX_SKEINS.saturating_mul(unit));
         self.skeins = units / unit;
         self.opened = units % unit;
     }
@@ -442,17 +468,17 @@ pub struct YarnLine {
 
 impl YarnLine {
     fn edit(&mut self, spec: &YarnLineSpec) {
-        self.brand = clean_name(spec.brand);
-        self.name = clean_name(spec.name);
-        self.fiber = clean_name(spec.fiber);
-        self.weight = spec.weight.filter(|w| *w > 0);
-        self.length = spec.length.filter(|l| *l > 0);
+        self.brand = clean_name(spec.brand, SHORT_NAME);
+        self.name = clean_name(spec.name, LONG_NAME);
+        self.fiber = clean_name(spec.fiber, LONG_NAME);
+        self.weight = spec.weight.filter(|w| *w > 0).map(|w| w.min(MAX_WEIGHT));
+        self.length = spec.length.filter(|l| *l > 0).map(|l| l.min(MAX_LENGTH));
         let (from, to) = (valid_hook_size(spec.hooks.0), valid_hook_size(spec.hooks.1));
         self.hooks = match (from.or(to), to.or(from)) {
             (Some(a), Some(b)) => Some((a.min(b), a.max(b))),
             _ => None,
         };
-        self.notes = spec.notes.trim().to_string();
+        self.notes = clean_notes(spec.notes);
     }
 
     /// Brand and name, e.g. "Schachenmayr Catania"; empty for leftovers.
@@ -538,6 +564,7 @@ impl Yarn {
 
     fn set_units(&mut self, units: u32) {
         let unit = self.unit();
+        let units = units.min(MAX_SKEINS.saturating_mul(unit));
         self.quantity = units / unit;
         self.opened = units % unit;
     }
@@ -558,13 +585,13 @@ impl Yarn {
     }
 
     fn edit(&mut self, spec: &YarnSpec) {
-        self.color = clean_name(spec.color);
-        self.color_code = clean_name(spec.color_code);
+        self.color = clean_name(spec.color, SHORT_NAME);
+        self.color_code = clean_name(spec.color_code, CODE_LEN);
         self.swatch = spec
             .swatch
             .filter(|s| SWATCHES.contains(s))
             .map(str::to_string);
-        self.notes = spec.notes.trim().to_string();
+        self.notes = clean_notes(spec.notes);
         self.set_units(spec.amount);
     }
 
@@ -608,9 +635,6 @@ pub struct Hook {
     #[serde(default)]
     pub created: u64,
 }
-
-/// The largest hook size the form takes: 50 mm.
-pub const MAX_HOOK_SIZE: u32 = 5000;
 
 /// US size of a hook: the letter and number, and whether it is a steel hook (thread crochet),
 /// whose numbers count the other way.
@@ -674,8 +698,8 @@ impl Hook {
         if let Some(size) = valid_hook_size(spec.size) {
             self.size = size;
         }
-        self.brand = clean_name(spec.brand);
-        self.kind = clean_name(spec.kind);
+        self.brand = clean_name(spec.brand, SHORT_NAME);
+        self.kind = clean_name(spec.kind, SHORT_NAME);
     }
 
     /// Brand and kind, e.g. "Clover Amour"; empty if neither is known.
@@ -696,9 +720,9 @@ pub fn us_hook_size(size: u32) -> Option<UsHookSize> {
         .map(|&(_, name, steel)| UsHookSize { name, steel })
 }
 
-/// The size if the form takes it: more than 0, up to `MAX_HOOK_SIZE`.
+/// The size if the form takes it: from `MIN_HOOK_SIZE` to `MAX_HOOK_SIZE`.
 pub fn valid_hook_size(size: Option<u32>) -> Option<u32> {
-    size.filter(|s| (1..=MAX_HOOK_SIZE).contains(s))
+    size.filter(|s| (MIN_HOOK_SIZE..=MAX_HOOK_SIZE).contains(s))
 }
 
 /// A folder on the project list. Folders don't nest.
@@ -781,6 +805,7 @@ impl Library {
                 }
             }
         }
+        self.apply_limits();
         // Links to yarns and hooks that are gone.
         let yarns: Vec<u64> = self.yarns.iter().map(|y| y.id).collect();
         let hooks: Vec<u64> = self.hooks.iter().map(|h| h.id).collect();
@@ -789,6 +814,74 @@ impl Library {
             project.hooks.retain(|h| hooks.contains(h));
         }
         self.version = LIBRARY_VERSION;
+    }
+
+    /// Brings data from before the limits of the forms (or edited by hand) into them, e.g. rows past
+    /// the goal or 500 skeins. Safe to run again.
+    fn apply_limits(&mut self) {
+        for project in &mut self.projects {
+            project.name = clean_name(&project.name, LONG_NAME);
+            project.notes = clean_notes(&project.notes);
+            for part in &mut project.parts {
+                let name = part.name.clone();
+                part.edit(&PartSpec {
+                    name: &name,
+                    row_goal: part.row_goal,
+                    quantity: part.quantity,
+                });
+            }
+        }
+        for folder in &mut self.folders {
+            folder.name = clean_name(&folder.name, SHORT_NAME);
+        }
+        let lines: Vec<YarnLine> = self.yarn_lines.clone();
+        for line in &lines {
+            self.edit_yarn_line(
+                line.id,
+                &YarnLineSpec {
+                    brand: &line.brand,
+                    name: &line.name,
+                    fiber: &line.fiber,
+                    weight: line.weight,
+                    length: line.length,
+                    hooks: line.hooks.map_or((None, None), |(from, to)| {
+                        let clamp = |s: u32| Some(s.clamp(MIN_HOOK_SIZE, MAX_HOOK_SIZE));
+                        (clamp(from), clamp(to))
+                    }),
+                    notes: &line.notes,
+                },
+            );
+        }
+        for yarn in &mut self.yarns {
+            let (color, code, notes, swatch) = (
+                yarn.color.clone(),
+                yarn.color_code.clone(),
+                yarn.notes.clone(),
+                yarn.swatch.clone(),
+            );
+            yarn.edit(&YarnSpec {
+                color: &color,
+                color_code: &code,
+                swatch: swatch.as_deref(),
+                notes: &notes,
+                amount: yarn.units(),
+            });
+        }
+        for project in &mut self.projects {
+            for used in &mut project.yarns {
+                let unit = self
+                    .yarns
+                    .iter()
+                    .find(|y| y.id == used.yarn)
+                    .map_or(10, Yarn::unit);
+                used.set_units(used.units(unit), unit);
+            }
+        }
+        for hook in &mut self.hooks {
+            hook.size = hook.size.clamp(MIN_HOOK_SIZE, MAX_HOOK_SIZE);
+            hook.brand = clean_name(&hook.brand, SHORT_NAME);
+            hook.kind = clean_name(&hook.kind, SHORT_NAME);
+        }
     }
 
     fn next_id(&mut self) -> u64 {
@@ -803,7 +896,7 @@ impl Library {
         let position = self.projects.iter().map(|p| p.position).min().unwrap_or(1) - 1;
         self.projects.push(Project {
             id,
-            name: clean_name(name),
+            name: clean_name(name, LONG_NAME),
             parts: Vec::new(),
             active_part: None,
             pdf: None,
@@ -841,7 +934,7 @@ impl Library {
 
     pub fn rename(&mut self, id: u64, name: &str, now: u64) -> bool {
         self.touch(id, now)
-            .map(|p| p.name = clean_name(name))
+            .map(|p| p.name = clean_name(name, LONG_NAME))
             .is_some()
     }
 
@@ -874,7 +967,7 @@ impl Library {
     /// Keeps line breaks, but drops whitespace at the start and end.
     pub fn set_notes(&mut self, id: u64, notes: &str, now: u64) -> bool {
         self.touch(id, now)
-            .map(|p| notes.trim().clone_into(&mut p.notes))
+            .map(|p| p.notes = clean_notes(notes))
             .is_some()
     }
 
@@ -947,7 +1040,12 @@ impl Library {
     }
 
     pub fn increment(&mut self, project: u64, part: u64, now: u64) -> Option<u32> {
-        self.count(project, part, now, |p| p.row = p.row.saturating_add(1))
+        let part = self.get(project)?.part(part)?;
+        if part.row >= part.last_row() {
+            return None;
+        }
+        let id = part.id;
+        self.count(project, id, now, |p| p.row += 1)
     }
 
     /// One row back; at row 0 of a later piece, back to the last row of the piece before.
@@ -996,7 +1094,7 @@ impl Library {
         let id = self.next_id();
         self.folders.push(Folder {
             id,
-            name: clean_name(name),
+            name: clean_name(name, SHORT_NAME),
         });
         id
     }
@@ -1005,7 +1103,7 @@ impl Library {
         self.folders
             .iter_mut()
             .find(|f| f.id == id)
-            .map(|f| f.name = clean_name(name))
+            .map(|f| f.name = clean_name(name, SHORT_NAME))
             .is_some()
     }
 
@@ -1498,11 +1596,25 @@ fn contains(texts: &[&String], query: &str) -> bool {
 
 /// Equal names, ignoring case and extra spaces.
 pub fn same_name(a: &str, b: &str) -> bool {
-    clean_name(a).to_lowercase() == clean_name(b).to_lowercase()
+    clean_name(a, usize::MAX).to_lowercase() == clean_name(b, usize::MAX).to_lowercase()
 }
 
-fn clean_name(name: &str) -> String {
-    name.split_whitespace().collect::<Vec<_>>().join(" ")
+/// Without extra spaces, and at most `max` characters.
+fn clean_name(name: &str, max: usize) -> String {
+    let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
+    clip(&name, max).trim_end().to_string()
+}
+
+/// Keeps line breaks, but drops whitespace at the start and end; at most `NOTES_LEN` characters.
+fn clean_notes(notes: &str) -> String {
+    clip(notes.trim(), NOTES_LEN).trim_end().to_string()
+}
+
+/// The first `max` characters.
+fn clip(text: &str, max: usize) -> &str {
+    text.char_indices()
+        .nth(max)
+        .map_or(text, |(i, _)| &text[..i])
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -2617,6 +2729,130 @@ mod tests {
         assert_eq!(part(&lib).pieces_done, 1);
         lib.reset(id, leg, 12);
         assert_eq!((part(&lib).pieces_done, part(&lib).row), (0, 0));
+    }
+
+    #[test]
+    fn the_counter_stops_at_the_goal() {
+        let mut lib = Library::default();
+        let id = lib.create("Hase", 1);
+        let head = lib
+            .add_part(id, &PartSpec::new("Kopf", Some(2)), 2)
+            .unwrap();
+        assert_eq!(lib.increment(id, head, 3), Some(1));
+        assert_eq!(lib.increment(id, head, 4), Some(2));
+        assert_eq!(lib.increment(id, head, 5), None, "the goal is reached");
+        assert_eq!(lib.get(id).unwrap().updated, 4, "nothing changed");
+
+        // A lower goal moves the row down, a larger one than allowed stops at the limit.
+        lib.edit_part(id, head, &PartSpec::new("Kopf", Some(1)), 6);
+        assert_eq!(lib.get(id).unwrap().part(head).unwrap().row, 1);
+        let spec = PartSpec {
+            quantity: 5000,
+            ..PartSpec::new("Kopf", Some(5000))
+        };
+        lib.edit_part(id, head, &spec, 7);
+        let part = lib.get(id).unwrap().part(head).unwrap();
+        assert_eq!((part.row_goal, part.quantity), (Some(MAX_ROWS), MAX_PIECES));
+
+        // Without a goal at `MAX_ROWS`.
+        let ear = lib.add_part(id, &PartSpec::new("Ohr", None), 8).unwrap();
+        lib.get_mut(id).unwrap().part_mut(ear).unwrap().row = MAX_ROWS - 1;
+        assert_eq!(lib.increment(id, ear, 9), Some(MAX_ROWS));
+        assert_eq!(lib.increment(id, ear, 10), None);
+    }
+
+    #[test]
+    fn forms_keep_to_the_limits() {
+        let mut lib = Library::default();
+        let long = "a".repeat(100);
+        let id = lib.create(&long, 1);
+        assert_eq!(lib.get(id).unwrap().name.chars().count(), LONG_NAME);
+        lib.set_notes(id, &"ü".repeat(6000), 2);
+        assert_eq!(lib.get(id).unwrap().notes.chars().count(), NOTES_LEN);
+        let folder = lib.create_folder(&long);
+        assert_eq!(lib.folder(folder).unwrap().name.chars().count(), SHORT_NAME);
+        assert_eq!(clean_name("ab  cd", 3), "ab", "no space at the end");
+
+        let spec = YarnLineSpec {
+            brand: &long,
+            name: &long,
+            weight: Some(2000),
+            length: Some(9000),
+            ..YarnLineSpec::default()
+        };
+        let line = lib.add_yarn_line(&spec, 3);
+        let stored = lib.yarn_line(line).unwrap();
+        assert_eq!(
+            (stored.brand.len(), stored.name.len()),
+            (SHORT_NAME, LONG_NAME)
+        );
+        assert_eq!(
+            (stored.weight, stored.length),
+            (Some(MAX_WEIGHT), Some(MAX_LENGTH))
+        );
+        let color = YarnSpec {
+            color: "Rosa",
+            color_code: &long,
+            amount: 500 * MAX_WEIGHT,
+            ..YarnSpec::default()
+        };
+        let rosa = lib.add_yarn(line, &color, 4).unwrap();
+        let yarn = lib.yarn(rosa).unwrap();
+        assert_eq!((yarn.quantity, yarn.opened), (MAX_SKEINS, 0));
+        assert_eq!(yarn.color_code.len(), CODE_LEN);
+
+        for size in [0, 40, 3001, 9999] {
+            assert_eq!(valid_hook_size(Some(size)), None, "{size}");
+        }
+        assert_eq!(valid_hook_size(Some(50)), Some(50));
+        assert_eq!(valid_hook_size(Some(3000)), Some(3000));
+    }
+
+    #[test]
+    fn migrate_brings_old_data_into_the_limits() {
+        let long = "x".repeat(80);
+        let json = format!(
+            r#"{{"version":3,"next_id":9,"projects":[
+            {{"id":1,"name":"{long}","created":1,"updated":1,"status":"finished",
+              "parts":[{{"id":2,"name":"Kopf","row":20,"row_goal":14}},
+                       {{"id":3,"name":"Ohr","row":5000,"quantity":2000,"pieces_done":1500}}],
+              "yarns":[{{"yarn":6,"skeins":300}}]}}],
+            "folders":[{{"id":4,"name":"{long}"}}],
+            "yarn_lines":[{{"id":5,"name":"Catania","weight":2000,"hooks":[10,9000]}}],
+            "yarns":[{{"id":6,"line":5,"color":"Rosa","quantity":500}}],
+            "hooks":[{{"id":7,"size":99900}},{{"id":8,"size":10,"brand":"{long}"}}]}}"#
+        );
+        let mut lib: Library = serde_json::from_str(&json).unwrap();
+        lib.migrate();
+        let project = lib.get(1).unwrap();
+        assert_eq!(project.name.len(), LONG_NAME);
+        assert_eq!(project.part(2).unwrap().row, 14, "rows past the goal");
+        let ear = project.part(3).unwrap();
+        assert_eq!(
+            (ear.row, ear.quantity, ear.pieces_done),
+            (MAX_ROWS, MAX_PIECES, MAX_PIECES - 1)
+        );
+        assert_eq!(lib.folder(4).unwrap().name.len(), SHORT_NAME);
+        let line = lib.yarn_line(5).unwrap();
+        assert_eq!(
+            (line.weight, line.hooks),
+            (Some(MAX_WEIGHT), Some((MIN_HOOK_SIZE, MAX_HOOK_SIZE)))
+        );
+        let yarn = lib.yarn(6).unwrap();
+        assert_eq!(
+            (yarn.quantity, yarn.opened),
+            (MAX_SKEINS, 0),
+            "skeins stay skeins"
+        );
+        let used = lib.get(1).unwrap().yarns[0];
+        assert_eq!((used.skeins, used.opened), (MAX_SKEINS, 0));
+        let sizes: Vec<_> = lib.hooks.iter().map(|h| h.size).collect();
+        assert_eq!(sizes, [MAX_HOOK_SIZE, MIN_HOOK_SIZE]);
+        assert_eq!(lib.hooks[1].brand.len(), SHORT_NAME);
+
+        let before = lib.clone();
+        lib.migrate();
+        assert_eq!(lib, before, "safe to run again");
     }
 
     #[test]

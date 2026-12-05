@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
-import { Store, DialogKind, YarnItem, YarnLineItem } from "../store.slint";
-import { Card, Chip, CollapsibleHeader, DeleteQuestion, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MainTopBar, MenuItem, SectionHeader, Sheet, StateLayer, Suggestions, SwatchDot, TextArea, TopBar, TopMenu } from "../components.slint";
+import { Store, DialogKind, NumberKind, YarnItem, YarnLineItem } from "../store.slint";
+import { Card, Chip, CollapsibleHeader, DeleteQuestion, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MainTopBar, MenuItem, NumberHint, RepeatButton, SectionHeader, Sheet, StateLayer, Suggestions, SwatchDot, TextArea, TopBar, TopMenu } from "../components.slint";
 import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
 global YarnText {
@@ -283,11 +283,16 @@ export component StashPage inherits Rectangle {
     }
 }
 
-// A color on the page of its yarn line: a tap edits it; − and + take a skein out or put one in.
+// A color on the page of its yarn line: a tap edits it; − and + take a skein out or put one in, and repeat
+// while held. Held, they count on screen (`pending`) and save once released.
 component ColorRow inherits Card {
     in property <YarnItem> yarn;
 
-    property <bool> has-some: root.yarn.amount.units > 0;
+    // Units while − or + is held; -1 otherwise.
+    property <int> pending: -1;
+    property <int> units: root.pending >= 0 ? root.pending : root.yarn.amount.units;
+    property <int> unit: root.yarn.amount.unit;
+    property <bool> has-some: root.units > 0;
     property <string> used-in: YarnText.join(
         root.yarn.planned.units > 0 ? YarnText.planned(root.yarn) : "",
         root.yarn.projects == "" ? "" : @tr("Used in {}", root.yarn.projects));
@@ -363,16 +368,18 @@ component ColorRow inherits Card {
         }
         VerticalLayout {
             alignment: center;
-            IconButton {
+            RepeatButton {
                 icon: @image-url("../icons/minus.svg");
                 label: @tr("One skein less of {}", root.yarn.color);
                 enabled: root.has-some;
-                clicked => { Store.set-yarn-units(root.yarn.id, max(0, root.yarn.amount.units - root.yarn.amount.unit)); }
+                clicked => { root.pending = max(0, root.units - root.unit); }
+                released => { root.save(); }
             }
         }
         Text {
             min-width: MaterialStyleMetrics.size_40;
-            text: YarnText.number(root.yarn) + (root.yarn.amount.in-grams ? " g" : "");
+            text: (root.pending >= 0 ? Store.amount-text(root.pending, root.unit, root.yarn.amount.in-grams) : YarnText.number(root.yarn))
+                + (root.yarn.amount.in-grams ? " g" : "");
             color: root.has-some ? Theme.text : Theme.text-muted;
             font-size: MaterialTypography.title_medium.font_size;
             font-weight: MaterialTypography.title_medium.font_weight;
@@ -381,11 +388,20 @@ component ColorRow inherits Card {
         }
         VerticalLayout {
             alignment: center;
-            IconButton {
+            RepeatButton {
                 icon: @image-url("../icons/plus.svg");
                 label: @tr("One skein more of {}", root.yarn.color);
-                clicked => { Store.set-yarn-units(root.yarn.id, root.yarn.amount.units + root.yarn.amount.unit); }
+                enabled: root.units < Store.limits.skeins * root.unit;
+                clicked => { root.pending = min(Store.limits.skeins * root.unit, root.units + root.unit); }
+                released => { root.save(); }
             }
+        }
+    }
+
+    function save() {
+        if root.pending >= 0 {
+            Store.set-yarn-units(root.yarn.id, root.pending);
+            root.pending = -1;
         }
     }
 
@@ -529,8 +545,8 @@ export component YarnLineDialog inherits Sheet {
     in property <bool> editing;
     callback done();
 
-    property <bool> valid: (hook-from.text.is-empty || Store.valid-hook-size(hook-from.text))
-        && (hook-to.text.is-empty || Store.valid-hook-size(hook-to.text));
+    property <bool> valid: brand.valid && name.valid && fiber.valid && weight.valid && length.valid
+        && hook-from.valid && hook-to.valid && notes.valid;
 
     title: root.editing ? @tr("Edit yarn") : @tr("New yarn");
     confirm-text: root.editing ? @tr("Save") : @tr("Add");
@@ -580,6 +596,7 @@ export component YarnLineDialog inherits Sheet {
     brand := Field {
         label: @tr("Brand");
         placeholder: @tr("Brand, e.g. Drops");
+        max-length: Store.limits.short-name;
         accepted => { name.focus-input(); }
         changed has-focus => {
             if self.has-focus {
@@ -602,11 +619,13 @@ export component YarnLineDialog inherits Sheet {
     name := Field {
         label: @tr("Yarn");
         placeholder: @tr("Yarn, e.g. Paris");
+        max-length: Store.limits.long-name;
         accepted => { fiber.focus-input(); }
     }
     fiber := Field {
         label: @tr("Fiber");
         placeholder: @tr("Fiber, e.g. 100% cotton");
+        max-length: Store.limits.long-name;
         accepted => { weight.focus-input(); }
     }
     HorizontalLayout {
@@ -615,12 +634,14 @@ export component YarnLineDialog inherits Sheet {
             label: @tr("Grams per skein");
             placeholder: @tr("g per skein");
             input-type: InputType.number;
+            error: NumberHint.error(NumberKind.weight, self.text);
             accepted => { length.focus-input(); }
         }
         length := Field {
             label: @tr("Meters per skein");
             placeholder: @tr("m per skein");
             input-type: InputType.number;
+            error: NumberHint.error(NumberKind.length, self.text);
             accepted => { hook-from.focus-input(); }
         }
     }
@@ -631,22 +652,20 @@ export component YarnLineDialog inherits Sheet {
             label: @tr("Hook from (mm)");
             placeholder: @tr("Hook from (mm)");
             input-type: InputType.decimal;
+            error: NumberHint.error(NumberKind.hook-size, self.text);
             accepted => { hook-to.focus-input(); }
         }
         hook-to := Field {
             label: @tr("Hook to (mm)");
             placeholder: @tr("Hook to (mm)");
             input-type: InputType.decimal;
+            error: NumberHint.error(NumberKind.hook-size, self.text);
             accepted => { notes.focus-input(); }
         }
     }
-    if !root.valid: Text {
-        text: @tr("Not a hook size");
-        color: MaterialPalette.error;
-        font-size: MaterialTypography.body_medium.font_size;
-    }
     notes := TextArea {
         height: 140px;
+        max-length: Store.limits.notes;
         label: @tr("Notes");
         placeholder: @tr("Notes, e.g. washable at 40 °C");
     }
@@ -770,17 +789,18 @@ export component YarnDialog inherits Sheet {
 
     property <bool> confirm-delete;
     property <bool> named: !color.text.is-empty || !code.text.is-empty;
+    property <bool> valid: root.named && color.valid && code.valid && quantity.valid && notes.valid;
 
     title: root.editing ? @tr("Edit color") : @tr("New color");
     confirm-text: root.editing ? @tr("Save") : @tr("Add");
-    confirm-enabled: root.named;
+    confirm-enabled: root.valid;
     delete-label: root.editing ? @tr("Delete color") : "";
     cancel => { root.done(); }
     confirm => { root.submit(); }
     delete => { root.confirm-delete = true; }
 
     function submit() {
-        if !root.named {
+        if !root.valid {
             return;
         }
         let form = {
@@ -826,12 +846,14 @@ export component YarnDialog inherits Sheet {
             horizontal-stretch: 2;
             label: @tr("Color");
             placeholder: @tr("Color, e.g. Black");
+            max-length: Store.limits.short-name;
             accepted => { code.focus-input(); }
         }
         code := Field {
             horizontal-stretch: 1;
             label: @tr("Color no.");
             placeholder: @tr("No.");
+            max-length: Store.limits.color-code;
             accepted => { quantity.focus-input(); }
         }
     }
@@ -840,10 +862,12 @@ export component YarnDialog inherits Sheet {
         label: @tr("Skeins");
         placeholder: @tr("Skeins, e.g. 2.5");
         input-type: InputType.decimal;
+        error: NumberHint.error(NumberKind.skeins, self.text);
         accepted => { notes.focus-input(); }
     }
     notes := TextArea {
         height: 140px;
+        max-length: Store.limits.notes;
         label: @tr("Notes");
         placeholder: @tr("Notes, e.g. my favorite for skin");
     }

@@ -178,6 +178,11 @@ thread_local! {
     static CONTROLLER: RefCell<Option<Controller>> = const { RefCell::new(None) };
 }
 
+thread_local! {
+    /// `Controller::decimal_comma` for pure callbacks, which run while the UI renders.
+    static DECIMAL_COMMA: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 fn with<R>(f: impl FnOnce(&mut Controller) -> R) -> Option<R> {
     CONTROLLER.with_borrow_mut(|c| c.as_mut().map(f))
 }
@@ -340,12 +345,22 @@ fn connect_materials(store: &Store) {
     store.on_set_project_yarn_text(|yarn, text| {
         with(|c| c.set_project_yarn_text(yarn as u64, &text));
     });
-    store.on_valid_yarn_amount(|text| parse_decimal(&text).is_some());
+    store.on_valid_yarn_amount(|text, unit, in_grams| {
+        valid_yarn_amount(&text, unit.max(1) as u32, in_grams)
+    });
+    store.on_amount_text(|units, unit, in_grams| {
+        if in_grams {
+            units.to_string().into()
+        } else {
+            let comma = DECIMAL_COMMA.get();
+            format_skeins(units.max(0) as u32, unit.max(1) as u32, comma).into()
+        }
+    });
     store.on_set_project_hook(|hook, used| {
         with(|c| c.set_project_hook(hook as u64, used));
     });
     store.on_us_hook_size(|text| us_size(parse_hook_size(&text)));
-    store.on_valid_hook_size(|text| model::valid_hook_size(parse_hook_size(&text)).is_some());
+    store.on_valid_number(|kind, text| valid_number(kind, &text));
 }
 
 fn connect_photos(store: &Store) {
@@ -2261,6 +2276,8 @@ impl Controller {
             .language
             .translation(platform::system_language().as_deref());
         self.decimal_comma = language == "de";
+        DECIMAL_COMMA.set(self.decimal_comma);
+        store.set_limits(limits(self.decimal_comma));
         if let Err(e) = slint::select_bundled_translation(language) {
             eprintln!("flausch: cannot select language {language}: {e}");
         }
@@ -2308,6 +2325,63 @@ fn set_line_view(view: &mut PdfView, pdf: &Pdf) {
 
 fn parse_number(text: &str) -> Option<u32> {
     text.trim().parse().ok()
+}
+
+/// Whether a number field takes the text: a number within the limits of `model`, with at most one
+/// decimal for skeins and two for hooks.
+fn valid_number(kind: NumberKind, text: &str) -> bool {
+    let within = |max: u32| parse_number(text).is_some_and(|n| (1..=max).contains(&n));
+    match kind {
+        NumberKind::Rows => within(model::MAX_ROWS),
+        NumberKind::Pieces => within(model::MAX_PIECES),
+        NumberKind::Weight => within(model::MAX_WEIGHT),
+        NumberKind::Length => within(model::MAX_LENGTH),
+        NumberKind::Skeins => valid_yarn_amount(text, 10, false),
+        NumberKind::HookSize => {
+            decimals(text.trim().trim_end_matches("mm")) <= 2
+                && model::valid_hook_size(parse_hook_size(text)).is_some()
+        }
+    }
+}
+
+/// Whether an amount of yarn can be typed: skeins with at most one decimal, or whole grams; at most
+/// `MAX_SKEINS` skeins.
+fn valid_yarn_amount(text: &str, unit: u32, in_grams: bool) -> bool {
+    let max = f64::from(model::MAX_SKEINS);
+    match parse_decimal(text) {
+        Some(grams) if in_grams => grams.fract() == 0.0 && grams <= max * f64::from(unit),
+        Some(skeins) => decimals(text) <= 1 && skeins <= max,
+        None => false,
+    }
+}
+
+/// Digits after the decimal point or comma.
+fn decimals(text: &str) -> usize {
+    text.trim()
+        .split_once(['.', ','])
+        .map_or(0, |(_, d)| d.trim().len())
+}
+
+/// The limits for `Store.limits`.
+fn limits(decimal_comma: bool) -> Limits {
+    let mm = |size: u32| {
+        let text = format_hook_size(size, decimal_comma);
+        let text = text.trim_end_matches('0');
+        text.trim_end_matches(['.', ',']).to_string()
+    };
+    Limits {
+        rows: model::MAX_ROWS as i32,
+        pieces: model::MAX_PIECES as i32,
+        skeins: model::MAX_SKEINS as i32,
+        weight: model::MAX_WEIGHT as i32,
+        length: model::MAX_LENGTH as i32,
+        hook_min: mm(model::MIN_HOOK_SIZE).into(),
+        hook_max: mm(model::MAX_HOOK_SIZE).into(),
+        long_name: model::LONG_NAME as i32,
+        short_name: model::SHORT_NAME as i32,
+        color_code: model::CODE_LEN as i32,
+        notes: model::NOTES_LEN as i32,
+    }
 }
 
 fn part_spec(form: &PartForm) -> PartSpec<'_> {
@@ -2465,6 +2539,7 @@ fn part_item(part: &model::Part) -> PartItem {
         quantity: part.quantity as i32,
         piece: piece as i32,
         can_next_piece: part.can_start_next_piece(),
+        at_last_row: part.row >= part.last_row(),
     }
 }
 

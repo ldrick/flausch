@@ -230,6 +230,13 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   trampoline. The main instance picks the file up in `check_incoming` (on start and on resume) and asks for a new
   project or an existing one (`Storage::adopt_incoming` / `discard_incoming`).
 - `model.rs` and `storage.rs` must not depend on `slint`, so they stay unit-testable (`tempfile` in tests).
+- Input limits live in `model.rs` (`MAX_ROWS`, `MAX_SKEINS`, `MIN_HOOK_SIZE`, `LONG_NAME`, `NOTES_LEN`, …): the
+  model clamps what it stores, `Library::apply_limits` (in every `migrate`, so also for backups) brings older data
+  into them, and the UI gets them as `Store.limits`. A form field shows an `error` below it
+  (`NumberHint.error` → `Store.valid-number`) or, with `max-length`, a character counter from 80 %; the confirm
+  button stays off while a field isn't `valid`. Nothing is cut off while typing. The row counter stops at the goal
+  (`Part::last_row`, `PartItem.at-last-row`), also for the volume keys. − and + of skeins are `RepeatButton`s:
+  held, they count on screen and save once released (a refresh rebuilds the list and would drop the held button).
 - On-disk files are versioned (`LIBRARY_VERSION`, `SETTINGS_VERSION`). `Library::migrate` and
   `Settings::migrate` (called on load and for backups) upgrade old data, e.g. version 1 rows per project become one
   part. Rules for data changes:

@@ -1,7 +1,7 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, HookItem, PartItem, ProjectStatus, ProjectYarnItem, YarnAmount, YarnItem } from "../store.slint";
 import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
-import { Card, DeleteQuestion, Divider, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MenuChip, MenuItem, ProgressBar, SectionHeader, Sheet, StateLayer, SwatchDot, TopBar, TopMenu } from "../components.slint";
+import { Card, DeleteQuestion, Divider, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MenuChip, MenuItem, ProgressBar, RepeatButton, SectionHeader, Sheet, StateLayer, SwatchDot, TopBar, TopMenu } from "../components.slint";
 import { PhotoTile } from "photo.slint";
 import { HookText } from "hooks.slint";
 
@@ -233,6 +233,10 @@ component ProjectYarnCard inherits Rectangle {
     in property <ProjectYarnItem> item;
 
     property <YarnAmount> used: root.item.used;
+    // − and + repeat while held: they count here and save once released, like the color rows of the stash.
+    property <int> pending: -1;
+    property <int> units: root.pending >= 0 ? root.pending : root.used.units;
+    property <int> max-units: min(Store.limits.skeins * root.used.unit, root.used.units + root.item.yarn.free.units);
 
     height: max(64px, row.preferred-height);
     accessible-role: groupbox;
@@ -251,10 +255,15 @@ component ProjectYarnCard inherits Rectangle {
 
         if !root.used.in-grams: VerticalLayout {
             alignment: center;
-            IconButton {
+            RepeatButton {
                 icon: @image-url("../icons/minus.svg");
-                label: root.used.units > root.used.unit ? @tr("Put one skein back") : @tr("Take off the project");
-                clicked => { Store.set-project-yarn(root.item.yarn.id, max(0, root.used.units - root.used.unit)); }
+                label: root.units > root.used.unit ? @tr("Put one skein back") : @tr("Take off the project");
+                // Only a single tap takes the yarn off; held, it stops at one skein.
+                clicked => {
+                    root.pending = root.pending < 0 ? max(0, root.units - root.used.unit)
+                        : max(min(root.units, root.used.unit), root.units - root.used.unit);
+                }
+                released => { root.save(); }
             }
         }
         Rectangle {
@@ -278,32 +287,29 @@ component ProjectYarnCard inherits Rectangle {
                     Store.dialog = DialogKind.yarn-grams;
                 }
             }
-            VerticalLayout {
-                alignment: center;
+            // Like the color rows of the stash: the number alone, grams with their unit.
+            HorizontalLayout {
                 padding-left: MaterialStyleMetrics.padding_6;
                 padding-right: MaterialStyleMetrics.padding_6;
                 Text {
-                    text: root.used.in-grams ? root.used.grams : root.used.skeins;
-                    color: Theme.text;
-                    font-size: MaterialTypography.title_large.font_size;
-                    font-weight: MaterialTypography.title_large.font_weight;
-                    horizontal-alignment: center;
-                }
-                Text {
-                    text: root.used.in-grams ? @tr("g") : @tr("skein" | "skeins" % (root.used.one ? 1 : 2));
-                    color: Theme.accent-text;
-                    font-size: MaterialTypography.label_small.font_size;
-                    horizontal-alignment: center;
+                text: (root.pending >= 0 ? Store.amount-text(root.pending, root.used.unit, false)
+                    : root.used.in-grams ? root.used.grams : root.used.skeins) + (root.used.in-grams ? " g" : "");
+                color: Theme.text;
+                font-size: MaterialTypography.title_medium.font_size;
+                font-weight: MaterialTypography.title_medium.font_weight;
+                horizontal-alignment: center;
+                vertical-alignment: center;
                 }
             }
         }
         if !root.used.in-grams: VerticalLayout {
             alignment: center;
-            IconButton {
+            RepeatButton {
                 icon: @image-url("../icons/plus.svg");
                 label: @tr("Take one more skein");
-                enabled: root.item.yarn.free.units > 0;
-                clicked => { Store.set-project-yarn(root.item.yarn.id, root.used.units + root.used.unit); }
+                enabled: root.units < root.max-units;
+                clicked => { root.pending = min(root.max-units, root.units + root.used.unit); }
+                released => { root.save(); }
             }
         }
         if root.used.in-grams: VerticalLayout {
@@ -315,6 +321,13 @@ component ProjectYarnCard inherits Rectangle {
             }
         }
     }
+
+    function save() {
+        if root.pending >= 0 {
+            Store.set-project-yarn(root.item.yarn.id, root.pending);
+            root.pending = -1;
+        }
+    }
 }
 
 // Types in how much of a yarn the current project used: grams when counting in grams, else skeins like
@@ -324,7 +337,7 @@ export component YarnGramsDialog inherits Sheet {
 
     property <ProjectYarnItem> item: Store.edited-project-yarn;
     property <bool> in-grams: root.item.used.in-grams;
-    property <bool> valid: Store.valid-yarn-amount(amount.text);
+    property <bool> valid: Store.valid-yarn-amount(amount.text, root.item.used.unit, root.in-grams);
 
     title: @tr("Yarn used");
     confirm-text: @tr("Save");
@@ -351,6 +364,9 @@ export component YarnGramsDialog inherits Sheet {
         label: root.in-grams ? @tr("Grams used") : @tr("Skeins used");
         placeholder: root.in-grams ? @tr("Grams used") : @tr("Skeins used, e.g. 1.5");
         input-type: root.in-grams ? InputType.number : InputType.decimal;
+        error: amount.text.is-empty || root.valid ? ""
+            : root.in-grams ? @tr("Up to {} g", Store.limits.skeins * root.item.used.unit)
+            : @tr("Up to {} skeins, e.g. 2.5", Store.limits.skeins);
         accepted => { root.submit(); }
     }
     Text {

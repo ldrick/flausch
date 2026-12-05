@@ -64,6 +64,15 @@ fn type_into(app: &App, label: &str, text: &str) {
     settle();
 }
 
+/// The error a field shows below it, e.g. "From 1 to 999"; empty if none.
+fn field_error(app: &App, label: &str) -> String {
+    find(app, AccessibleRole::TextInput, label)
+        .unwrap_or_else(|| panic!("no field {label:?}"))
+        .accessible_description()
+        .unwrap_or_default()
+        .into()
+}
+
 /// Presses Enter in the focused field, which moves on to the next one.
 fn enter(app: &App) {
     let key: slint::SharedString = Key::Return.into();
@@ -164,6 +173,94 @@ fn counting_rows_survives_a_restart() {
     settle();
     tap(&app, "Bunny");
     assert!(exists(&app, "Head, row 2 of 12"));
+}
+
+#[test]
+fn the_counter_stops_at_the_goal() {
+    let (app, _dir) = fresh();
+    create_project(&app, "Bunny");
+    add_part(&app, "Ear", "2");
+    tap(&app, "Ear, row 0 of 2");
+    for _ in 0..3 {
+        tap(&app, "Next row");
+    }
+    assert_eq!(store(&app).get_part().row, 2);
+    assert!(store(&app).get_part().at_last_row);
+    // The volume keys count the same way.
+    store(&app).invoke_increment();
+    assert_eq!(store(&app).get_part().row, 2);
+    tap(&app, "Previous row");
+    assert!(!store(&app).get_part().at_last_row);
+}
+
+#[test]
+fn forms_keep_to_their_limits() {
+    let (app, _dir) = fresh();
+    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    create_project(&app, "Bunny");
+    tap(&app, "Add part");
+    type_into(&app, "Name", "Leg");
+    for (rows, error) in [
+        ("1000", "From 1 to 999"),
+        ("-3", "From 1 to 999"),
+        ("0", "From 1 to 999"),
+        ("999", ""),
+        ("", ""),
+    ] {
+        type_into(&app, "Rows (optional)", rows);
+        assert_eq!(field_error(&app, "Rows (optional)"), error, "{rows}");
+    }
+    type_into(&app, "How many (optional)", "1000");
+    tap(&app, "Add");
+    assert_eq!(store(&app).get_dialog(), DialogKind::AddPart, "not taken");
+    type_into(&app, "How many (optional)", "4");
+    // Names count their characters near the limit and can't be longer.
+    type_into(&app, "Name", &"x".repeat(41));
+    tap(&app, "Add");
+    assert_eq!(store(&app).get_dialog(), DialogKind::AddPart, "too long");
+    type_into(&app, "Name", &"x".repeat(40));
+    tap(&app, "Add");
+    assert_eq!(store(&app).get_dialog(), DialogKind::None);
+    assert_eq!(store(&app).get_parts().row_data(0).unwrap().quantity, 4);
+
+    go_back(&app);
+    menu(&app, "Yarn stash");
+    tap(&app, "Add yarn");
+    type_into(&app, "Grams per skein", "5000");
+    assert_eq!(field_error(&app, "Grams per skein"), "From 1 to 1000");
+    type_into(&app, "Hook from (mm)", "50");
+    assert_eq!(field_error(&app, "Hook from (mm)"), "From 0.5 to 30 mm");
+    tap(&app, "Add");
+    assert_eq!(
+        store(&app).get_dialog(),
+        DialogKind::AddYarnLine,
+        "not taken"
+    );
+    type_into(&app, "Grams per skein", "50");
+    type_into(&app, "Hook from (mm)", "4");
+    tap(&app, "Add");
+    type_into(&app, "Color", "Black");
+    for skeins in ["100", "2.55", "-1"] {
+        type_into(&app, "Skeins", skeins);
+        assert_eq!(
+            field_error(&app, "Skeins"),
+            "Up to 99 skeins, e.g. 2.5",
+            "{skeins}"
+        );
+    }
+    type_into(&app, "Skeins", "98,5");
+    tap(&app, "Add");
+    assert_eq!(store(&app).get_dialog(), DialogKind::None);
+    // + stops at 99 skeins.
+    tap(&app, "One skein more of Black");
+    assert!(
+        !control(&app, "One skein more of Black")
+            .unwrap()
+            .accessible_enabled()
+            .unwrap_or(true)
+    );
+    let line = store(&app).get_current_yarn_line();
+    assert_eq!(line.colors.row_data(0).unwrap().amount.units, 99 * 50);
 }
 
 #[test]
@@ -1003,10 +1100,16 @@ fn crochet_hooks_get_their_us_size() {
     tap(&app, "Add");
 
     tap(&app, "Add hook");
-    type_into(&app, "Size in mm", "0");
-    assert!(find(&app, AccessibleRole::Text, "Not a hook size").is_some());
-    tap(&app, "Add");
-    assert_eq!(store(&app).get_dialog(), DialogKind::AddHook, "not taken");
+    for size in ["0", "0,4", "31", "3,555", "-3"] {
+        type_into(&app, "Size in mm", size);
+        assert_eq!(
+            field_error(&app, "Size in mm"),
+            "From 0.5 to 30 mm",
+            "{size}"
+        );
+        tap(&app, "Add");
+        assert_eq!(store(&app).get_dialog(), DialogKind::AddHook, "not taken");
+    }
     type_into(&app, "Size in mm", "3");
     assert!(find(&app, AccessibleRole::Text, "No US size").is_some());
     tap(&app, "Add");
