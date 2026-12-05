@@ -1305,9 +1305,10 @@ impl Controller {
         let hook =
             |size: Option<u32>| size.map_or_default(|s| format_hook_size(s, self.decimal_comma));
         let (from, to) = (line.hooks.map(|h| h.0), line.hooks.map(|h| h.1));
+        // The range wraps as a whole: a word joiner around the dash, a no-break space before "mm".
         let hooks = match line.hooks {
-            Some((a, b)) if a == b => format!("{} mm", hook(from)),
-            Some(_) => format!("{}–{} mm", hook(from), hook(to)),
+            Some((a, b)) if a == b => format!("{}\u{a0}mm", hook(from)),
+            Some(_) => format!("{}\u{2060}–\u{2060}{}\u{a0}mm", hook(from), hook(to)),
             None => String::new(),
         };
         let all = self.library.line_colors(line.id);
