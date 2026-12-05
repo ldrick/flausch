@@ -92,7 +92,7 @@ export component RowCount inherits Rectangle {
     TouchArea {
         // Vibrates on touch down (if the setting is on).
         pointer-event(event) => {
-            if event.kind == PointerEventKind.down {
+            if event.kind == PointerEventKind.down && !Store.part.at-last-row {
                 Store.tap-feedback();
             }
         }
@@ -123,6 +123,7 @@ export component CounterButtons inherits HorizontalLayout {
         primary: true;
         icon: @image-url("icons/plus.svg");
         label: @tr("Next row");
+        enabled: !Store.part.at-last-row;
         clicked => { Store.increment(); }
     }
     VerticalLayout {

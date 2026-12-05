@@ -1,8 +1,8 @@
 import { Palette } from "std-widgets.slint";
 import { MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, MaterialWindow } from "@material";
 import { FlauschScheme, Theme, Appearance, LineColor } from "theme.slint";
-import { Store, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize } from "store.slint";
-import { Card, DeleteQuestion, Field, SectionTitle, Icon, IconButton, Keyboard, NavBar, NavMotion, PillButton, ButtonKind, Chips, Sheet, StateLayer, TextArea, Wordmark } from "components.slint";
+import { Store, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize, NumberKind } from "store.slint";
+import { Card, DeleteQuestion, Field, NumberHint, SectionTitle, Icon, IconButton, Keyboard, NavBar, NavMotion, PillButton, ButtonKind, Chips, Sheet, StateLayer, TextArea, Wordmark } from "components.slint";
 import { ListPage } from "pages/list.slint";
 import { MaterialPicker, PatternCard, ProjectPage, YarnGramsDialog } from "pages/project.slint";
 import { PartPage } from "pages/part.slint";
@@ -218,9 +218,16 @@ component ProjectDialog inherits Sheet {
     property <string> part-rows;
     property <string> part-quantity;
 
+    // The part fields and the notes sit in an `if`, so they are checked here.
+    property <bool> part-valid: root.part-name.character-count <= Store.limits.short-name
+        && NumberHint.error(NumberKind.rows, root.part-rows) == ""
+        && NumberHint.error(NumberKind.pieces, root.part-quantity) == "";
+    property <bool> valid: !name.text.is-empty && name.valid && root.part-valid
+        && root.notes.character-count <= Store.limits.notes;
+
     title: root.editing ? @tr("Rename project") : @tr("New project");
     confirm-text: root.editing ? @tr("Save") : @tr("Create");
-    confirm-enabled: !name.text.is-empty;
+    confirm-enabled: root.valid;
     cancel => {
         Store.discard-new-project();
         root.done();
@@ -228,7 +235,7 @@ component ProjectDialog inherits Sheet {
     confirm => { root.submit(); }
 
     function add-part() {
-        if root.part-name == "" {
+        if root.part-name == "" || !root.part-valid {
             return;
         }
         Store.add-new-part({ name: root.part-name, rows: root.part-rows, quantity: root.part-quantity });
@@ -238,7 +245,7 @@ component ProjectDialog inherits Sheet {
     }
 
     function submit() {
-        if name.text.is-empty {
+        if !root.valid {
             return;
         }
         if root.editing {
@@ -264,6 +271,7 @@ component ProjectDialog inherits Sheet {
     name := Field {
         label: @tr("Name");
         placeholder: @tr("Name, e.g. Bunny");
+        max-length: Store.limits.long-name;
         accepted => { root.submit(); }
     }
 
@@ -289,12 +297,14 @@ component ProjectDialog inherits Sheet {
         part-field := Field {
             label: @tr("Part");
             placeholder: @tr("Part, e.g. Head");
+            max-length: Store.limits.short-name;
             text <=> root.part-name;
             accepted => { part-rows.focus-input(); }
         }
         HorizontalLayout {
             spacing: 8px;
             part-rows := Field {
+                error: NumberHint.error(NumberKind.rows, root.part-rows);
                 label: @tr("Rows");
                 placeholder: @tr("Rows");
                 input-type: InputType.number;
@@ -302,6 +312,7 @@ component ProjectDialog inherits Sheet {
                 accepted => { part-quantity.focus-input(); }
             }
             part-quantity := Field {
+                error: NumberHint.error(NumberKind.pieces, root.part-quantity);
                 label: @tr("How many");
                 placeholder: @tr("How many");
                 input-type: InputType.number;
@@ -317,7 +328,7 @@ component ProjectDialog inherits Sheet {
             text: @tr("Add part");
             icon: @image-url("icons/plus.svg");
             has-icon: true;
-            enabled: root.part-name != "";
+            enabled: root.part-name != "" && root.part-valid;
             clicked => {
                 root.add-part();
                 part-field.focus-input();
@@ -341,6 +352,7 @@ component ProjectDialog inherits Sheet {
         }
         TextArea {
             height: 160px;
+            max-length: Store.limits.notes;
             text <=> root.notes;
             label: @tr("Notes");
             placeholder: @tr("Yarn, hook size, changes…");
@@ -352,9 +364,11 @@ component PartDialog inherits Sheet {
     in property <bool> editing;
     callback done();
 
+    property <bool> valid: !name.text.is-empty && name.valid && goal.valid && quantity.valid;
+
     title: root.editing ? @tr("Edit part") : @tr("New part");
     confirm-text: root.editing ? @tr("Save") : @tr("Add");
-    confirm-enabled: !name.text.is-empty;
+    confirm-enabled: root.valid;
     delete-label: root.editing ? @tr("Delete part") : "";
     cancel => { root.done(); }
     confirm => { root.submit(); }
@@ -364,7 +378,7 @@ component PartDialog inherits Sheet {
     property <bool> confirm-delete;
 
     function submit() {
-        if name.text.is-empty {
+        if !root.valid {
             return;
         }
         let form = {
@@ -400,18 +414,21 @@ component PartDialog inherits Sheet {
     name := Field {
         label: @tr("Name");
         placeholder: @tr("Name, e.g. Head");
+        max-length: Store.limits.short-name;
         accepted => { goal.focus-input(); }
     }
     goal := Field {
         label: @tr("Rows (optional)");
         placeholder: @tr("Rows (optional)");
         input-type: InputType.number;
+        error: NumberHint.error(NumberKind.rows, self.text);
         accepted => { quantity.focus-input(); }
     }
     quantity := Field {
         label: @tr("How many (optional)");
         placeholder: @tr("How many, e.g. 4 legs");
         input-type: InputType.number;
+        error: NumberHint.error(NumberKind.pieces, self.text);
         accepted => { root.submit(); }
     }
 }
@@ -421,8 +438,12 @@ component NotesDialog inherits Sheet {
 
     title: @tr("Notes");
     confirm-text: @tr("Save");
+    confirm-enabled: notes.valid;
     cancel => { root.done(); }
     confirm => {
+        if !notes.valid {
+            return;
+        }
         Store.set-notes(notes.text);
         root.done();
     }
@@ -435,6 +456,7 @@ component NotesDialog inherits Sheet {
     notes := TextArea {
         // Fills the room above the keyboard.
         height: max(120px, root.body-height);
+        max-length: Store.limits.notes;
         label: @tr("Notes");
         placeholder: @tr("Yarn, hook size, changes…");
     }
@@ -446,12 +468,12 @@ component FolderDialog inherits Sheet {
 
     title: root.editing ? @tr("Rename folder") : @tr("New folder");
     confirm-text: root.editing ? @tr("Save") : @tr("Create");
-    confirm-enabled: !name.text.is-empty;
+    confirm-enabled: !name.text.is-empty && name.valid;
     cancel => { root.done(); }
     confirm => { root.submit(); }
 
     function submit() {
-        if name.text.is-empty {
+        if name.text.is-empty || !name.valid {
             return;
         }
         if root.editing {
@@ -472,6 +494,7 @@ component FolderDialog inherits Sheet {
     name := Field {
         label: @tr("Name");
         placeholder: @tr("Name, e.g. Gifts");
+        max-length: Store.limits.short-name;
         accepted => { root.submit(); }
     }
     Text {

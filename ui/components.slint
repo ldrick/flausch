@@ -1,6 +1,6 @@
 import { FilledButton, IconButton as MaterialIconButton, MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, OutlineButton, TextButton, TonalButton } from "@material";
 import { Theme } from "theme.slint";
-import { Store } from "store.slint";
+import { NumberKind, Store } from "store.slint";
 
 // The generic widgets of Flausch. Most are thin wrappers around Slint's Material components (ui/material)
 // so the pages keep working while they move over to the Material components directly; the overlays
@@ -56,6 +56,67 @@ export component IconButton inherits Rectangle {
             if root.haptic {
                 Store.tap-feedback();
             }
+            root.clicked();
+        }
+    }
+}
+
+// An icon button for − and + of an amount that repeats while held: once on touch down, then after 400 ms
+// faster and faster. `released` comes once the finger lifts (or the touch is cancelled), so the caller can
+// count on screen while held and save once: saving rebuilds the list, which would drop the held button.
+export component RepeatButton inherits Rectangle {
+    in property <image> icon;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback clicked();
+    callback released();
+
+    property <int> repeats;
+
+    width: Theme.touch;
+    height: Theme.touch;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+            root.released();
+        }
+    }
+
+    StateLayer {
+        width: MaterialStyleMetrics.size_40;
+        height: self.width;
+        border-radius: self.width / 2;
+        pressed: touch.pressed && root.enabled;
+    }
+    Image {
+        width: MaterialStyleMetrics.icon_size_24;
+        height: self.width;
+        source: root.icon;
+        colorize: MaterialPalette.on_surface_variant;
+        opacity: root.enabled ? 1 : 0.38;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left && root.enabled {
+                root.repeats = 0;
+                root.clicked();
+            }
+        }
+        changed pressed => {
+            if !self.pressed {
+                root.released();
+            }
+        }
+    }
+    Timer {
+        interval: root.repeats == 0 ? 400ms : root.repeats < 8 ? 150ms : 60ms;
+        running: touch.pressed && root.enabled;
+        triggered => {
+            root.repeats += 1;
             root.clicked();
         }
     }
@@ -127,14 +188,38 @@ export component ProgressBar inherits Rectangle {
     }
 }
 
+// The error of a number field that doesn't take what is typed (`Store.valid-number`); empty fields are fine.
+export global NumberHint {
+    public pure function error(kind: NumberKind, text: string) -> string {
+        if text.is-empty || Store.valid-number(kind, text) {
+            return "";
+        }
+        if kind == NumberKind.skeins {
+            return @tr("Up to {} skeins, e.g. 2.5", Store.limits.skeins);
+        }
+        if kind == NumberKind.hook-size {
+            return @tr("From {} to {} mm", Store.limits.hook-min, Store.limits.hook-max);
+        }
+        return @tr("From 1 to {}", kind == NumberKind.rows ? Store.limits.rows
+            : kind == NumberKind.pieces ? Store.limits.pieces
+            : kind == NumberKind.weight ? Store.limits.weight : Store.limits.length);
+    }
+}
+
 // An outlined text field (Material, like MUI's outlined variant): a frame whose label sits in it while the field is
 // empty and moves into a gap in its top edge once it has focus or text. Fields sit on the page background, which
 // also fills that gap. Without `show-label` (the search in `SearchPill`) it is bare: no frame, and the placeholder
-// is only a hint that disappears when typing.
+// is only a hint that disappears when typing. Below the frame, an `error` (the frame turns red) and, with
+// `max-length`, a character counter once the text nears it.
 export component Field inherits Rectangle {
     in property <string> label;
     in property <string> placeholder;
     in property <InputType> input-type: InputType.text;
+    in property <string> error;
+    // Characters; 0 for no limit.
+    in property <int> max-length;
+    // No error, and not longer than `max-length`.
+    out property <bool> valid: root.error == "" && !root.too-long;
     // False for the search in the top bar.
     in property <bool> show-label: true;
     // Space before and after the text.
@@ -159,21 +244,27 @@ export component Field inherits Rectangle {
     // Room above the frame for the raised label.
     property <length> top: root.show-label ? 8px : 0;
     property <length> scroll-x;
+    property <int> count: input.text.character-count;
+    property <bool> too-long: root.max-length > 0 && root.count > root.max-length;
+    // From 80 % of the limit.
+    property <bool> counting: root.max-length > 0 && root.count * 5 >= root.max-length * 4;
+    property <bool> invalid: root.error != "" || root.too-long;
 
-    height: MaterialStyleMetrics.size_56 + root.top;
+    height: MaterialStyleMetrics.size_56 + root.top + (root.error != "" || root.counting ? 20px : 0);
     forward-focus: input;
     accessible-role: text-input;
     accessible-label: root.label;
+    accessible-description: root.error;
     accessible-value: input.text;
     accessible-placeholder-text: root.placeholder;
     accessible-action-set-value(value) => { input.text = value; }
 
     frame := Rectangle {
         y: root.top;
-        height: root.height - root.top;
+        height: MaterialStyleMetrics.size_56;
         border-radius: MaterialStyleMetrics.border_radius_4;
         border-width: !root.show-label ? 0 : input.has-focus ? 2px : 1px;
-        border-color: input.has-focus ? MaterialPalette.primary : MaterialPalette.outline;
+        border-color: root.invalid ? MaterialPalette.error : input.has-focus ? MaterialPalette.primary : MaterialPalette.outline;
 
         if !root.show-label && input.text == "": Text {
             x: root.inset;
@@ -227,22 +318,48 @@ export component Field inherits Rectangle {
             x: 4px;
             width: parent.width - 8px;
             text: root.title;
-            color: input.has-focus ? MaterialPalette.primary : MaterialPalette.on_surface_variant;
+            color: root.invalid ? MaterialPalette.error : input.has-focus ? MaterialPalette.primary : MaterialPalette.on_surface_variant;
             font-size: root.raised ? MaterialTypography.body_small.font_size : MaterialTypography.body_large.font_size;
             overflow: elide;
             accessible-role: none;
         }
         animate y { duration: Theme.anim(MaterialAnimations.standard_fast_duration); easing: MaterialAnimations.standard_easing; }
     }
+
+    // Supporting text (Material): the error on the left, the counter on the right.
+    if root.error != "" || root.counting: HorizontalLayout {
+        x: 16px;
+        y: frame.y + frame.height + 4px;
+        width: root.width - 32px;
+        spacing: 16px;
+
+        Text {
+            horizontal-stretch: 1;
+            text: root.error;
+            color: MaterialPalette.error;
+            font-size: MaterialTypography.body_small.font_size;
+            overflow: elide;
+            accessible-role: none;
+        }
+        if root.counting: Text {
+            text: root.count + "/" + root.max-length;
+            color: root.too-long ? MaterialPalette.error : MaterialPalette.on_surface_variant;
+            font-size: MaterialTypography.body_small.font_size;
+            accessible-role: none;
+        }
+    }
 }
 
 // Multi-line text field that scrolls with the cursor, outlined like `Field`: the placeholder (or the label) sits
 // in the frame while it is empty, and the label moves into the gap of its top edge once it has focus or text.
-// With text, a ✕ clears it.
+// With text, a ✕ clears it. With `max-length`, a character counter shows in the frame once the text nears it.
 export component TextArea inherits Rectangle {
     in property <string> label;
     in property <string> placeholder;
     in-out property <string> text <=> input.text;
+    // Characters; 0 for no limit.
+    in property <int> max-length;
+    out property <bool> valid: !root.too-long;
 
     public function focus-input() {
         input.focus();
@@ -250,6 +367,10 @@ export component TextArea inherits Rectangle {
     }
 
     property <bool> raised: input.has-focus || input.text != "";
+    property <int> count: input.text.character-count;
+    property <bool> too-long: root.max-length > 0 && root.count > root.max-length;
+    // From 80 % of the limit.
+    property <bool> counting: root.max-length > 0 && root.count * 5 >= root.max-length * 4;
 
     height: 208px;
 
@@ -258,14 +379,14 @@ export component TextArea inherits Rectangle {
         height: parent.height - 8px;
         border-radius: MaterialStyleMetrics.border_radius_4;
         border-width: input.has-focus ? 2px : 1px;
-        border-color: input.has-focus ? MaterialPalette.primary : MaterialPalette.outline;
+        border-color: root.too-long ? MaterialPalette.error : input.has-focus ? MaterialPalette.primary : MaterialPalette.outline;
 
         flick := Flickable {
             x: 16px;
             y: 16px;
-            // Leaves room for the clear button.
+            // Leaves room for the clear button and the counter.
             width: parent.width - 32px - (input.text != "" ? 32px : 0);
-            height: parent.height - 32px;
+            height: parent.height - 32px - (root.counting ? 12px : 0);
             content-height: input.height;
 
             input := TextInput {
@@ -279,6 +400,7 @@ export component TextArea inherits Rectangle {
                 font-size: MaterialTypography.body_large.font_size;
                 text-cursor-width: 2px;
                 accessible-label: root.label;
+                accessible-description: root.counting ? root.count + "/" + root.max-length : "";
                 accessible-placeholder-text: root.placeholder;
                 // Keep the cursor line visible.
                 cursor-position-changed(position) => {
@@ -289,6 +411,15 @@ export component TextArea inherits Rectangle {
                     }
                 }
             }
+        }
+
+        if root.counting: Text {
+            x: parent.width - self.width - 16px;
+            y: parent.height - self.height - 6px;
+            text: root.count + "/" + root.max-length;
+            color: root.too-long ? MaterialPalette.error : MaterialPalette.on_surface_variant;
+            font-size: MaterialTypography.body_small.font_size;
+            accessible-role: none;
         }
 
         // Long notes would take forever to delete key by key. A sheet's Back still keeps the old text.
