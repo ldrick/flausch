@@ -1,0 +1,10 @@
+• Yarn stash: yarn lines and colors, what you own and what projects plan
+• Crochet hooks with US sizes
+• Yarn and hooks per project, used up when it is finished
+• Photos of your projects from the camera or gallery
+• Folders for projects
+• Abbreviation table German / US / UK
+• New look: navigation bar, search, new logo and colors
+• Clearer project list and project page with the pattern's cover
+• The row counter stops at the goal
+• Data from a newer version is kept, not overwritten
