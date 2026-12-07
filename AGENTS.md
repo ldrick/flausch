@@ -505,6 +505,9 @@ Don't let known security problems in; build new code and workflows this way from
   names only, no paths from archives, limits on what is read, copied or decoded; a hostile file must not crash the
   app or stop a worker.
 - No new permissions, exported components, network access or `unsafe` outside `platform/android.rs`.
+- The CI job `zizmor` checks the workflows and `dependabot.yml` (config `.github/zizmor.yml`; locally
+  `pipx run zizmor==<version in ci.yml> --offline --config .github/zizmor.yml .github/`). Fix what it finds; ignore a
+  finding only where it is intended, with `# zizmor: ignore[<audit>]` and a comment why.
 
 ## Style
 
