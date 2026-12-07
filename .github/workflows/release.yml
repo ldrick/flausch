@@ -188,6 +188,9 @@ jobs:
     environment: release
     permissions:
       contents: write
+      # Build provenance for the APK (gh attestation verify).
+      id-token: write
+      attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.draft.outputs.version }}
@@ -223,6 +226,9 @@ jobs:
           apksigner sign --ks "$RUNNER_TEMP/release.jks" --ks-pass env:KEYSTORE_PASSWORD "flausch-$VERSION.apk"
           rm "$RUNNER_TEMP/release.jks"
           apksigner verify --print-certs "flausch-$VERSION.apk"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: flausch-${{ needs.draft.outputs.version }}.apk
       - name: Attach the APK
         run: gh release upload --clobber "v$VERSION" "flausch-$VERSION.apk" --repo "$GITHUB_REPOSITORY"
       - name: Publish (creates the tag)

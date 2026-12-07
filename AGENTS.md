@@ -549,7 +549,8 @@ and `cargo deny` must pass, no force push. Release tags `v*` can't be moved or d
   builds the APK with read-only access and no secrets (cargo-apk signs it with a throwaway key, like the F-Droid
   recipe), and `sign` (environment `release`, secrets `RELEASE_KEYSTORE`, base64, and `RELEASE_KEYSTORE_PASSWORD`)
   aligns and signs the unaligned APK exactly as cargo-apk would, attaches it and publishes the release, which
-  creates the tag `vX.Y.Z`. Keep secrets and write tokens out of every step that runs build code. Releases are immutable once published, so nothing can be added or
+  creates the tag `vX.Y.Z`. `sign` also attests the APK's build provenance (`gh attestation verify flausch-X.Y.Z.apk
+  -R ldrick/flausch`). Keep secrets and write tokens out of every step that runs build code. Releases are immutable once published, so nothing can be added or
   swapped later. If the build fails, the release stays a draft: fix it and run
   `gh workflow run release.yml -f attach=X.Y.Z`. F-Droid picks up the tag (see `fdroid/README.md`).
 - When the user asks to implement an issue, follow the `issue` skill (`.github/skills/issue/SKILL.md`, linked in
