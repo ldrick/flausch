@@ -40,7 +40,8 @@ Flausch runs on Android 10 and newer. Website: [ldrick.github.io/flausch](https:
 ## Privacy
 
 Flausch requests no permissions, has no internet access and collects no data. No account, no ads, no tracking.
-Projects and PDFs stay on your device.
+Projects and PDFs stay on your device; only Android's own device backup (to your Google account, if you turned it
+on) can include them, like the data of other apps.
 
 ## Install
 

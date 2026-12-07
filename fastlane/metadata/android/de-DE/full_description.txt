@@ -31,6 +31,6 @@
 <li>Hell und dunkel, Deutsch und Englisch, funktioniert mit TalkBack</li>
 </ul>
 
-<p><b>Privat</b>: kein Konto, keine Werbung, kein Tracking, keine Internet-Berechtigung. Deine Daten bleiben auf deinem Gerät.</p>
+<p><b>Privat</b>: kein Konto, keine Werbung, kein Tracking, keine Internet-Berechtigung. Deine Daten bleiben auf deinem Gerät (nur die Gerätesicherung von Android kann sie mitsichern, wenn du sie eingeschaltet hast).</p>
 
 <p>Flausch ist freie Software (GPLv3), geschrieben in Rust mit dem UI-Toolkit Slint.</p>
