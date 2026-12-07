@@ -489,6 +489,22 @@ permission. Android-specific behavior (keyboard, Back, TalkBack, volume keys, PD
 emulator. Without MCP, `env -u WAYLAND_DISPLAY` forces X11 under Wayland so `import -window` can take screenshots;
 synthetic clicks don't work there.
 
+## Security
+
+Don't let known security problems in; build new code and workflows this way from the start:
+
+- Workflows: top-level `permissions: contents: read`, writes only on the job that needs them; actions pinned to a full
+  commit SHA with a `# vX.Y.Z` comment (Dependabot updates them); `persist-credentials: false` on checkout unless the
+  job pushes; inputs and event data go through `env:`, never `${{ … }}` inside `run:`; no `pull_request_target`.
+- Secrets only as step-level `env` of the step that uses them, never in a job or step that runs build code (cargo
+  build scripts and proc macros can read everything); a write token neither. The release key lives in the
+  environment `release` (main only).
+- Dependencies: `--locked`, cargo-deny clean, the 3-day cooldown (skip it only for a security fix).
+- Untrusted input (backups, shared PDFs and photos, intents) is checked and size-limited before use: plain file
+  names only, no paths from archives, limits on what is read, copied or decoded; a hostile file must not crash the
+  app or stop a worker.
+- No new permissions, exported components, network access or `unsafe` outside `platform/android.rs`.
+
 ## Style
 
 - Formatting follows `.editorconfig`: UTF-8, LF, a final newline, 4 spaces (2 for TOML and YAML). Rust uses
@@ -529,9 +545,11 @@ and `cargo deny` must pass, no force push. Release tags `v*` can't be moved or d
   PR are overwritten. The German changelog
   starts with `TODO` and `cargo test` fails until it doesn't. These texts are also the changelog in the app
   (☰ → Changelog, all releases up to the running build; `src/changes.rs`, embedded by `build.rs`).
-- Merging the release PR runs the `publish` job: it creates a draft release with the `CHANGELOG.md` section, builds
-  and attaches the signed APK (secrets `RELEASE_KEYSTORE`, base64, and `RELEASE_KEYSTORE_PASSWORD`) and then
-  publishes it, which creates the tag `vX.Y.Z`. Releases are immutable once published, so nothing can be added or
+- Merging the release PR runs three jobs: `draft` creates a draft release with the `CHANGELOG.md` section, `build`
+  builds the APK with read-only access and no secrets (cargo-apk signs it with a throwaway key, like the F-Droid
+  recipe), and `sign` (environment `release`, secrets `RELEASE_KEYSTORE`, base64, and `RELEASE_KEYSTORE_PASSWORD`)
+  aligns and signs the unaligned APK exactly as cargo-apk would, attaches it and publishes the release, which
+  creates the tag `vX.Y.Z`. Keep secrets and write tokens out of every step that runs build code. Releases are immutable once published, so nothing can be added or
   swapped later. If the build fails, the release stays a draft: fix it and run
   `gh workflow run release.yml -f attach=X.Y.Z`. F-Droid picks up the tag (see `fdroid/README.md`).
 - When the user asks to implement an issue, follow the `issue` skill (`.github/skills/issue/SKILL.md`, linked in

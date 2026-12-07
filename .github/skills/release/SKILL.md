@@ -73,7 +73,7 @@ new points (German gets `TODO` again). Fetch, check out again and repeat step 3 
 gh pr checks <number> --watch
 ```
 
-Report the result. Merge only when CI is green and the user says so; keep the title, it starts the publish job:
+Report the result. Merge only when CI is green and the user says so; keep the title, it starts the release jobs (draft, build, sign):
 
 ```sh
 gh pr merge <number> --squash
