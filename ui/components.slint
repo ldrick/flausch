@@ -261,7 +261,8 @@ export component Field inherits Rectangle {
 
     frame := Rectangle {
         y: root.top;
-        height: MaterialStyleMetrics.size_56;
+        // Bare, it fills the field, so the text is centered in a search pill of any height.
+        height: root.show-label ? MaterialStyleMetrics.size_56 : root.height;
         border-radius: MaterialStyleMetrics.border_radius_4;
         border-width: !root.show-label ? 0 : input.has-focus ? 2px : 1px;
         border-color: root.invalid ? MaterialPalette.error : input.has-focus ? MaterialPalette.primary : MaterialPalette.outline;
@@ -1367,16 +1368,20 @@ export component MainTopBar inherits Rectangle {
     in property <bool> can-search: true;
     // A ⋮ button right of the search that calls `open-menu` (the page shows a `TopMenu`).
     in property <bool> has-menu;
+    // ☰ on the left; else Back, e.g. on a page further in or on the pattern picker.
+    in property <bool> show-menu: Store.top-level;
+    // The search field covers the bar; the main areas share `Store.search-open`.
+    in-out property <bool> search-open;
     callback edited();
     callback open-menu();
 
     function close-search() {
-        Store.search-open = false;
+        root.search-open = false;
         root.text = "";
     }
 
     // How far the search is open, 0 → 1 (Material's "linear out, slow in", as in Signal).
-    property <float> reveal: Store.search-open ? 1 : 0;
+    property <float> reveal: root.search-open ? 1 : 0;
     animate reveal {
         duration: Theme.anim(400ms);
         easing: cubic-bezier(0, 0, 0.2, 1);
@@ -1411,12 +1416,12 @@ export component MainTopBar inherits Rectangle {
 
             VerticalLayout {
                 alignment: center;
-                if Store.top-level: IconButton {
+                if root.show-menu: IconButton {
                     icon: @image-url("icons/menu.svg");
                     label: @tr("Menu");
                     clicked => { Store.drawer-open = true; }
                 }
-                if !Store.top-level: IconButton {
+                if !root.show-menu: IconButton {
                     icon: @image-url("icons/back.svg");
                     label: @tr("Back");
                     clicked => { Store.back(); }
@@ -1432,7 +1437,7 @@ export component MainTopBar inherits Rectangle {
                 IconButton {
                     icon: @image-url("icons/search.svg");
                     label: @tr("Search");
-                    clicked => { Store.search-open = true; }
+                    clicked => { root.search-open = true; }
                 }
             }
             if root.has-menu: VerticalLayout {
@@ -1469,7 +1474,7 @@ export component MainTopBar inherits Rectangle {
                 width: parent.width - 32px;
                 height: MaterialStyleMetrics.size_48;
                 placeholder: root.placeholder;
-                open: Store.search-open;
+                open: root.search-open;
                 text <=> root.text;
                 edited => { root.edited(); }
                 close => { root.close-search(); }

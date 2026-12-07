@@ -14,7 +14,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use slint::{ComponentHandle, Image, Model, ModelRc, VecModel};
 
-use model::{HookSpec, Library, PartSpec, Pdf, Settings, YarnLineSpec, YarnSpec, YarnUnit};
+use model::{
+    HookSpec, Library, PartSpec, PatternPdf, Pdf, Settings, YarnLineSpec, YarnSpec, YarnUnit,
+};
 use platform::{DocumentKind, PickResult};
 use storage::{Backup, BackupError, Storage};
 
@@ -77,6 +79,9 @@ pub fn start(app: &App, data_dir: PathBuf) -> Result<(), slint::PlatformError> {
         current: None,
         folder: None,
         yarn_line: None,
+        pattern: None,
+        reading: None,
+        new_pattern: None,
         pdf: PdfSession::default(),
         renderer,
         covers,
@@ -283,9 +288,53 @@ fn connect(app: &App) {
         with(|c| c.count(Library::next_piece));
     });
     connect_pdf_and_settings(&store);
+    connect_patterns(&store);
     connect_photos(&store);
     connect_time(&store);
     connect_materials(&store);
+}
+
+/// The pattern library.
+fn connect_patterns(store: &Store) {
+    store.on_pattern_query_changed(|| {
+        with(|c| c.refresh());
+    });
+    store.on_set_pattern_sort(|sort| {
+        with(|c| {
+            c.update_settings(|s| s.pattern_sort = sort.into());
+            c.refresh();
+        });
+    });
+    store.on_open_pattern(|id| {
+        with(|c| c.open_pattern(id as u64));
+    });
+    store.on_create_pattern(|name| {
+        with(|c| c.create_pattern(&name));
+    });
+    store.on_rename_pattern(|name| {
+        with(|c| c.rename_pattern(&name));
+    });
+    store.on_delete_pattern(|| {
+        with(Controller::delete_pattern);
+    });
+    store.on_start_project(|| {
+        with(Controller::start_project);
+    });
+    store.on_make_again(|| {
+        with(Controller::make_again);
+    });
+    store.on_read_pattern(|| {
+        with(Controller::read_pattern);
+    });
+    store.on_pick_new_pattern(|id| {
+        with(|c| c.pick_new_pattern(id as u64));
+    });
+    store.on_discard_new_pattern(|| {
+        with(Controller::discard_new_pattern);
+    });
+    store.on_incoming_to_new_pattern(|| {
+        with(Controller::incoming_to_new_pattern);
+    });
 }
 
 /// The stopwatch and the times of the current project.
@@ -541,6 +590,12 @@ struct Controller {
     folder: Option<u64>,
     /// The yarn line on its page.
     yarn_line: Option<u64>,
+    /// The pattern on its page.
+    pattern: Option<u64>,
+    /// The PDF view shows the pattern on its page, only to read it; where it is in the PDF isn't saved.
+    reading: Option<Pdf>,
+    /// The pattern picked from the library in the new project form.
+    new_pattern: Option<u64>,
     pdf: PdfSession,
     renderer: pdf::Renderer,
     covers: pdf::Covers,
@@ -680,6 +735,7 @@ impl Controller {
             .collect();
         store.set_hooks(ModelRc::new(VecModel::from(hooks)));
         store.set_has_hooks(!self.library.hooks.is_empty());
+        self.refresh_patterns(&store);
         if let Some(project) = self.current.and_then(|id| self.library.get(id)) {
             store.set_current(self.project_item(project));
             let parts: Vec<PartItem> = project.parts.iter().map(part_item).collect();
@@ -745,6 +801,10 @@ impl Controller {
             self.app().global::<Store>().set_hook_query("".into());
             self.refresh();
         }
+        if screen == Screen::Patterns {
+            self.app().global::<Store>().set_pattern_query("".into());
+            self.refresh();
+        }
         if screen == Screen::Abbreviations {
             self.app()
                 .global::<Store>()
@@ -761,11 +821,11 @@ impl Controller {
         }
     }
 
-    /// The four main areas of the navigation bar.
+    /// The five main areas of the navigation bar.
     fn is_tab(screen: Screen) -> bool {
         matches!(
             screen,
-            Screen::List | Screen::Stash | Screen::Hooks | Screen::Abbreviations
+            Screen::List | Screen::Patterns | Screen::Stash | Screen::Hooks | Screen::Abbreviations
         )
     }
 
@@ -825,6 +885,22 @@ impl Controller {
         store.set_abbreviations(ModelRc::new(VecModel::from(items)));
     }
 
+    /// Closes the library over the new project form, or the new pattern form over that.
+    fn close_pattern_overlay(&mut self, store: &Store) -> bool {
+        if store.get_new_pattern_open() {
+            store.set_new_pattern_open(false);
+            self.discard_new_pdf();
+            self.new_parts.clear();
+            self.show_new_parts();
+            return true;
+        }
+        if store.get_pattern_picker_open() {
+            store.set_pattern_picker_open(false);
+            return true;
+        }
+        false
+    }
+
     fn back(&mut self) -> bool {
         // With predictive back (targetSdk 34+), Android can deliver one press both as a key
         // event and through the OnBackInvokedCallback; Slint forwards both as Key.Back.
@@ -837,10 +913,14 @@ impl Controller {
         }
         let app = self.app();
         let store = app.global::<Store>();
+        if self.close_pattern_overlay(&store) {
+            self.last_back = Some(now);
+            return true;
+        }
         if store.get_dialog() != DialogKind::None {
             match store.get_dialog() {
                 DialogKind::IncomingPdf => self.discard_incoming(),
-                DialogKind::Create => self.discard_new_project(),
+                DialogKind::Create | DialogKind::CreatePattern => self.discard_new_project(),
                 _ => {}
             }
             store.set_dialog(DialogKind::None);
@@ -882,6 +962,10 @@ impl Controller {
                     store.set_hook_query("".into());
                     true
                 }
+                Screen::Patterns if !store.get_pattern_query().is_empty() => {
+                    store.set_pattern_query("".into());
+                    true
+                }
                 Screen::Abbreviations if !store.get_abbreviation_query().is_empty() => {
                     store.set_abbreviation_query("".into());
                     self.search_abbreviations();
@@ -913,6 +997,7 @@ impl Controller {
         }
         if self.nav.pop() == Some(Screen::Pdf) {
             self.flush();
+            self.reading = None;
         }
         self.refresh();
         self.show();
@@ -931,7 +1016,9 @@ impl Controller {
 
     /// The volume keys count while the part screen or the PDF view is shown.
     fn update_volume_keys(&mut self) {
-        let on = self.settings.volume_keys && matches!(self.screen(), Screen::Part | Screen::Pdf);
+        let on = self.settings.volume_keys
+            && self.reading.is_none()
+            && matches!(self.screen(), Screen::Part | Screen::Pdf);
         if self.volume_keys != Some(on) {
             self.volume_keys = Some(on);
             platform::set_volume_keys(on);
@@ -952,12 +1039,17 @@ impl Controller {
 
     // Projects
 
+    /// Opens a project; from the page of its pattern, Back returns there.
     fn open_project(&mut self, id: u64) {
         if self.library.get(id).is_none() {
             return;
         }
         self.current = Some(id);
-        self.nav = vec![Screen::List, Screen::Project];
+        if self.screen() == Screen::Pattern {
+            self.nav.push(Screen::Project);
+        } else {
+            self.nav = vec![Screen::List, Screen::Project];
+        }
         self.refresh();
         self.show();
     }
@@ -978,29 +1070,22 @@ impl Controller {
             return;
         }
         let now = now();
-        let id = self.library.create(&form.name, now);
+        // From a pattern in the library, or with a new pattern of its own.
+        let started = self
+            .new_pattern
+            .take()
+            .and_then(|pattern| self.library.start_project(pattern, now));
+        let id = if let Some(id) = started {
+            self.library.rename(id, &form.name, now);
+            id
+        } else {
+            self.library.create(&form.name, now)
+        };
         self.library.move_to_folder(id, self.folder);
         self.library.set_status(id, form.status.into(), now);
         self.library.set_notes(id, &form.notes, now);
-        let pdf = self.new_pdf.take();
-        if let Some((file, title)) = &pdf {
-            let project = self.library.touch(id, now).expect("just created");
-            project.pdf = Some(Pdf::new(file.clone(), title.clone()));
-        }
-        let parts = std::mem::take(&mut self.new_parts);
-        let first = parts
-            .iter()
-            .filter_map(|form| self.library.add_part(id, &part_spec(form), now))
-            .reduce(|first, _| first);
-        // Work starts with the first part.
-        if let Some(first) = first {
-            self.library.activate_part(id, first);
-        }
         self.discard_new_project();
         self.save();
-        if let Some((file, _)) = &pdf {
-            self.create_cover(file);
-        }
         self.open_project(id);
     }
 
@@ -1129,18 +1214,206 @@ impl Controller {
         let Some(id) = self.current.take() else {
             return;
         };
+        // Its pattern and the PDF stay in the library.
         if let Some(project) = self.library.remove(id) {
-            if let Some(pdf) = project.pdf {
-                self.storage.remove_pdf(&pdf.file);
-            }
             for photo in project.photos {
                 self.storage.remove_photo(&photo.file);
             }
         }
         self.save();
-        self.nav = vec![Screen::List];
+        // Back to the pattern's page if it was opened from there, else to the list.
+        match self.nav.iter().position(|&s| s == Screen::Pattern) {
+            Some(index) => self.nav.truncate(index + 1),
+            None => self.nav = vec![Screen::List],
+        }
         self.refresh();
         self.show();
+    }
+
+    // Patterns
+
+    fn pattern_item(&self, pattern: &model::Pattern) -> PatternItem {
+        let cover = pattern
+            .pdf
+            .as_ref()
+            .map(|pdf| self.storage.cover_path(&pdf.file))
+            .filter(|path| path.exists())
+            .and_then(|path| Image::load_from_path(&path).ok());
+        let projects = self.library.projects_of(pattern.id);
+        let count = |status| projects.iter().filter(|p| p.status == status).count() as i32;
+        PatternItem {
+            id: pattern.id as i32,
+            name: pattern.name.as_str().into(),
+            has_pdf: pattern.pdf.is_some(),
+            pdf_title: pattern
+                .pdf
+                .as_ref()
+                .map_or_default(|p| p.title.as_str())
+                .into(),
+            has_cover: cover.is_some(),
+            cover: cover.unwrap_or_default(),
+            part_count: pattern.parts.len() as i32,
+            projects: projects.len() as i32,
+            made: count(model::Status::Finished),
+            in_progress: count(model::Status::Active),
+        }
+    }
+
+    /// The library and the pattern on its page.
+    fn refresh_patterns(&self, store: &Store) {
+        let query = store.get_pattern_query();
+        let patterns: Vec<PatternItem> = self
+            .library
+            .sorted_patterns(&query, self.settings.pattern_sort)
+            .into_iter()
+            .map(|p| self.pattern_item(p))
+            .collect();
+        store.set_patterns(ModelRc::new(VecModel::from(patterns)));
+        store.set_has_patterns(!self.library.patterns.is_empty());
+        let Some(pattern) = self.pattern.and_then(|id| self.library.pattern(id)) else {
+            return;
+        };
+        store.set_current_pattern(self.pattern_item(pattern));
+        let parts: Vec<PartItem> = pattern
+            .parts
+            .iter()
+            .map(|part| PartItem {
+                id: part.id as i32,
+                name: part.name.as_str().into(),
+                title: part.name.as_str().into(),
+                goal: part.row_goal.unwrap_or(0) as i32,
+                quantity: part.quantity as i32,
+                piece: 1,
+                ..PartItem::default()
+            })
+            .collect();
+        store.set_pattern_parts(ModelRc::new(VecModel::from(parts)));
+        let projects: Vec<PatternProjectItem> =
+            self.library
+                .projects_of(pattern.id)
+                .into_iter()
+                .map(|project| {
+                    let photo = project.photos.last().and_then(|p| {
+                        Image::load_from_path(&self.storage.thumb_path(&p.file)).ok()
+                    });
+                    PatternProjectItem {
+                        project: self.project_item(project),
+                        has_photo: photo.is_some(),
+                        photo: photo.unwrap_or_default(),
+                    }
+                })
+                .collect();
+        store.set_pattern_projects(ModelRc::new(VecModel::from(projects)));
+    }
+
+    fn open_pattern(&mut self, id: u64) {
+        if self.library.pattern(id).is_none() {
+            return;
+        }
+        self.pattern = Some(id);
+        self.refresh();
+        self.navigate(Screen::Pattern);
+    }
+
+    /// A new pattern with the PDF and the parts of the form, opened on its page in the library.
+    fn create_pattern(&mut self, name: &str) {
+        if name.trim().is_empty() {
+            return;
+        }
+        let now = now();
+        let id = self.library.create_pattern(name, now);
+        let pdf = self.new_pdf.take();
+        if let Some((file, title)) = &pdf {
+            let pdf = PatternPdf {
+                file: file.clone(),
+                title: title.clone(),
+            };
+            self.library.set_pattern_pdf(id, Some(pdf), now);
+        }
+        for form in std::mem::take(&mut self.new_parts) {
+            self.library.add_pattern_part(id, &part_spec(&form), now);
+        }
+        self.discard_new_project();
+        self.save();
+        if let Some((file, _)) = &pdf {
+            self.create_cover(file);
+        }
+        // Added for the new project form, it is the pattern the project is made from.
+        let app = self.app();
+        let store = app.global::<Store>();
+        if store.get_new_pattern_open() {
+            store.set_new_pattern_open(false);
+            return self.pick_new_pattern(id);
+        }
+        self.nav = vec![Screen::List, Screen::Patterns];
+        self.open_pattern(id);
+    }
+
+    fn rename_pattern(&mut self, name: &str) {
+        let Some(id) = self.pattern else { return };
+        if !name.trim().is_empty() && self.library.rename_pattern(id, name, now()) {
+            self.save();
+            self.refresh();
+        }
+    }
+
+    /// Deletes the pattern on its page with its PDF, unless a project is made from it.
+    fn delete_pattern(&mut self) {
+        let Some(id) = self.pattern else { return };
+        let Some(pattern) = self.library.remove_pattern(id) else {
+            return;
+        };
+        if let Some(pdf) = pattern.pdf {
+            self.storage.remove_pdf(&pdf.file);
+        }
+        self.pattern = None;
+        self.save();
+        if self.screen() == Screen::Pattern {
+            self.nav.pop();
+        }
+        self.refresh();
+        self.show();
+    }
+
+    /// Starts a project from the pattern on its page (in the folder open on the list) and opens it.
+    fn start_project(&mut self) {
+        let Some(pattern) = self.pattern else { return };
+        let Some(id) = self.library.start_project(pattern, now()) else {
+            return;
+        };
+        self.library.move_to_folder(id, self.folder);
+        self.save();
+        self.open_project(id);
+    }
+
+    /// Starts the pattern of the current project again and opens the new project.
+    fn make_again(&mut self) {
+        let Some(id) = self.current else { return };
+        let Some(new) = self.library.make_again(id, now()) else {
+            return;
+        };
+        self.save();
+        self.open_project(new);
+    }
+
+    /// The new project form starts from a pattern in the library.
+    fn pick_new_pattern(&mut self, id: u64) {
+        let Some(pattern) = self.library.pattern(id) else {
+            return;
+        };
+        let item = self.pattern_item(pattern);
+        self.new_pattern = Some(id);
+        let app = self.app();
+        let store = app.global::<Store>();
+        store.set_new_pattern(item);
+        store.set_pattern_picker_open(false);
+    }
+
+    fn discard_new_pattern(&mut self) {
+        self.new_pattern = None;
+        self.app()
+            .global::<Store>()
+            .set_new_pattern(PatternItem::default());
     }
 
     // Folders
@@ -1567,11 +1840,32 @@ impl Controller {
         }
     }
 
+    /// The pattern the part and PDF callbacks act on: the one on its page, or the current project's.
+    fn edited_pattern(&self) -> Option<u64> {
+        if self.screen() == Screen::Pattern {
+            self.pattern
+        } else {
+            Some(self.library.get(self.current?)?.pattern)
+        }
+    }
+
     fn add_part(&mut self, form: &PartForm) {
-        let Some(id) = self.current else { return };
         if form.name.trim().is_empty() {
             return;
         }
+        if self.screen() == Screen::Pattern {
+            let Some(pattern) = self.pattern else { return };
+            if self
+                .library
+                .add_pattern_part(pattern, &part_spec(form), now())
+                .is_some()
+            {
+                self.save();
+                self.refresh();
+            }
+            return;
+        }
+        let Some(id) = self.current else { return };
         // Stay on the project screen; the new part becomes the one being worked on.
         if let Some(part) = self.library.add_part(id, &part_spec(form), now()) {
             self.save();
@@ -1580,26 +1874,46 @@ impl Controller {
     }
 
     fn edit_part(&mut self, part: u64, form: &PartForm) {
-        let Some(id) = self.current else { return };
         if form.name.trim().is_empty() {
             return;
         }
-        self.library.edit_part(id, part, &part_spec(form), now());
+        if self.screen() == Screen::Pattern {
+            let Some(pattern) = self.pattern else { return };
+            self.library
+                .edit_pattern_part(pattern, part, &part_spec(form), now());
+        } else {
+            let Some(id) = self.current else { return };
+            self.library.edit_part(id, part, &part_spec(form), now());
+        }
         self.save();
         self.refresh();
     }
 
     fn delete_part(&mut self, part: u64) {
+        if self.screen() == Screen::Pattern {
+            let Some(pattern) = self.pattern else { return };
+            self.library.remove_pattern_part(pattern, part, now());
+            self.save();
+            self.refresh();
+            return;
+        }
         let Some(id) = self.current else { return };
         self.library.remove_part(id, part, now());
         self.save();
-        self.nav = vec![Screen::List, Screen::Project];
+        // Back to the project; a page further in may show the part that is gone.
+        if self.nav.contains(&Screen::Project) {
+            while self.screen() != Screen::Project {
+                self.nav.pop();
+            }
+        } else {
+            self.nav = vec![Screen::List, Screen::Project];
+        }
         self.refresh();
         self.show();
     }
 
     fn count(&mut self, op: impl FnOnce(&mut Library, u64, u64, u64) -> Option<u32>) {
-        let Some((id, part)) = self.active_part() else {
+        let Some((id, part)) = self.active_part().filter(|_| self.reading.is_none()) else {
             return;
         };
         if op(&mut self.library, id, part, now()).is_some() {
@@ -1611,12 +1925,14 @@ impl Controller {
     // PDF patterns
 
     fn pick_pdf(&mut self) {
-        let Some(id) = self.current else { return };
-        let file = Storage::new_pdf_file(id, now_nanos());
+        let Some(pattern) = self.edited_pattern() else {
+            return;
+        };
+        let file = Storage::new_pdf_file(pattern, now_nanos());
         let dest = self.storage.pdf_path(&file);
         platform::pick_document(DocumentKind::Pdf, dest, move |result| {
             let _ = slint::invoke_from_event_loop(move || {
-                with(|c| c.pdf_picked(id, &file, result));
+                with(|c| c.pdf_picked(pattern, &file, result));
             });
         });
     }
@@ -1648,15 +1964,19 @@ impl Controller {
         Some(title)
     }
 
-    fn pdf_picked(&mut self, id: u64, file: &str, result: PickResult) {
+    /// A PDF was picked for `pattern`; it replaces the one it had.
+    fn pdf_picked(&mut self, pattern: u64, file: &str, result: PickResult) {
         let Some(title) = self.checked_pdf(file, result) else {
             return;
         };
-        let Some(project) = self.library.touch(id, now()) else {
-            self.storage.remove_pdf(file);
-            return;
+        if self.library.pattern(pattern).is_none() {
+            return self.storage.remove_pdf(file);
+        }
+        let pdf = PatternPdf {
+            file: file.to_owned(),
+            title,
         };
-        if let Some(old) = project.pdf.replace(Pdf::new(file.to_owned(), title)) {
+        if let Some(old) = self.library.set_pattern_pdf(pattern, Some(pdf), now()) {
             self.storage.remove_pdf(&old.file);
         }
         self.save();
@@ -1681,7 +2001,8 @@ impl Controller {
         };
         let app = self.app();
         let store = app.global::<Store>();
-        if store.get_dialog() != DialogKind::Create {
+        // Only the new pattern form picks a PDF.
+        if store.get_dialog() != DialogKind::CreatePattern && !store.get_new_pattern_open() {
             return self.storage.remove_pdf(file);
         }
         self.discard_new_pdf();
@@ -1721,6 +2042,7 @@ impl Controller {
 
     fn discard_new_project(&mut self) {
         self.discard_new_pdf();
+        self.discard_new_pattern();
         self.new_parts.clear();
         self.show_new_parts();
     }
@@ -1767,37 +2089,60 @@ impl Controller {
         let Some(title) = self.incoming.clone() else {
             return;
         };
-        let name = match title.rsplit_once('.') {
-            Some((stem, ext)) if ext.eq_ignore_ascii_case("pdf") && !stem.trim().is_empty() => stem,
-            _ => &title,
-        };
-        let id = self.library.create(name, now());
+        let id = self.library.create(pdf_name(&title), now());
         self.library.move_to_folder(id, self.folder);
         self.incoming_to_project(id);
     }
 
-    /// Makes the incoming PDF the pattern of project `id`, replacing its old one, and opens it.
-    fn incoming_to_project(&mut self, id: u64) {
-        let Some(title) = self.incoming.take() else {
+    /// A new pattern in the library with the incoming PDF, opened on its page.
+    fn incoming_to_new_pattern(&mut self) {
+        let Some(title) = self.incoming.clone() else {
             return;
         };
+        let id = self.library.create_pattern(pdf_name(&title), now());
+        if self.adopt_incoming(id) {
+            self.nav = vec![Screen::List, Screen::Patterns];
+            self.open_pattern(id);
+        }
+    }
+
+    /// Makes the incoming PDF the one of project `id`'s pattern, replacing its old one, and opens the project.
+    fn incoming_to_project(&mut self, id: u64) {
+        let Some(pattern) = self.library.get(id).map(|p| p.pattern) else {
+            return self.discard_incoming();
+        };
+        if self.adopt_incoming(pattern) {
+            self.open_project(id);
+        }
+    }
+
+    /// Makes the incoming PDF the one of `pattern`, replacing its old one.
+    fn adopt_incoming(&mut self, pattern: u64) -> bool {
+        let Some(title) = self.incoming.take() else {
+            return false;
+        };
         self.app().global::<Store>().set_dialog(DialogKind::None);
-        let file = Storage::new_pdf_file(id, now_nanos());
-        if self.library.get(id).is_none() {
-            return self.storage.discard_incoming();
+        let file = Storage::new_pdf_file(pattern, now_nanos());
+        if self.library.pattern(pattern).is_none() {
+            self.storage.discard_incoming();
+            return false;
         }
         if let Err(e) = self.storage.adopt_incoming(&file) {
             eprintln!("flausch: cannot import {title}: {e}");
             self.storage.discard_incoming();
-            return self.notify(Notice::PdfImportFailed);
+            self.notify(Notice::PdfImportFailed);
+            return false;
         }
-        let project = self.library.touch(id, now()).expect("checked above");
-        if let Some(old) = project.pdf.replace(Pdf::new(file.clone(), title)) {
+        let pdf = PatternPdf {
+            file: file.clone(),
+            title,
+        };
+        if let Some(old) = self.library.set_pattern_pdf(pattern, Some(pdf), now()) {
             self.storage.remove_pdf(&old.file);
         }
         self.save();
         self.create_cover(&file);
-        self.open_project(id);
+        true
     }
 
     fn discard_incoming(&mut self) {
@@ -1810,9 +2155,12 @@ impl Controller {
         }
     }
 
+    /// Removes the PDF of the pattern on its page, or of the current project's pattern.
     fn remove_pdf(&mut self) {
-        let Some(id) = self.current else { return };
-        if let Some(old) = self.library.touch(id, now()).and_then(|p| p.pdf.take()) {
+        let Some(pattern) = self.edited_pattern() else {
+            return;
+        };
+        if let Some(old) = self.library.set_pattern_pdf(pattern, None, now()) {
             self.storage.remove_pdf(&old.file);
             self.save();
             self.refresh();
@@ -1826,8 +2174,8 @@ impl Controller {
 
     /// Covers are missing for PDFs imported before covers existed, or if rendering failed.
     fn create_missing_covers(&self) {
-        for project in &self.library.projects {
-            if let Some(pdf) = &project.pdf
+        for pattern in &self.library.patterns {
+            if let Some(pdf) = &pattern.pdf
                 && !self.storage.cover_path(&pdf.file).exists()
             {
                 self.create_cover(&pdf.file);
@@ -2025,9 +2373,17 @@ impl Controller {
             .filter(|path| path.exists())
             .and_then(|path| Image::load_from_path(&path).ok());
         let (done, total) = project.progress();
+        let pattern = self.library.pattern(project.pattern);
         ProjectItem {
             id: project.id as i32,
             name: project.name.as_str().into(),
+            pattern: project.pattern as i32,
+            pattern_name: pattern.map_or_default(|p| p.name.as_str()).into(),
+            shared: self
+                .library
+                .projects_of(project.pattern)
+                .len()
+                .saturating_sub(1) as i32,
             folder: self.folder_item(project.folder),
             status: project.status.into(),
             notes: project.notes.as_str().into(),
@@ -2050,14 +2406,46 @@ impl Controller {
         }
     }
 
+    /// The PDF in the PDF view: the current project's, or the pattern's while reading it.
     fn current_pdf(&self) -> Option<&Pdf> {
+        if self.reading.is_some() {
+            return self.reading.as_ref();
+        }
         self.library.get(self.current?)?.pdf.as_ref()
     }
 
+    fn current_pdf_mut(&mut self) -> Option<&mut Pdf> {
+        if self.reading.is_some() {
+            return self.reading.as_mut();
+        }
+        self.library.get_mut(self.current?)?.pdf.as_mut()
+    }
+
     fn open_pdf(&mut self) {
+        self.reading = None;
+        self.show_pdf();
+    }
+
+    /// Opens the PDF of the pattern on its page, only to read it.
+    fn read_pattern(&mut self) {
+        let Some(pdf) = self
+            .pattern
+            .and_then(|id| self.library.pattern(id))
+            .and_then(|p| p.pdf.as_ref())
+        else {
+            return;
+        };
+        self.reading = Some(Pdf::new(pdf.file.clone(), pdf.title.clone()));
+        self.show_pdf();
+    }
+
+    fn show_pdf(&mut self) {
         let Some(pdf) = self.current_pdf().cloned() else {
             return;
         };
+        self.app()
+            .global::<Store>()
+            .set_pdf_reading(self.reading.is_some());
         self.pdf = PdfSession {
             serial: self.pdf.serial,
             ..PdfSession::default()
@@ -2088,17 +2476,18 @@ impl Controller {
         scroll_y: f32,
         view_width: f32,
     ) {
-        let Some(id) = self.current else { return };
         let mut page = page.max(0) as u32;
         if self.pdf.page_count > 0 {
             page = page.min(self.pdf.page_count - 1);
         }
-        let Some(pdf) = self.library.get_mut(id).and_then(|p| p.pdf.as_mut()) else {
+        let Some(pdf) = self.current_pdf_mut() else {
             return;
         };
         pdf.set_view(page, zoom, scroll_x, scroll_y);
         let (file, zoom) = (pdf.file.clone(), pdf.zoom);
-        self.save_later();
+        if self.reading.is_none() {
+            self.save_later();
+        }
         self.pdf.view_width = view_width;
 
         let app = self.app();
@@ -2146,11 +2535,10 @@ impl Controller {
     }
 
     fn update_line(&mut self, change: impl FnOnce(&mut Pdf, u32)) {
-        let Some(id) = self.current else { return };
         let app = self.app();
         let store = app.global::<Store>();
         let mut view = store.get_pdf();
-        let Some(pdf) = self.library.get_mut(id).and_then(|p| p.pdf.as_mut()) else {
+        let Some(pdf) = self.current_pdf_mut() else {
             return;
         };
         change(pdf, view.page.max(0) as u32);
@@ -2354,6 +2742,7 @@ impl Controller {
         store.set_yarn_in_grams(self.settings.yarn_unit == YarnUnit::Grams);
         store.set_status_filter(self.settings.project_filter.into());
         store.set_project_sort(self.settings.project_sort.into());
+        store.set_pattern_sort(self.settings.pattern_sort.into());
         let language = self
             .settings
             .language
@@ -2658,6 +3047,14 @@ fn hook_item(hook: &model::Hook, decimal_comma: bool) -> HookItem {
     }
 }
 
+/// The name of a PDF's title without ".pdf", for a new project or pattern.
+fn pdf_name(title: &str) -> &str {
+    match title.rsplit_once('.') {
+        Some((stem, ext)) if ext.eq_ignore_ascii_case("pdf") && !stem.trim().is_empty() => stem,
+        _ => title,
+    }
+}
+
 fn part_item(part: &model::Part) -> PartItem {
     let piece = part.pieces_done + 1;
     PartItem {
@@ -2719,6 +3116,26 @@ impl From<StatusFilter> for model::StatusFilter {
             StatusFilter::Planned => model::StatusFilter::Planned,
             StatusFilter::Paused => model::StatusFilter::Paused,
             StatusFilter::Finished => model::StatusFilter::Finished,
+        }
+    }
+}
+
+impl From<model::PatternSort> for PatternSort {
+    fn from(sort: model::PatternSort) -> Self {
+        match sort {
+            model::PatternSort::Recent => PatternSort::Recent,
+            model::PatternSort::Name => PatternSort::Name,
+            model::PatternSort::Newest => PatternSort::Newest,
+        }
+    }
+}
+
+impl From<PatternSort> for model::PatternSort {
+    fn from(sort: PatternSort) -> Self {
+        match sort {
+            PatternSort::Recent => model::PatternSort::Recent,
+            PatternSort::Name => model::PatternSort::Name,
+            PatternSort::Newest => model::PatternSort::Newest,
         }
     }
 }

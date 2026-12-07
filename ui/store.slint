@@ -1,10 +1,10 @@
 import { Appearance, LineColor } from "theme.slint";
 
-export enum Screen { list, project, part, pdf, settings, about, changelog, donate, abbreviations, stash, yarn-line, hooks, backup, photo, photos }
+export enum Screen { list, project, part, pdf, settings, about, changelog, donate, abbreviations, stash, yarn-line, hooks, backup, photo, photos, patterns, pattern }
 
 export enum Language { system, de, en }
 
-export enum DialogKind { none, create, edit, notes, edit-time, reset-time, add-part, edit-part, pick-part, sort, reset, remove-pdf, restore-backup, incoming-pdf, create-folder, edit-folder, pick-folder, add-yarn-line, edit-yarn-line, add-yarn, edit-yarn, add-hook, edit-hook, pick-material, yarn-grams }
+export enum DialogKind { none, create, edit, notes, edit-time, reset-time, add-part, edit-part, pick-part, sort, reset, remove-pdf, restore-backup, incoming-pdf, create-folder, edit-folder, pick-folder, add-yarn-line, edit-yarn-line, add-yarn, edit-yarn, add-hook, edit-hook, pick-material, yarn-grams, create-pattern, rename-pattern }
 
 // What a number field takes (`Store.valid-number`).
 export enum NumberKind { rows, pieces, skeins, weight, length, hook-size }
@@ -51,6 +51,8 @@ export enum ProjectStatus { planned, active, paused, finished }
 export enum StatusFilter { all, active, planned, paused, finished }
 // Order within each status group of the project list.
 export enum ProjectSort { recent, name, newest, progress, custom }
+// Order of the pattern library.
+export enum PatternSort { recent, name, newest }
 
 export enum Notice {
     none,
@@ -250,6 +252,10 @@ export struct HookItem {
 export struct ProjectItem {
     id: int,
     name: string,
+    // The pattern it is made from, and how many other projects are made from it, too (they share its parts and PDF).
+    pattern: int,
+    pattern-name: string,
+    shared: int,
     // The folder it is in; id 0 if none.
     folder: FolderItem,
     status: ProjectStatus,
@@ -271,6 +277,30 @@ export struct ProjectItem {
     // Index range of its status group in the list, where it can be dragged to.
     group-start: int,
     group-end: int,
+}
+
+// A pattern in the library: the PDF and the parts every project made from it shares.
+export struct PatternItem {
+    // 0 means none.
+    id: int,
+    name: string,
+    has-pdf: bool,
+    pdf-title: string,
+    // Thumbnail of the first PDF page.
+    has-cover: bool,
+    cover: image,
+    part-count: int,
+    // Projects made from it: all, finished and in progress.
+    projects: int,
+    made: int,
+    in-progress: int,
+}
+
+// A project made from the current pattern, with its newest photo.
+export struct PatternProjectItem {
+    project: ProjectItem,
+    has-photo: bool,
+    photo: image,
 }
 
 // A photo of the current project, newest first.
@@ -353,6 +383,25 @@ export global Store {
     in property <TimeItem> project-time;
     // The stopwatch of the current project runs.
     in property <bool> timer-running;
+    // The pattern library, matching `pattern-query`, in the order of `pattern-sort`.
+    in property <[PatternItem]> patterns;
+    // Whether there are any patterns at all, regardless of `pattern-query`.
+    in property <bool> has-patterns;
+    // The search of the library; starts over when it opens.
+    in-out property <string> pattern-query;
+    in property <PatternSort> pattern-sort: PatternSort.recent;
+    // The pattern on its page, its parts (without rows) and the projects made from it, the newest first.
+    in property <PatternItem> current-pattern;
+    in property <[PartItem]> pattern-parts;
+    in property <[PatternProjectItem]> pattern-projects;
+    // The pattern picked from the library in the new project form; id 0 if none.
+    in property <PatternItem> new-pattern;
+    // The library is open over the new project form, to pick a pattern.
+    in-out property <bool> pattern-picker-open;
+    // The new pattern form is open over that, for a pattern the new project is made from.
+    in-out property <bool> new-pattern-open;
+    // The PDF view shows the pattern on its page, only to read it: no counter, no reading line.
+    in property <bool> pdf-reading;
     // Title of the PDF picked in the new project form; empty if none.
     in property <string> new-pdf-title;
     // Parts added in the new project form.
@@ -360,7 +409,7 @@ export global Store {
     // The part the edit and delete dialogs act on; set before opening them.
     in-out property <PartItem> edited;
     in property <Screen> screen: Screen.list;
-    // The screen is one of the four main areas (projects, yarn, hooks, abbreviations) opened from the
+    // The screen is one of the five main areas (projects, patterns, yarn, hooks, abbreviations) opened from the
     // navigation bar, not a page further in: it shows the navigation bar and the menu button.
     in property <bool> top-level: true;
     in property <PdfView> pdf: { zoom: 1, aspect: 1.414 };
@@ -444,7 +493,7 @@ export global Store {
     callback open-settings();
     // A sub-page of the settings, e.g. about or changelog.
     callback open-page(Screen);
-    // One of the main areas from the navigation bar: list, stash, hooks or abbreviations.
+    // One of the main areas from the navigation bar: list, patterns, stash, hooks or abbreviations.
     callback open-tab(Screen);
     callback hook-query-changed();
     callback abbreviation-query-changed();
@@ -486,12 +535,33 @@ export global Store {
     out property <string> move-up-label: @tr("Move up");
     out property <string> move-down-label: @tr("Move down");
 
+    callback pattern-query-changed();
+    callback set-pattern-sort(PatternSort);
+    callback open-pattern(int);
+    // A new pattern with the PDF and the parts of the form, opened on its page; from the library over the new project
+    // form (`new-pattern-open`), the pattern the project is made from instead.
+    callback create-pattern(string);
+    // Rename and delete act on the pattern on its page; only a pattern without projects can be deleted.
+    callback rename-pattern(string);
+    callback delete-pattern();
+    // Starts a project from the pattern on its page and opens it.
+    callback start-project();
+    // Starts the pattern of the current project again: a new project, opened.
+    callback make-again();
+    // Opens the PDF of the pattern on its page, only to read it.
+    callback read-pattern();
+    // The pattern the new project form starts from (`new-pattern`), instead of a PDF and parts of its own.
+    callback pick-new-pattern(int);
+    callback discard-new-pattern();
+
     // Makes a part active without leaving the screen.
     callback select-part(int);
     // Opens the PDF view counting the part, or the part screen if the project has no PDF.
     callback open-part(int);
     // Opens the pattern of a project from the project list, at the saved page.
     callback continue-project(int);
+    // On the pattern page, the part callbacks act on the pattern; elsewhere on the pattern of the current project.
+    // Either way they change every project made from it.
     callback add-part(PartForm);
     callback edit-part(int, PartForm);
     callback delete-part(int);
@@ -545,6 +615,7 @@ export global Store {
     // Counts the current piece of the active part as done and starts the next one.
     callback next-piece();
 
+    // The PDF of the pattern on its page, or of the current project's pattern.
     callback pick-pdf();
     callback pick-photo();
     callback take-photo();
@@ -586,6 +657,7 @@ export global Store {
     callback restore-backup();
     // What to do with the incoming PDF: a new project, the pattern of a project, or nothing.
     callback incoming-to-new-project();
+    callback incoming-to-new-pattern();
     callback incoming-to-project(int);
     callback discard-incoming();
     // A text field was focused from code (not by a tap); hides Android's cursor handles.

@@ -93,13 +93,19 @@ fn project_with_part() -> (u64, u64) {
     })
 }
 
-/// Imports `bytes` as the pattern of project `id`, as the file picker would, and returns the file name.
+/// The pattern project `id` is made from.
+fn pattern_of(id: u64) -> u64 {
+    ctl(|c| c.library.get(id).unwrap().pattern)
+}
+
+/// Imports `bytes` as the PDF of project `id`'s pattern, as the file picker would, and returns the file name.
 fn import(id: u64, nanos: u128, bytes: &[u8]) -> String {
     let file = Storage::new_pdf_file(id, nanos);
+    let pattern = pattern_of(id);
     ctl(|c| {
         std::fs::write(c.storage.pdf_path(&file), bytes).unwrap();
         c.pdf_picked(
-            id,
+            pattern,
             &file,
             PickResult::Picked {
                 title: "pattern.pdf".into(),
@@ -142,9 +148,33 @@ fn back_closes_a_dialog_before_leaving_the_screen() {
 }
 
 #[test]
-fn a_new_project_gets_status_notes_and_pattern() {
+fn a_new_project_gets_status_notes_and_a_pattern_of_its_own() {
     let h = Harness::new();
     h.store().set_dialog(DialogKind::Create);
+    // Only the new pattern form takes a PDF.
+    let file = pick_new(1, PATTERN);
+    assert!(!pdf_path(&file).exists());
+    ctl(|c| {
+        c.create_project(&ProjectForm {
+            name: "Bunny".into(),
+            status: ProjectStatus::Planned,
+            notes: "4 mm hook".into(),
+        });
+    });
+    assert_eq!(h.store().get_screen(), Screen::Project);
+    let saved = h.saved();
+    let project = saved.projects.first().unwrap();
+    assert_eq!(project.status, model::Status::Planned);
+    assert_eq!(project.notes, "4 mm hook");
+    let pattern = saved.pattern(project.pattern).unwrap();
+    assert_eq!(pattern.name, "Bunny");
+    assert_eq!((pattern.parts.len(), pattern.pdf.is_none()), (0, true));
+}
+
+#[test]
+fn a_new_pattern_gets_its_pdf_and_parts() {
+    let h = Harness::new();
+    h.store().set_dialog(DialogKind::CreatePattern);
     let first = pick_new(1, PATTERN);
     let file = pick_new(2, PATTERN);
     assert!(!pdf_path(&first).exists(), "a replaced pick is deleted");
@@ -157,32 +187,26 @@ fn a_new_project_gets_status_notes_and_pattern() {
     });
     assert_eq!(h.store().get_new_parts().row_count(), 2);
 
-    ctl(|c| {
-        c.create_project(&ProjectForm {
-            name: "Bunny".into(),
-            status: ProjectStatus::Planned,
-            notes: "4 mm hook".into(),
-        });
-    });
-    assert_eq!(h.store().get_screen(), Screen::Project);
+    ctl(|c| c.create_pattern("Bunny"));
+    assert_eq!(h.store().get_screen(), Screen::Pattern);
     assert_eq!(h.store().get_new_pdf_title(), "");
     assert_eq!(h.store().get_new_parts().row_count(), 0);
     let saved = h.saved();
-    let project = saved.projects.first().unwrap();
-    let names: Vec<_> = project.parts.iter().map(|p| p.name.as_str()).collect();
-    assert_eq!(names, ["Head", "Arm"]);
-    assert_eq!(project.parts[0].row_goal, Some(10));
-    assert_eq!(project.active_part, Some(project.parts[0].id));
-    assert_eq!(project.status, model::Status::Planned);
-    assert_eq!(project.notes, "4 mm hook");
-    assert_eq!(project.pdf.as_ref().unwrap().file, file);
+    let pattern = saved.patterns.first().unwrap();
+    let parts: Vec<_> = pattern
+        .parts
+        .iter()
+        .map(|p| (p.name.as_str(), p.row_goal))
+        .collect();
+    assert_eq!(parts, [("Head", Some(10)), ("Arm", Some(8))]);
+    assert_eq!(pattern.pdf.as_ref().unwrap().file, file);
     assert!(pdf_path(&file).exists());
 }
 
 #[test]
-fn closing_the_new_project_form_deletes_its_pattern() {
+fn closing_the_new_pattern_form_deletes_its_pdf() {
     let h = Harness::new();
-    h.store().set_dialog(DialogKind::Create);
+    h.store().set_dialog(DialogKind::CreatePattern);
     let file = pick_new(1, PATTERN);
     ctl(|c| c.add_new_part(form("Head", "")));
     assert!(back());
@@ -196,7 +220,7 @@ fn closing_the_new_project_form_deletes_its_pattern() {
         !pdf_path(&late).exists(),
         "a pick after closing the form is dropped"
     );
-    assert_eq!(h.saved().projects.len(), 0);
+    assert_eq!(h.saved().patterns.len(), 0);
 }
 
 #[test]
@@ -439,7 +463,8 @@ fn only_valid_pdfs_are_imported() {
 
     let cancelled = Storage::new_pdf_file(id, 3);
     std::fs::write(pdf_path(&cancelled), PATTERN).unwrap();
-    ctl(|c| c.pdf_picked(id, &cancelled, PickResult::Cancelled));
+    let pattern = pattern_of(id);
+    ctl(|c| c.pdf_picked(pattern, &cancelled, PickResult::Cancelled));
     assert!(!pdf_path(&cancelled).exists());
 
     let second = import(id, 4, PATTERN);
@@ -681,16 +706,24 @@ fn continue_opens_the_pattern_and_back_returns_to_the_list() {
 }
 
 #[test]
-fn deleting_a_project_deletes_its_pattern() {
+fn deleting_a_project_keeps_its_pattern() {
     let h = Harness::new();
     let (id, _) = project_with_part();
     let file = import(id, 1, PATTERN);
+    let pattern = pattern_of(id);
     ctl(Controller::delete_project);
 
-    assert!(!pdf_path(&file).exists());
+    assert!(pdf_path(&file).exists());
     assert_eq!(h.store().get_screen(), Screen::List);
     assert!(!h.store().get_has_projects());
     assert_eq!(h.saved().projects.len(), 0);
+    assert_eq!(h.saved().patterns.len(), 1);
+
+    // The pattern goes with its PDF once no project is made from it.
+    ctl(|c| c.open_pattern(pattern));
+    ctl(Controller::delete_pattern);
+    assert!(!pdf_path(&file).exists());
+    assert_eq!(h.saved().patterns, []);
 }
 
 #[test]
@@ -1280,4 +1313,172 @@ fn time_fields_take_hours_and_minutes() {
     }
     assert_eq!(format_time(36_000 + 65, true), "10:01:05");
     assert_eq!(format_time(59, false), "0:00");
+}
+
+#[test]
+fn a_project_is_made_again_from_its_pattern() {
+    let h = Harness::new();
+    let (id, head) = project_with_part();
+    import(id, 1, PATTERN);
+    ctl(|c| {
+        c.count(Library::increment);
+        c.make_again();
+    });
+    let again = h.store().get_current();
+    assert_ne!(again.id as u64, id);
+    assert_eq!(again.name, "Bunny");
+    assert_eq!(again.shared, 1);
+    assert!(again.has_pdf);
+    assert_eq!((again.active.id as u64, again.active.row), (head, 0));
+    assert_eq!(h.saved().projects.len(), 2);
+    assert_eq!(h.saved().patterns.len(), 1);
+
+    // Its part is the pattern's: a new goal reaches the first project, too.
+    ctl(|c| c.edit_part(head, &form("Head", "12")));
+    assert_eq!(
+        h.saved().get(id).unwrap().part(head).unwrap().row_goal,
+        Some(12)
+    );
+    assert_eq!(h.saved().get(id).unwrap().part(head).unwrap().row, 1);
+}
+
+#[test]
+fn the_library_keeps_patterns_and_starts_projects_from_them() {
+    let h = Harness::new();
+    ctl(|c| c.open_tab(Screen::Patterns));
+    assert!(h.store().get_top_level());
+    assert!(!h.store().get_has_patterns());
+
+    // A new pattern with a PDF and a part from the form, opened on its page.
+    h.store().set_dialog(DialogKind::CreatePattern);
+    pick_new(1, PATTERN);
+    ctl(|c| {
+        c.add_new_part(form("Head", "10"));
+        c.create_pattern("Bunny");
+    });
+    // The form closes itself.
+    h.store().set_dialog(DialogKind::None);
+    assert_eq!(h.store().get_screen(), Screen::Pattern);
+    let pattern = h.store().get_current_pattern();
+    assert_eq!((pattern.name.as_str(), pattern.part_count), ("Bunny", 1));
+    assert!(pattern.has_pdf);
+    assert_eq!(h.store().get_patterns().row_count(), 1);
+
+    // Its parts are edited right there.
+    ctl(|c| c.add_part(&form("Leg", "6")));
+    assert_eq!(h.store().get_pattern_parts().row_count(), 2);
+
+    // A project from it; Back returns to the pattern, which lists it.
+    ctl(Controller::start_project);
+    assert_eq!(h.store().get_screen(), Screen::Project);
+    assert_eq!(h.store().get_current().name, "Bunny");
+    assert_eq!(h.store().get_parts().row_count(), 2);
+    assert!(back());
+    assert_eq!(h.store().get_screen(), Screen::Pattern);
+    assert_eq!(h.store().get_current_pattern().projects, 1);
+    assert_eq!(h.store().get_pattern_projects().row_count(), 1);
+
+    // Deleting a project opened from the pattern returns there.
+    let project = h
+        .store()
+        .get_pattern_projects()
+        .row_data(0)
+        .unwrap()
+        .project
+        .id;
+    ctl(|c| {
+        c.open_project(project as u64);
+        c.delete_project();
+    });
+    assert_eq!(h.store().get_screen(), Screen::Pattern);
+    assert_eq!(h.store().get_current_pattern().projects, 0);
+    ctl(Controller::start_project);
+    assert!(back());
+
+    // Read without a project: no counter, and the place in it isn't kept.
+    ctl(Controller::read_pattern);
+    assert_eq!(h.store().get_screen(), Screen::Pdf);
+    assert!(h.store().get_pdf_reading());
+    let before = h.saved();
+    ctl(|c| {
+        c.pdf_view_changed(0, 2.0, 0.0, 0.5, 400.0);
+        c.count(Library::increment);
+        c.flush();
+    });
+    assert_eq!(h.saved(), before);
+    assert!(back());
+    assert_eq!(h.store().get_screen(), Screen::Pattern);
+
+    // The search covers the part names.
+    h.store().set_pattern_query("leg".into());
+    ctl(|c| c.refresh());
+    assert_eq!(h.store().get_patterns().row_count(), 1);
+    h.store().set_pattern_query("scarf".into());
+    ctl(|c| c.refresh());
+    assert_eq!(h.store().get_patterns().row_count(), 0);
+}
+
+#[test]
+fn a_new_project_can_start_from_the_library() {
+    let h = Harness::new();
+    let pattern = ctl(|c| {
+        let id = c.library.create_pattern("Granny square", now());
+        c.library
+            .add_pattern_part(id, &PartSpec::new("Square", Some(8)), now());
+        id
+    });
+    h.store().set_dialog(DialogKind::Create);
+    ctl(|c| {
+        c.pick_new_pattern(pattern);
+        c.create_project(&named("Blanket for Oma"));
+    });
+    h.store().set_dialog(DialogKind::None);
+    let current = h.store().get_current();
+    assert_eq!(current.name, "Blanket for Oma");
+    assert_eq!(current.pattern as u64, pattern);
+    assert_eq!(current.active.name, "Square");
+    assert_eq!(current.status, ProjectStatus::Active);
+    assert_eq!(h.store().get_new_pattern().id, 0);
+    assert_eq!(h.saved().patterns.len(), 1);
+}
+
+#[test]
+fn a_handed_over_pdf_becomes_a_new_pattern() {
+    let h = Harness::new();
+    hand_over(&h, PATTERN, "Amigurumi Cat.pdf");
+    ctl(Controller::incoming_to_new_pattern);
+    assert_eq!(h.store().get_dialog(), DialogKind::None);
+    assert_eq!(h.store().get_screen(), Screen::Pattern);
+    assert_eq!(h.store().get_current_pattern().name, "Amigurumi Cat");
+    let saved = h.saved();
+    assert_eq!(saved.projects, []);
+    let pdf = saved.patterns[0].pdf.as_ref().unwrap();
+    assert_eq!(std::fs::read(pdf_path(&pdf.file)).unwrap(), PATTERN);
+    // Back goes to the library.
+    assert!(back());
+    assert_eq!(h.store().get_screen(), Screen::Patterns);
+}
+
+#[test]
+fn back_closes_the_pattern_forms_over_the_new_project_form_one_by_one() {
+    let h = Harness::new();
+    h.store().set_dialog(DialogKind::Create);
+    h.store().set_pattern_picker_open(true);
+    h.store().set_new_pattern_open(true);
+    let file = pick_new(1, PATTERN);
+    assert!(pdf_path(&file).exists());
+
+    assert!(back());
+    assert!(!h.store().get_new_pattern_open());
+    assert!(
+        !pdf_path(&file).exists(),
+        "the PDF of the closed form is dropped"
+    );
+    assert!(h.store().get_pattern_picker_open());
+    assert!(back());
+    assert!(!h.store().get_pattern_picker_open());
+    assert_eq!(h.store().get_dialog(), DialogKind::Create);
+    assert!(back());
+    assert_eq!(h.store().get_dialog(), DialogKind::None);
+    assert_eq!(h.saved().patterns, []);
 }

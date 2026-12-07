@@ -190,7 +190,9 @@ export component PdfPage inherits Rectangle {
     }
     property <int> serial: Store.pdf.serial;
 
-    property <bool> expanded: Store.counter-expanded && Store.current.has-active;
+    // Reading the pattern from the library has no counter.
+    property <bool> counting: !Store.pdf-reading;
+    property <bool> expanded: Store.counter-expanded && Store.current.has-active && root.counting;
     property <bool> landscape: root.width > root.height;
     // Height of the large counter below the page, for the part menu above its chip.
     property <length> counter-height;
@@ -201,10 +203,10 @@ export component PdfPage inherits Rectangle {
         y: 0;
         VerticalLayout {
             TopBar {
-                title: Store.current.pdf-title;
+                title: Store.pdf-reading ? Store.current-pattern.pdf-title : Store.current.pdf-title;
                 back => { Store.back(); }
 
-                VerticalLayout {
+                if root.counting: VerticalLayout {
                     alignment: center;
                     IconButton {
                         icon: @image-url("../icons/reading-line.svg");
@@ -404,7 +406,7 @@ export component PdfPage inherits Rectangle {
                     }
                 }
 
-                if !Store.current.has-active && Store.parts.length > 0: FloatingPill {
+                if root.counting && !Store.current.has-active && Store.parts.length > 0: FloatingPill {
                     x: parent.width - self.width - 12px;
                     y: parent.height - self.height - 16px;
 
@@ -421,7 +423,7 @@ export component PdfPage inherits Rectangle {
                 }
 
                 // Row counter, always at hand while reading the pattern.
-                if Store.current.has-active && !Store.counter-expanded: FloatingPill {
+                if root.counting && Store.current.has-active && !Store.counter-expanded: FloatingPill {
                     x: parent.width - self.width - 12px;
                     y: parent.height - self.height - 16px;
 

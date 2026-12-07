@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-pub const LIBRARY_VERSION: u32 = 3;
+pub const LIBRARY_VERSION: u32 = 4;
 pub const SETTINGS_VERSION: u32 = 1;
 
 /// Limits of what the forms take. `Library::migrate` brings older data into them.
@@ -32,11 +32,15 @@ pub const MAX_HOURS: u64 = 999;
 pub const MIN_ZOOM: f32 = 1.0;
 pub const MAX_ZOOM: f32 = 4.0;
 
+/// The PDF of a project: the file and title of its pattern's PDF (`PatternPdf`, copied in by `Library`), and where
+/// the project is in it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Pdf {
-    /// File name inside the PDF directory of the data dir.
+    /// File name inside the PDF directory of the data dir. Saved in the pattern since version 4.
+    #[serde(default, skip_serializing)]
     pub file: String,
     /// Original file name, shown to the user.
+    #[serde(default, skip_serializing)]
     pub title: String,
     #[serde(default)]
     pub page: u32,
@@ -160,18 +164,99 @@ fn clamp_time(seconds: u64) -> u64 {
     seconds.min(MAX_HOURS * 3600)
 }
 
-/// A piece of a project with its own row counter, e.g. the head of a toy.
+/// The PDF of a pattern.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PatternPdf {
+    /// File name inside the PDF directory of the data dir.
+    pub file: String,
+    /// Original file name, shown to the user.
+    pub title: String,
+}
+
+/// A part of a pattern, e.g. the head of a toy; each project made from the pattern counts its rows (`Part`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PatternPart {
+    pub id: u64,
+    pub name: String,
+    /// Target number of rows, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub row_goal: Option<u32>,
+    /// How many times the part is made, e.g. 4 legs.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub quantity: u32,
+}
+
+impl PatternPart {
+    fn new(id: u64, spec: &PartSpec) -> Self {
+        let mut part = Self {
+            id,
+            name: String::new(),
+            row_goal: None,
+            quantity: 1,
+        };
+        part.edit(spec);
+        part
+    }
+
+    fn edit(&mut self, spec: &PartSpec) {
+        self.name = clean_name(spec.name, SHORT_NAME);
+        self.row_goal = spec.row_goal.filter(|g| *g > 0).map(|g| g.min(MAX_ROWS));
+        self.quantity = spec.quantity.clamp(1, MAX_PIECES);
+    }
+
+    fn spec(&self) -> PartSpec<'_> {
+        PartSpec {
+            name: &self.name,
+            row_goal: self.row_goal,
+            quantity: self.quantity,
+        }
+    }
+}
+
+/// What every project made from it shares: the PDF and the parts with their goals. A pattern stays in the library
+/// when its projects are deleted, and a new project can be started from it at any time.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Pattern {
+    pub id: u64,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pdf: Option<PatternPdf>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<PatternPart>,
+    /// Unix timestamps in seconds.
+    pub created: u64,
+    pub updated: u64,
+}
+
+impl Pattern {
+    fn part_mut(&mut self, id: u64) -> Option<&mut PatternPart> {
+        self.parts.iter_mut().find(|p| p.id == id)
+    }
+
+    /// Case-insensitive search in the name, the PDF's title and the part names.
+    pub fn matches(&self, query: &str) -> bool {
+        let title = self.pdf.as_ref().map_or_default(|p| p.title.clone());
+        let mut texts = vec![&self.name, &title];
+        texts.extend(self.parts.iter().map(|p| &p.name));
+        contains(&texts, query)
+    }
+}
+
+/// A piece of a project with its own row counter, e.g. the head of a toy. Name, goal and quantity come from the
+/// part of its pattern (`PatternPart`, copied in by `Library`); the project keeps where it is.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Part {
     pub id: u64,
+    /// Saved in the pattern since version 4, like `row_goal` and `quantity`.
+    #[serde(default, skip_serializing)]
     pub name: String,
     #[serde(default)]
     pub row: u32,
     /// Target number of rows, if any.
-    #[serde(default)]
+    #[serde(default, skip_serializing)]
     pub row_goal: Option<u32>,
     /// How many times the part is made, e.g. 4 legs.
-    #[serde(default = "one", skip_serializing_if = "is_one")]
+    #[serde(default = "one", skip_serializing)]
     pub quantity: u32,
     /// Pieces finished so far; `row` counts the piece after them.
     #[serde(default, skip_serializing_if = "is_zero")]
@@ -198,6 +283,14 @@ impl Part {
         self.quantity = spec.quantity.clamp(1, MAX_PIECES);
         self.pieces_done = self.pieces_done.min(self.quantity - 1);
         self.row = self.row.min(self.last_row());
+    }
+
+    fn spec(&self) -> PartSpec<'_> {
+        PartSpec {
+            name: &self.name,
+            row_goal: self.row_goal,
+            quantity: self.quantity,
+        }
     }
 
     /// The counter stops here: at the goal, or at `MAX_ROWS` without one.
@@ -284,10 +377,27 @@ pub enum ProjectSort {
     Custom,
 }
 
+/// Order of the patterns in the library.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PatternSort {
+    /// Most recently used (changed, or a project made from it) first.
+    #[default]
+    Recent,
+    /// A to Z.
+    Name,
+    /// Most recently added first.
+    Newest,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Project {
     pub id: u64,
     pub name: String,
+    /// The pattern it is made from (`Pattern`); 0 in data from before version 4.
+    #[serde(default)]
+    pub pattern: u64,
+    /// The parts of its pattern, with the rows counted in this project.
     #[serde(default)]
     pub parts: Vec<Part>,
     /// The part opened last; the PDF view counts its rows.
@@ -355,6 +465,38 @@ impl Project {
             .iter()
             .filter_map(Part::progress)
             .fold((0, 0), |(done, total), (d, g)| (done + d, total + g))
+    }
+
+    /// Takes the parts and the PDF of its pattern, keeping the rows counted and the place in the PDF (a new PDF
+    /// starts at its first page).
+    fn sync(&mut self, pattern: &Pattern) {
+        let mut old = std::mem::take(&mut self.parts);
+        self.parts = pattern
+            .parts
+            .iter()
+            .map(|def| {
+                let mut part = old
+                    .iter()
+                    .position(|p| p.id == def.id)
+                    .map_or_else(|| Part::new(def.id, &def.spec()), |i| old.swap_remove(i));
+                part.edit(&def.spec());
+                part
+            })
+            .collect();
+        if self.active_part.is_some_and(|id| self.part(id).is_none()) {
+            self.active_part = None;
+        }
+        self.pdf = pattern.pdf.as_ref().map(|def| {
+            // Saved projects have no file name: their PDF is the pattern's.
+            let mut pdf = self
+                .pdf
+                .take()
+                .filter(|pdf| pdf.file.is_empty() || pdf.file == def.file)
+                .unwrap_or_else(|| Pdf::new(String::new(), String::new()));
+            pdf.file.clone_from(&def.file);
+            pdf.title.clone_from(&def.title);
+            pdf
+        });
     }
 
     /// Seconds tracked, including the running stopwatch.
@@ -784,6 +926,9 @@ pub struct Library {
     pub version: u32,
     pub next_id: u64,
     pub projects: Vec<Project>,
+    /// The pattern library: every pattern, also those without a project.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub patterns: Vec<Pattern>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub folders: Vec<Folder>,
     /// The yarn stash: yarn lines and their colors.
@@ -801,6 +946,7 @@ impl Default for Library {
             version: LIBRARY_VERSION,
             next_id: 1,
             projects: Vec::new(),
+            patterns: Vec::new(),
             folders: Vec::new(),
             yarn_lines: Vec::new(),
             yarns: Vec::new(),
@@ -825,6 +971,34 @@ impl Library {
                     project.parts.push(part);
                     project.active_part = Some(id);
                 }
+            }
+        }
+        // Until version 3, each project kept its PDF and its parts; now its pattern does. A project without a
+        // pattern (also one that was deleted by hand) gets one of its own.
+        for i in 0..self.projects.len() {
+            if self.pattern(self.projects[i].pattern).is_none() {
+                let id = self.next_id();
+                let project = &mut self.projects[i];
+                project.pattern = id;
+                self.patterns.push(Pattern {
+                    id,
+                    name: project.name.clone(),
+                    pdf: project
+                        .pdf
+                        .as_ref()
+                        .filter(|pdf| !pdf.file.is_empty())
+                        .map(|pdf| PatternPdf {
+                            file: pdf.file.clone(),
+                            title: pdf.title.clone(),
+                        }),
+                    parts: project
+                        .parts
+                        .iter()
+                        .map(|part| PatternPart::new(part.id, &part.spec()))
+                        .collect(),
+                    created: project.created,
+                    updated: project.updated,
+                });
             }
         }
         // Projects in a folder that is gone are back at the top level.
@@ -871,15 +1045,18 @@ impl Library {
             project.notes = clean_notes(&project.notes);
             project.time = clamp_time(project.time);
             project.time_goal = project.time_goal.filter(|g| *g > 0).map(clamp_time);
-            for part in &mut project.parts {
+        }
+        for pattern in &mut self.patterns {
+            pattern.name = clean_name(&pattern.name, LONG_NAME);
+            for part in &mut pattern.parts {
                 let name = part.name.clone();
                 part.edit(&PartSpec {
                     name: &name,
-                    row_goal: part.row_goal,
-                    quantity: part.quantity,
+                    ..part.spec()
                 });
             }
         }
+        self.sync_patterns();
         for folder in &mut self.folders {
             folder.name = clean_name(&folder.name, SHORT_NAME);
         }
@@ -939,13 +1116,23 @@ impl Library {
         id
     }
 
+    /// Creates a project with a new pattern of the same name.
     pub fn create(&mut self, name: &str, now: u64) -> u64 {
+        let pattern = self.create_pattern(name, now);
+        self.start_project(pattern, now)
+            .expect("the pattern was just created")
+    }
+
+    /// Starts a new project from a pattern, named like it: planned, at row 0 of every part, the first part active.
+    pub fn start_project(&mut self, pattern: u64, now: u64) -> Option<u64> {
+        let name = self.pattern(pattern)?.name.clone();
         let id = self.next_id();
         // New projects go to the top of the custom order.
         let position = self.projects.iter().map(|p| p.position).min().unwrap_or(1) - 1;
         self.projects.push(Project {
             id,
-            name: clean_name(name, LONG_NAME),
+            name,
+            pattern,
             parts: Vec::new(),
             active_part: None,
             pdf: None,
@@ -966,7 +1153,130 @@ impl Library {
             legacy_row: None,
             legacy_row_goal: None,
         });
+        self.sync_pattern(pattern);
+        let project = self.get_mut(id)?;
+        project.active_part = project.parts.first().map(|p| p.id);
+        Some(id)
+    }
+
+    /// Starts the pattern of a project again: a new project in the same folder.
+    pub fn make_again(&mut self, project: u64, now: u64) -> Option<u64> {
+        let (pattern, folder) = self.get(project).map(|p| (p.pattern, p.folder))?;
+        let id = self.start_project(pattern, now)?;
+        self.move_to_folder(id, folder);
+        Some(id)
+    }
+
+    pub fn pattern(&self, id: u64) -> Option<&Pattern> {
+        self.patterns.iter().find(|p| p.id == id)
+    }
+
+    /// Mutable access to a pattern that also bumps its `updated`.
+    fn touch_pattern(&mut self, id: u64, now: u64) -> Option<&mut Pattern> {
+        let pattern = self.patterns.iter_mut().find(|p| p.id == id)?;
+        pattern.updated = now;
+        Some(pattern)
+    }
+
+    /// The pattern a project is made from.
+    #[cfg(test)]
+    pub fn pattern_of(&self, project: u64) -> Option<&Pattern> {
+        self.pattern(self.get(project)?.pattern)
+    }
+
+    pub fn create_pattern(&mut self, name: &str, now: u64) -> u64 {
+        let id = self.next_id();
+        self.patterns.push(Pattern {
+            id,
+            name: clean_name(name, LONG_NAME),
+            pdf: None,
+            parts: Vec::new(),
+            created: now,
+            updated: now,
+        });
         id
+    }
+
+    pub fn rename_pattern(&mut self, id: u64, name: &str, now: u64) -> bool {
+        self.touch_pattern(id, now)
+            .map(|p| p.name = clean_name(name, LONG_NAME))
+            .is_some()
+    }
+
+    /// Removes a pattern no project is made from; the caller removes its PDF.
+    pub fn remove_pattern(&mut self, id: u64) -> Option<Pattern> {
+        if self.projects.iter().any(|p| p.pattern == id) {
+            return None;
+        }
+        let index = self.patterns.iter().position(|p| p.id == id)?;
+        Some(self.patterns.remove(index))
+    }
+
+    /// Sets or removes the PDF of a pattern, for every project made from it. Returns the PDF it had, whose file the
+    /// caller removes.
+    pub fn set_pattern_pdf(
+        &mut self,
+        id: u64,
+        pdf: Option<PatternPdf>,
+        now: u64,
+    ) -> Option<PatternPdf> {
+        let pattern = self.touch_pattern(id, now)?;
+        let old = std::mem::replace(&mut pattern.pdf, pdf);
+        self.sync_pattern(id);
+        old
+    }
+
+    /// The projects made from a pattern, the newest first.
+    pub fn projects_of(&self, pattern: u64) -> Vec<&Project> {
+        let mut projects: Vec<_> = self
+            .projects
+            .iter()
+            .filter(|p| p.pattern == pattern)
+            .collect();
+        projects.sort_by_key(|p| (std::cmp::Reverse(p.created), std::cmp::Reverse(p.id)));
+        projects
+    }
+
+    /// When a pattern was last used: changed, or a project made from it.
+    fn last_used(&self, pattern: &Pattern) -> u64 {
+        self.projects
+            .iter()
+            .filter(|p| p.pattern == pattern.id)
+            .map(|p| p.updated)
+            .fold(pattern.updated, u64::max)
+    }
+
+    /// The patterns in the library matching `query`, in the order of `sort`.
+    pub fn sorted_patterns(&self, query: &str, sort: PatternSort) -> Vec<&Pattern> {
+        let mut patterns: Vec<_> = self.patterns.iter().filter(|p| p.matches(query)).collect();
+        patterns.sort_by(|a, b| {
+            match sort {
+                PatternSort::Recent => self.last_used(b).cmp(&self.last_used(a)),
+                PatternSort::Name => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+                PatternSort::Newest => b.created.cmp(&a.created),
+            }
+            .then(b.id.cmp(&a.id))
+        });
+        patterns
+    }
+
+    /// Copies the PDF and the parts of every pattern into its projects.
+    fn sync_patterns(&mut self) {
+        for project in &mut self.projects {
+            if let Some(pattern) = self.patterns.iter().find(|p| p.id == project.pattern) {
+                project.sync(pattern);
+            }
+        }
+    }
+
+    /// Copies the PDF and the parts of a pattern into its projects.
+    fn sync_pattern(&mut self, id: u64) {
+        let Some(pattern) = self.patterns.iter().find(|p| p.id == id) else {
+            return;
+        };
+        for project in self.projects.iter_mut().filter(|p| p.pattern == id) {
+            project.sync(pattern);
+        }
     }
 
     pub fn get(&self, id: u64) -> Option<&Project> {
@@ -1102,35 +1412,73 @@ impl Library {
         Some(project.photos.remove(index))
     }
 
+    /// Removes a project; its pattern stays in the library.
     pub fn remove(&mut self, id: u64) -> Option<Project> {
         let index = self.projects.iter().position(|p| p.id == id)?;
         Some(self.projects.remove(index))
     }
 
-    /// Adds a part and makes it the active one.
+    /// Adds a part to the pattern of a project and makes it the active one there.
     pub fn add_part(&mut self, project: u64, spec: &PartSpec, now: u64) -> Option<u64> {
-        self.get(project)?;
-        let id = self.next_id();
+        let pattern = self.get(project)?.pattern;
+        let id = self.add_pattern_part(pattern, spec, now)?;
         let project = self.touch(project, now)?;
-        project.parts.push(Part::new(id, spec));
         project.active_part = Some(id);
         Some(id)
     }
 
-    pub fn edit_part(&mut self, project: u64, part: u64, spec: &PartSpec, now: u64) -> bool {
-        self.touch(project, now)
-            .and_then(|p| p.part_mut(part))
-            .map(|p| p.edit(spec))
-            .is_some()
+    /// Adds a part to a pattern, for every project made from it.
+    pub fn add_pattern_part(&mut self, pattern: u64, spec: &PartSpec, now: u64) -> Option<u64> {
+        self.pattern(pattern)?;
+        let id = self.next_id();
+        self.touch_pattern(pattern, now)?
+            .parts
+            .push(PatternPart::new(id, spec));
+        self.sync_pattern(pattern);
+        Some(id)
     }
 
-    pub fn remove_part(&mut self, project: u64, part: u64, now: u64) -> Option<Part> {
-        let project = self.touch(project, now)?;
-        let index = project.parts.iter().position(|p| p.id == part)?;
-        if project.active_part == Some(part) {
-            project.active_part = None;
-        }
-        Some(project.parts.remove(index))
+    /// Changes a part of the pattern of a project, for every project made from it.
+    pub fn edit_part(&mut self, project: u64, part: u64, spec: &PartSpec, now: u64) -> bool {
+        let Some(pattern) = self.touch(project, now).map(|p| p.pattern) else {
+            return false;
+        };
+        self.edit_pattern_part(pattern, part, spec, now)
+    }
+
+    pub fn edit_pattern_part(
+        &mut self,
+        pattern: u64,
+        part: u64,
+        spec: &PartSpec,
+        now: u64,
+    ) -> bool {
+        let edited = self
+            .touch_pattern(pattern, now)
+            .and_then(|p| p.part_mut(part))
+            .map(|p| p.edit(spec))
+            .is_some();
+        self.sync_pattern(pattern);
+        edited
+    }
+
+    /// Removes a part from the pattern of a project, and so from every project made from it.
+    pub fn remove_part(&mut self, project: u64, part: u64, now: u64) -> Option<PatternPart> {
+        let pattern = self.touch(project, now)?.pattern;
+        self.remove_pattern_part(pattern, part, now)
+    }
+
+    pub fn remove_pattern_part(
+        &mut self,
+        pattern: u64,
+        part: u64,
+        now: u64,
+    ) -> Option<PatternPart> {
+        let parts = &mut self.touch_pattern(pattern, now)?.parts;
+        let index = parts.iter().position(|p| p.id == part)?;
+        let removed = parts.remove(index);
+        self.sync_pattern(pattern);
+        Some(removed)
     }
 
     pub fn activate_part(&mut self, project: u64, part: u64) -> bool {
@@ -1814,6 +2162,8 @@ pub struct Settings {
     pub project_filter: StatusFilter,
     #[serde(default)]
     pub project_sort: ProjectSort,
+    #[serde(default)]
+    pub pattern_sort: PatternSort,
 }
 
 fn default_true() -> bool {
@@ -1841,6 +2191,7 @@ impl Default for Settings {
             yarn_unit: YarnUnit::Skeins,
             project_filter: StatusFilter::default(),
             project_sort: ProjectSort::default(),
+            pattern_sort: PatternSort::default(),
         }
     }
 }
@@ -1994,6 +2345,150 @@ mod tests {
             serde_json::from_str(&serde_json::to_string(&lib).unwrap()).unwrap();
         again.migrate();
         assert_eq!(again, lib);
+    }
+
+    #[test]
+    fn version_3_projects_get_a_pattern_of_their_own() {
+        let v3 = r#"{"version":3,"next_id":4,"projects":[
+            {"id":1,"name":"Hase","parts":[{"id":2,"name":"Kopf","row":5,"row_goal":20},
+                {"id":3,"name":"Bein","row":2,"row_goal":8,"quantity":4,"pieces_done":1}],
+             "active_part":3,"pdf":{"file":"1-a.pdf","title":"Hase.pdf","page":2,"lines":{"2":0.5}},
+             "created":10,"updated":20}]}"#;
+        let mut lib: Library = serde_json::from_str(v3).unwrap();
+        lib.migrate();
+        let project = lib.get(1).unwrap();
+        let pattern = lib.pattern(project.pattern).unwrap();
+        assert_eq!(pattern.id, 4);
+        assert_eq!((pattern.name.as_str(), pattern.created), ("Hase", 10));
+        let parts: Vec<_> = pattern
+            .parts
+            .iter()
+            .map(|p| (p.id, p.name.as_str(), p.row_goal, p.quantity))
+            .collect();
+        assert_eq!(parts, [(2, "Kopf", Some(20), 1), (3, "Bein", Some(8), 4)]);
+        assert_eq!(
+            pattern.pdf,
+            Some(PatternPdf {
+                file: "1-a.pdf".into(),
+                title: "Hase.pdf".into()
+            })
+        );
+        // The project keeps its rows and its place in the PDF.
+        assert_eq!(project.active().unwrap().name, "Bein");
+        assert_eq!((project.parts[1].row, project.parts[1].pieces_done), (2, 1));
+        let pdf = project.pdf.as_ref().unwrap();
+        assert_eq!(
+            (pdf.file.as_str(), pdf.page, pdf.line(2)),
+            ("1-a.pdf", 2, Some(0.5))
+        );
+
+        // The project no longer saves what its pattern has, and loading it again adds nothing.
+        let json = serde_json::to_string(&lib).unwrap();
+        assert!(!json.contains(r#""name":"Kopf","row""#) && json.matches("1-a.pdf").count() == 1);
+        let mut again: Library = serde_json::from_str(&json).unwrap();
+        again.migrate();
+        assert_eq!(again, lib);
+    }
+
+    #[test]
+    fn projects_share_their_pattern() {
+        let mut lib = Library::default();
+        let first = lib.create("Hase", 1);
+        let head = lib
+            .add_part(first, &PartSpec::new("Kopf", Some(20)), 2)
+            .unwrap();
+        let legs = lib
+            .add_part(first, &PartSpec::new("Bein", None), 3)
+            .unwrap();
+        lib.increment(first, head, 4);
+        let pattern = lib.get(first).unwrap().pattern;
+        let pdf = PatternPdf {
+            file: "a.pdf".into(),
+            title: "Hase.pdf".into(),
+        };
+        lib.set_pattern_pdf(pattern, Some(pdf), 5);
+        lib.get_mut(first)
+            .unwrap()
+            .pdf
+            .as_mut()
+            .unwrap()
+            .set_view(3, 2.0, 0.0, 0.5);
+        lib.rename(first, "Hase für Mia", 6);
+        let folder = lib.create_folder("Geschenke");
+        lib.move_to_folder(first, Some(folder));
+
+        // Made again: the same parts and PDF, fresh counters and place in the PDF, in the same folder.
+        let second = lib.make_again(first, 7).unwrap();
+        let project = lib.get(second).unwrap();
+        assert_eq!(project.name, "Hase");
+        assert_eq!(
+            (project.pattern, project.status),
+            (pattern, Status::Planned)
+        );
+        assert_eq!(project.folder, Some(folder));
+        assert_eq!(project.active_part, Some(head));
+        assert!(project.parts.iter().all(|p| p.row == 0));
+        assert_eq!(project.pdf.as_ref().unwrap().page, 0);
+        assert_eq!(project.pdf.as_ref().unwrap().file, "a.pdf");
+        assert_eq!(lib.projects_of(pattern).len(), 2);
+
+        // A change to the pattern reaches both; the rows stay each project's own.
+        lib.edit_part(second, head, &PartSpec::new("Kopf", Some(4)), 8);
+        assert_eq!(
+            lib.get(first).unwrap().part(head).unwrap().row_goal,
+            Some(4)
+        );
+        assert_eq!(lib.get(first).unwrap().part(head).unwrap().row, 1);
+        let ears = lib
+            .add_part(second, &PartSpec::new("Ohr", None), 9)
+            .unwrap();
+        assert!(lib.get(first).unwrap().part(ears).is_some());
+        assert_eq!(lib.get(first).unwrap().active_part, Some(head));
+        assert_eq!(lib.get(second).unwrap().active_part, Some(ears));
+        lib.remove_part(second, head, 10);
+        assert!(lib.get(second).unwrap().part(head).is_none());
+        assert!(lib.get(first).unwrap().part(legs).is_some());
+        assert_eq!(lib.get(first).unwrap().active_part, None);
+        let pdf = PatternPdf {
+            file: "b.pdf".into(),
+            title: "Neu.pdf".into(),
+        };
+        let old = lib.set_pattern_pdf(pattern, Some(pdf), 11).unwrap();
+        assert_eq!(old.file, "a.pdf");
+        let view = lib.get(first).unwrap().pdf.clone().unwrap();
+        assert_eq!((view.file.as_str(), view.page), ("b.pdf", 0));
+
+        // The pattern stays when its projects go, and only then can be removed.
+        assert!(lib.remove_pattern(pattern).is_none());
+        lib.remove(first);
+        lib.remove(second);
+        assert!(lib.pattern(pattern).is_some());
+        let projects = lib.start_project(pattern, 12).unwrap();
+        assert_eq!(lib.get(projects).unwrap().parts.len(), 2);
+        lib.remove(projects);
+        assert_eq!(lib.remove_pattern(pattern).unwrap().id, pattern);
+    }
+
+    #[test]
+    fn patterns_are_searched_and_sorted() {
+        let mut lib = Library::default();
+        let bunny = lib.create_pattern("Hase", 1);
+        lib.add_pattern_part(bunny, &PartSpec::new("Ohr", None), 1);
+        let blanket = lib.create_pattern("Decke", 2);
+        let hat = lib.create_pattern("Mütze", 3);
+        let names = |lib: &Library, query: &str, sort| -> Vec<u64> {
+            lib.sorted_patterns(query, sort)
+                .iter()
+                .map(|p| p.id)
+                .collect()
+        };
+        assert_eq!(names(&lib, "", PatternSort::Name), [blanket, bunny, hat]);
+        assert_eq!(names(&lib, "", PatternSort::Newest), [hat, blanket, bunny]);
+        assert_eq!(names(&lib, "ohr", PatternSort::Name), [bunny]);
+        // A project made from a pattern makes it recent.
+        let project = lib.start_project(bunny, 4).unwrap();
+        lib.touch(project, 9);
+        assert_eq!(names(&lib, "", PatternSort::Recent), [bunny, hat, blanket]);
     }
 
     #[test]

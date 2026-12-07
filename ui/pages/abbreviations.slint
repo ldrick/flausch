@@ -42,6 +42,7 @@ export component AbbreviationsPage inherits Rectangle {
 
     VerticalLayout {
         MainTopBar {
+            search-open <=> Store.search-open;
             title: @tr("Glossary");
             placeholder: @tr("Search abbreviations");
             text <=> Store.abbreviation-query;

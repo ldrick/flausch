@@ -216,7 +216,7 @@ impl Storage {
         serde_json::to_writer_pretty(&mut zip, library)?;
         zip.start_file(SETTINGS_FILE, json)?;
         serde_json::to_writer_pretty(&mut zip, settings)?;
-        for file in library.projects.iter().filter_map(|p| p.pdf.as_ref()) {
+        for file in library.patterns.iter().filter_map(|p| p.pdf.as_ref()) {
             let mut source = fs::File::open(self.pdf_path(&file.file))?;
             zip.start_file(format!("{PDF_DIR}/{}", file.file), pdf)?;
             io::copy(&mut source, &mut zip)?;
@@ -232,8 +232,8 @@ impl Storage {
         zip.finish()?.sync_all()
     }
 
-    /// Reads and checks a backup without changing any data. Projects whose PDF is missing in the
-    /// backup keep their parts but lose the pattern; photos missing in the backup are left out.
+    /// Reads and checks a backup without changing any data. Patterns whose PDF is missing in the
+    /// backup keep their parts but lose the PDF; photos missing in the backup are left out.
     pub fn read_backup(path: &Path) -> Result<Backup, BackupError> {
         let mut zip = ZipArchive::new(fs::File::open(path)?).map_err(|_| BackupError::Invalid)?;
         let mut library: Library = read_json(&mut zip, LIBRARY_FILE).ok_or(BackupError::Invalid)?;
@@ -241,15 +241,23 @@ impl Storage {
             return Err(BackupError::TooNew);
         }
         library.migrate();
+        let missing: Vec<(u64, u64)> = library
+            .patterns
+            .iter()
+            .filter(|p| {
+                p.pdf.as_ref().is_some_and(|pdf| {
+                    !is_plain_name(&pdf.file)
+                        || zip
+                            .index_for_name(&format!("{PDF_DIR}/{}", pdf.file))
+                            .is_none()
+                })
+            })
+            .map(|p| (p.id, p.updated))
+            .collect();
+        for (pattern, updated) in missing {
+            library.set_pattern_pdf(pattern, None, updated);
+        }
         for project in &mut library.projects {
-            if project.pdf.as_ref().is_some_and(|pdf| {
-                !is_plain_name(&pdf.file)
-                    || zip
-                        .index_for_name(&format!("{PDF_DIR}/{}", pdf.file))
-                        .is_none()
-            }) {
-                project.pdf = None;
-            }
             project.photos.retain(|photo| {
                 is_plain_name(&photo.file)
                     && zip
@@ -275,7 +283,7 @@ impl Storage {
         let _ = fs::remove_dir_all(&staging);
         let pdfs = backup
             .library
-            .projects
+            .patterns
             .iter()
             .filter_map(|p| p.pdf.as_ref().map(|pdf| pdf.file.as_str()));
         let photos = backup
@@ -456,7 +464,17 @@ fn write_json<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Language, LineColor, PartSpec, Pdf};
+    use crate::model::{Language, LineColor, PartSpec, PatternPdf};
+
+    /// Gives the pattern of project `id` the PDF `file`.
+    fn set_pdf(library: &mut Library, id: u64, file: &str, title: &str) {
+        let pattern = library.get(id).unwrap().pattern;
+        let pdf = PatternPdf {
+            file: file.into(),
+            title: title.into(),
+        };
+        library.set_pattern_pdf(pattern, Some(pdf), 1);
+    }
 
     /// A storage with one project whose pattern is the PDF `file` with `content`.
     fn with_pdf(dir: &Path, file: &str, content: &[u8]) -> (Storage, Library) {
@@ -466,7 +484,7 @@ mod tests {
         library
             .add_part(id, &PartSpec::new("Kopf", Some(22)), 1)
             .unwrap();
-        library.get_mut(id).unwrap().pdf = Some(Pdf::new(file.into(), "Hase.pdf".into()));
+        set_pdf(&mut library, id, file, "Hase.pdf");
         fs::write(storage.pdf_path(file), content).unwrap();
         storage.save_library(&library).unwrap();
         (storage, library)
@@ -511,8 +529,9 @@ mod tests {
     fn backups_carry_photos() {
         let source = tempfile::tempdir().unwrap();
         let (storage, mut library) = with_pdf(source.path(), "1-a.pdf", b"%PDF");
-        library.add_photo(1, "1-a.jpg".into(), 2);
-        library.add_photo(1, "1-gone.jpg".into(), 3);
+        let id = library.projects[0].id;
+        library.add_photo(id, "1-a.jpg".into(), 2);
+        library.add_photo(id, "1-gone.jpg".into(), 3);
         fs::write(storage.photo_path("1-a.jpg"), b"jpeg").unwrap();
         let backup = source.path().join("backup.zip");
         storage
@@ -521,7 +540,8 @@ mod tests {
 
         let target = tempfile::tempdir().unwrap();
         let (other, mut old) = with_pdf(target.path(), "9-b.pdf", b"%PDF");
-        old.add_photo(1, "9-b.jpg".into(), 2);
+        let id = old.projects[0].id;
+        old.add_photo(id, "9-b.jpg".into(), 2);
         fs::write(other.photo_path("9-b.jpg"), b"old").unwrap();
         fs::write(other.thumb_path("9-b.jpg"), b"thumb").unwrap();
         let restored = other.restore(&backup).unwrap();
@@ -603,7 +623,7 @@ mod tests {
         let mut library = Library::default();
         for file in ["missing.pdf", "../evil.pdf", "ok.pdf"] {
             let id = library.create(file, 1);
-            library.get_mut(id).unwrap().pdf = Some(Pdf::new(file.into(), file.into()));
+            set_pdf(&mut library, id, file, file);
         }
         let json = serde_json::to_vec(&library).unwrap();
         zip_with(
@@ -744,9 +764,13 @@ mod tests {
                 .unwrap_or_else(|e| panic!("{name}: {e}"));
             assert_eq!(backup.library.version, LIBRARY_VERSION, "{name}");
             assert_eq!(storage.load_library(), backup.library, "{name}");
+            for project in &backup.library.projects {
+                let pattern = backup.library.pattern(project.pattern);
+                assert!(pattern.is_some(), "{name}: pattern of {}", project.name);
+            }
             for pdf in backup
                 .library
-                .projects
+                .patterns
                 .iter()
                 .filter_map(|p| p.pdf.as_ref())
             {
@@ -818,6 +842,11 @@ mod tests {
 
         assert_eq!(library.projects[1].name, "Winter hat");
         assert_eq!(library.projects[1].status, Status::Finished);
+        // Version 4 made a pattern of each project.
+        let pattern = library.pattern_of(bunny.id).unwrap();
+        assert_eq!(pattern.name, "Amigurumi bunny");
+        assert_eq!(pattern.parts.len(), bunny.parts.len());
+        assert_eq!(library.patterns.len(), library.projects.len());
         let settings = backup.settings.as_ref().unwrap();
         assert_eq!(settings.language, Language::De);
         assert!(!settings.haptics);
@@ -857,6 +886,9 @@ mod tests {
         assert_eq!(bunny.active().unwrap().name, "Head");
         let pdf = bunny.pdf.as_ref().unwrap();
         assert_eq!(pdf.title, "Bunny pattern.pdf");
+        let pattern = library.pattern_of(bunny.id).unwrap();
+        assert_eq!(pattern.name, "Amigurumi bunny");
+        assert_eq!(pattern.pdf.as_ref().unwrap().file, pdf.file);
         assert!(pdf.show_line);
         assert_eq!(pdf.lines.get(&0), Some(&0.4));
         let statuses: Vec<Status> = library.projects.iter().map(|p| p.status).collect();
@@ -932,6 +964,31 @@ mod tests {
         }
     }
 
+    /// The PDF of `project`'s pattern, with a reading line on its first page.
+    fn add_golden_pdf(storage: &Storage, lib: &mut Library, project: u64) {
+        let file = Storage::new_pdf_file(project, 1);
+        fs::copy(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pattern.pdf"),
+            storage.pdf_path(&file),
+        )
+        .unwrap();
+        set_pdf(lib, project, &file, "Bunny pattern.pdf");
+        let pdf = lib.get_mut(project).unwrap().pdf.as_mut().unwrap();
+        pdf.show_line = true;
+        pdf.set_line(0, 0.4);
+    }
+
+    /// The pattern of `project` is made a second time, and the library has a pattern without a project.
+    fn add_golden_patterns(lib: &mut Library, project: u64, part: u64, now: u64) {
+        let pattern = lib.get(project).unwrap().pattern;
+        lib.rename_pattern(pattern, "Bunny", now);
+        let second = lib.make_again(project, now + 2).unwrap();
+        lib.rename(second, "Bunny for Mia", now + 2);
+        lib.increment(second, part, now + 2);
+        let blanket = lib.create_pattern("Granny square blanket", now);
+        lib.add_pattern_part(blanket, &PartSpec::new("Square", Some(8)), now);
+    }
+
     /// Writes the golden backup of the current data version, with everything it knows, to
     /// `$GOLDEN_OUT`. Run it before a release that changes the data version (see the release
     /// skill), and extend it with every new kind of data:
@@ -976,17 +1033,9 @@ mod tests {
         lib.set_track_time(bunny, true, now);
         lib.set_time(bunny, Some(1800), Some(36_000), now);
         lib.start_timer(bunny, now - 600);
-        let file = Storage::new_pdf_file(bunny, 1);
-        fs::copy(
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pattern.pdf"),
-            storage.pdf_path(&file),
-        )
-        .unwrap();
-        let mut pdf = Pdf::new(file, "Bunny pattern.pdf".into());
-        pdf.show_line = true;
-        pdf.set_line(0, 0.4);
-        lib.get_mut(bunny).unwrap().pdf = Some(pdf);
+        add_golden_pdf(&storage, &mut lib, bunny);
         add_golden_photos(&storage, &mut lib, bunny, now);
+        add_golden_patterns(&mut lib, bunny, leg, now);
 
         let toys = lib.create_folder("Toys");
         lib.move_to_folder(bunny, Some(toys));

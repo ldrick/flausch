@@ -91,6 +91,7 @@ ui/
                       know it, so copy it again with every Slint update
   counter.slint       row counter blocks (RowCount, CounterButtons) for the part screen and the PDF view
   pages/*.slint       list, project (parts + pattern + photos), part (row counter), pdf, photo (full-screen viewer), settings (and backup), about (the About hub and its sub-pages),
+                      patterns (the pattern library, a pattern's page, the picker of the new project form),
                       abbreviations, stash (yarn stash, the page of a yarn line and their forms), hooks (crochet hooks and their form)
   icons/              SVG icons: Material Symbols Rounded, yarn and needle from Tabler (sources in icons/LICENSE.md)
   fonts/              Montez (Apache 2.0) for the wordmark "Flausch"
@@ -108,14 +109,37 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
 - Data flow: the UI only reads `Store` properties and calls `Store` callbacks. `src/lib.rs` handles the
   callbacks, changes the `model`, saves through `storage`, and pushes new state back into `Store`. Keep UI logic
   in Slint minimal.
-- Domain: a `Project` has a name, any number of `Part`s (e.g. head, legs) and an optional PDF. Each part has its
-  own row counter and an optional row goal. `active_part` is the part opened last; the counter in the PDF view
+- Domain: a `Project` is made from a `Pattern` (`Library::patterns`, `Project::pattern`), which holds what every
+  project made from it shares: a name of its own, an optional PDF (`PatternPdf`) and any number of parts
+  (`PatternPart`: name, row goal, quantity; e.g. head, legs). The project keeps the rest: its name, the rows counted
+  per part and where it is in the PDF. `Library` copies the pattern into each project (`Project::sync`, like
+  `Yarn::weight`), so `Project::parts` are full `Part`s and `Project::pdf` a full `Pdf`; on disk the project only
+  saves its part of them (`skip_serializing`), and every change to parts or the PDF goes through the pattern
+  (`add_part`, `edit_part`, `remove_part`, `set_pattern_pdf`), reaching all its projects. Version 4 split them
+  (`migrate` gives each project without one a pattern of its own). "Make again" (⋮ of the project,
+  `Library::make_again`) and "Start project" on the pattern page (`Library::start_project`) start a planned project
+  at row 0 with the pattern's name, the first part active. Deleting a project keeps its pattern and PDF in the
+  library; a pattern can only be deleted once no project is made from it. The new project form takes a pattern from
+  the library ("From the library": `PatternPicker`, over the form while `Store.pattern-picker-open`, built like the tab:
+  `MainTopBar` with Back (`show-menu: false`) and a search of its own, cards, an `ExtendedFab`;
+  `Controller::new_pattern`; its "New pattern" opens the new pattern form over it, `Store.new-pattern-open`, and
+  `create_pattern` then picks the new pattern for the project instead of opening it), else the project gets a new, empty pattern of the same name, whose PDF and parts are
+  added on the project screen. The project screen says when its parts are shared
+  (`ProjectItem.shared`), and the part form and the delete questions name the other projects. The pattern
+  library is the tab "Patterns" (`Screen.patterns`, `pages/patterns.slint`; search over names, PDF titles and part
+  names, sorted by last used, name or newest: `Settings::pattern_sort`); its page (`Screen.pattern`,
+  `Controller::pattern`) shows the cover (a tap reads the PDF without a counter: `Controller::reading`,
+  `Store.pdf-reading`, nothing of it is saved), the parts (the part callbacks act on the pattern while it is
+  shown), the projects made from it with their newest photo, and an `ExtendedFab` "Start project"; its ⋮ menu
+  renames it, removes the PDF and deletes it. A shared PDF can also become a new pattern ("Save as pattern").
+  Each part has its own row counter and an optional row goal. `active_part` is the part opened last; the counter in the PDF view
   counts it (switchable there, and expandable to a large counter: `Store.counter-expanded`, Back collapses it;
   below the page in portrait, beside it in landscape),
-  and the project list shows it. Adding a part makes it active but stays on the project screen. The "New project" form also sets status (planned by default, like every new project), parts,
-  notes and the PDF (picked into `pdfs/0-….pdf` and kept in `Controller::new_pdf`, the parts in `Controller::new_parts`
-  until Create; Back or cancel drops both). A part typed in but not added yet is added on Create; the first part is
-  active. The PDF view has a
+  and the project list shows it. Adding a part makes it active but stays on the project screen. The "New project" form sets name, status (planned by default, like every new project),
+  the pattern and notes; PDF and parts belong to the pattern, so only the "New pattern" form takes them (the PDF
+  picked into `pdfs/0-….pdf` and kept in `Controller::new_pdf`, the parts in `Controller::new_parts` until Create;
+  Back or cancel drops both; the part fields open with "Add part", the PDF comes first). A part typed in but not
+  added yet is added on Create; a project started from a pattern works on its first part. The PDF view has a
   movable reading line (`Pdf::lines`: fraction of the page height per page, `show_line` per PDF; its color is
   `Settings::line_color` → `Theme.line-color()`). Its top bar keeps only the reading line and a ⋮ menu (Abbreviations, Zoom in/out for
   TalkBack and people who can't pinch; `TopMenu`/`MenuItem` with `Store.menu-open`, closed by a tap outside, Back and every
@@ -132,17 +156,18 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   a `TopMenu` with `left`; the pattern's title and the progress over all parts), then the photos, parts, yarn & hooks
   (compact rows in one card each) and the notes (cut off, a tap edits them). Every section adds through the buttons
   in its header, empty or not; an empty one shows a short hint. An `ExtendedFab` "Continue: <part>" opens the PDF, or the counter of
-  the active part (not on finished projects). Rename, move to folder, remove pattern and delete sit in the ⋮ menu.
-  No row on it scrolls sideways: a horizontal `Flickable` in a vertical one capped the width of the whole page. The four main areas are tabs of our own Material 3 `NavBar` (`components.slint`,
+  the active part (not on finished projects). Rename, time, move to folder, make again, show pattern, remove PDF
+  and delete sit in the ⋮ menu.
+  No row on it scrolls sideways: a horizontal `Flickable` in a vertical one capped the width of the whole page. The five main areas are tabs of our own Material 3 `NavBar` (`components.slint`,
   `MainNavigation` in `app.slint`; the selected tab gets a pill growing in and a filled icon that moves once,
-  `NavMotion`): Projects, Yarn (stash), Hooks and Glossary (the abbreviation table), shown only on their top level
+  `NavMotion`): Projects, Patterns (the library), Yarn (stash), Hooks and Glossary (the abbreviation table), shown only on their top level
   (`Store.top-level`, `Controller::top_level`; `Store.open-tab` → `Controller::open_tab` sets `nav` to the list
   plus that tab, so Back from a tab goes to the projects; the projects tab again closes an open folder). Their top
   bar (`MainTopBar` in `components.slint`, like Ente Auth) has ☰ on the left, the title in the middle, the page's
   actions and a search icon on the right (optionally followed by a ⋮ menu: `has-menu`, a `TopMenu` on the page; the
   project list keeps New folder and Sort there); the icon opens a search field over the whole bar, like Signal: a
   filled pill (`SearchPill`) with ← to close and ✕ to clear while there is text, revealed by a circle that grows
-  from the search icon in 400 ms and shrinks back into it (`Store.search-open`; ← or Back closes it and clears the
+  from the search icon in 400 ms and shrinks back into it (`MainTopBar.search-open`, bound to `Store.search-open`; ← or Back closes it and clears the
   query, a new tab starts over, pages further in keep it). ☰ opens the navigation drawer (`Drawer`, `Store.drawer-open`, closed by
   a tap outside, Back and every screen change) with the wordmark, Settings, a divider and the info pages (Back from a page opened there opens the drawer
   again: `Controller::from_drawer`); opened from further in (the
@@ -204,7 +229,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   and not on every `refresh`) come from the camera or the gallery ("Take photo" only with a camera,
   `Store.has-camera`); a tap opens the viewer (`Screen.photo`, `pages/photo.slint`: swipe, pinch and double tap
   zoom like the PDF view, ⋮ with zoom and delete, asked inline with `DeleteQuestion`). The project list keeps the
-  PDF cover (yarn on a tonal tile without one, as wide as the folder icon so the titles line up); there is no cover photo. Deleting a project deletes its photos. The list has filter chips (`Settings::project_filter`) and is grouped by status
+  PDF cover (yarn on a tonal tile without one, as wide as the folder icon so the titles line up); there is no cover photo. Deleting a project deletes its photos; its pattern stays. The list has filter chips (`Settings::project_filter`) and is grouped by status
   (`Library::sorted`: in progress, then planned and paused, then finished, each under a header (`SectionHeader`)
   when "All" shows more than one group; within a group by
   `Settings::project_sort`: last used, name, newest, progress or custom, chosen in the sort menu). Holding a
@@ -239,7 +264,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   if the intent carries a PDF, Java copies it to `incoming.pdf` (title in `incoming.txt`), brings the running
   instance to the front (`showRunningApp`, never a second NativeActivity) and Rust returns, which finishes the
   trampoline. The main instance picks the file up in `check_incoming` (on start and on resume) and asks for a new
-  project or an existing one (`Storage::adopt_incoming` / `discard_incoming`).
+  project, a new pattern in the library or an existing project (`Storage::adopt_incoming` / `discard_incoming`).
 - `model.rs` and `storage.rs` must not depend on `slint`, so they stay unit-testable (`tempfile` in tests).
 - Input limits live in `model.rs` (`MAX_ROWS`, `MAX_SKEINS`, `MIN_HOOK_SIZE`, `LONG_NAME`, `NOTES_LEN`, …): the
   model clamps what it stores, `Library::apply_limits` (in every `migrate`, so also for backups) brings older data

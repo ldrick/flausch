@@ -1,7 +1,7 @@
 import { Palette } from "std-widgets.slint";
 import { MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, MaterialWindow } from "@material";
 import { FlauschScheme, Theme, Appearance, LineColor } from "theme.slint";
-import { Store, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize, NumberKind } from "store.slint";
+import { Store, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, PatternSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize, NumberKind } from "store.slint";
 import { Card, DeleteQuestion, Field, NumberHint, SectionTitle, Icon, IconButton, Keyboard, NavBar, NavMotion, PillButton, ButtonKind, Chips, Sheet, StateLayer, TextArea, Wordmark } from "components.slint";
 import { ListPage } from "pages/list.slint";
 import { MaterialPicker, PatternCard, ProjectPage, TimeDialog, YarnGramsDialog } from "pages/project.slint";
@@ -13,20 +13,22 @@ import { AboutPage, ChangelogPage, DonatePage } from "pages/about.slint";
 import { AbbreviationsPage } from "pages/abbreviations.slint";
 import { StashPage, YarnDialog, YarnLineDialog, YarnLinePage } from "pages/stash.slint";
 import { HooksPage, HookDialog } from "pages/hooks.slint";
+import { NewPatternCard, PatternNameDialog, PatternPage, PatternPicker, PatternsPage } from "pages/patterns.slint";
 
-export { Store, Theme, Appearance, LineColor, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize }
+export { Store, Theme, Appearance, LineColor, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, PatternSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize }
 
 // The navigation bar of the main areas, shown on their top level.
 component MainNavigation inherits NavBar {
     items: [
         { icon: @image-url("icons/projects.svg"), selected-icon: @image-url("icons/projects-filled.svg"), text: @tr("Projects"), motion: NavMotion.wiggle },
+        { icon: @image-url("icons/patterns.svg"), selected-icon: @image-url("icons/patterns-filled.svg"), text: @tr("Patterns"), motion: NavMotion.grow },
         { icon: @image-url("icons/yarn.svg"), selected-icon: @image-url("icons/yarn-filled.svg"), text: @tr("Yarn"), motion: NavMotion.stretch },
         { icon: @image-url("icons/hook.svg"), selected-icon: @image-url("icons/hook-filled.svg"), text: @tr("Hooks"), motion: NavMotion.wiggle },
         { icon: @image-url("icons/book.svg"), selected-icon: @image-url("icons/book-filled.svg"), text: @tr("Glossary"), motion: NavMotion.grow },
     ];
-    current-index: Store.screen == Screen.stash ? 1 : Store.screen == Screen.hooks ? 2 : Store.screen == Screen.abbreviations ? 3 : 0;
+    current-index: Store.screen == Screen.patterns ? 1 : Store.screen == Screen.stash ? 2 : Store.screen == Screen.hooks ? 3 : Store.screen == Screen.abbreviations ? 4 : 0;
     index-changed(index) => {
-        Store.open-tab(index == 1 ? Screen.stash : index == 2 ? Screen.hooks : index == 3 ? Screen.abbreviations : Screen.list);
+        Store.open-tab(index == 1 ? Screen.patterns : index == 2 ? Screen.stash : index == 3 ? Screen.hooks : index == 4 ? Screen.abbreviations : Screen.list);
     }
 }
 
@@ -208,15 +210,29 @@ component NewParts inherits VerticalLayout {
     }
 }
 
+// The new project form: name, status, a pattern from the library (else it gets a new one of its own) and notes. With
+// `pattern`, the form of a new pattern: name, PDF and parts. With `editing`, the name of the current project.
 component ProjectDialog inherits Sheet {
     in property <bool> editing;
+    in property <bool> pattern;
     callback done();
+
+    // A pattern picked from the library brings its PDF and parts; the name is taken over while empty.
+    property <bool> from-library: !root.pattern && Store.new-pattern.id != 0;
+    property <int> picked: Store.new-pattern.id;
+    changed picked => {
+        if self.picked != 0 && name.text == "" {
+            name.text = Store.new-pattern.name;
+        }
+    }
 
     property <ProjectStatus> status: ProjectStatus.planned;
     property <string> notes;
     property <string> part-name;
     property <string> part-rows;
     property <string> part-quantity;
+    // The fields for a part are open.
+    property <bool> adding-part;
 
     // The part fields and the notes sit in an `if`, so they are checked here.
     property <bool> part-valid: root.part-name.character-count <= Store.limits.short-name
@@ -225,7 +241,7 @@ component ProjectDialog inherits Sheet {
     property <bool> valid: !name.text.is-empty && name.valid && root.part-valid
         && root.notes.character-count <= Store.limits.notes;
 
-    title: root.editing ? @tr("Rename project") : @tr("New project");
+    title: root.editing ? @tr("Rename project") : root.pattern ? @tr("New pattern") : @tr("New project");
     confirm-text: root.editing ? @tr("Save") : @tr("Create");
     confirm-enabled: root.valid;
     cancel => {
@@ -250,9 +266,11 @@ component ProjectDialog inherits Sheet {
         }
         if root.editing {
             Store.edit-project(name.text);
-        } else {
+        } else if root.pattern {
             // A part typed in but not added yet counts, too.
             root.add-part();
+            Store.create-pattern(name.text);
+        } else {
             Store.create-project({ name: name.text, status: root.status, notes: root.notes });
         }
         root.done();
@@ -279,10 +297,10 @@ component ProjectDialog inherits Sheet {
     if !root.editing: VerticalLayout {
         spacing: 16px;
 
-        SectionTitle {
+        if !root.pattern: SectionTitle {
             text: @tr("Status");
         }
-        Chips {
+        if !root.pattern: Chips {
             inset: 0;
             options: [{ text: @tr("Planned") }, { text: @tr("In progress") }, { text: @tr("Paused") }, { text: @tr("Finished") }];
             selected: root.status == ProjectStatus.planned ? 0 : root.status == ProjectStatus.paused ? 2 : root.status == ProjectStatus.finished ? 3 : 1;
@@ -290,52 +308,31 @@ component ProjectDialog inherits Sheet {
                 root.status = index == 0 ? ProjectStatus.planned : index == 2 ? ProjectStatus.paused : index == 3 ? ProjectStatus.finished : ProjectStatus.active;
             }
         }
-        SectionTitle {
-            text: @tr("Parts");
-        }
-        if Store.new-parts.length > 0: NewParts { }
-        part-field := Field {
-            label: @tr("Part");
-            placeholder: @tr("Part, e.g. Head");
-            max-length: Store.limits.short-name;
-            text <=> root.part-name;
-            accepted => { part-rows.focus-input(); }
-        }
-        HorizontalLayout {
-            spacing: 8px;
-            part-rows := Field {
-                error: NumberHint.error(NumberKind.rows, root.part-rows);
-                label: @tr("Rows");
-                placeholder: @tr("Rows");
-                input-type: InputType.number;
-                text <=> root.part-rows;
-                accepted => { part-quantity.focus-input(); }
-            }
-            part-quantity := Field {
-                error: NumberHint.error(NumberKind.pieces, root.part-quantity);
-                label: @tr("How many");
-                placeholder: @tr("How many");
-                input-type: InputType.number;
-                text <=> root.part-quantity;
-                accepted => {
-                    root.add-part();
-                    part-field.focus-input();
-                }
-            }
-        }
-        PillButton {
-            kind: ButtonKind.secondary;
-            text: @tr("Add part");
-            icon: @image-url("icons/plus.svg");
-            has-icon: true;
-            enabled: root.part-name != "" && root.part-valid;
-            clicked => {
-                root.add-part();
-                part-field.focus-input();
-            }
-        }
-        SectionTitle {
+        // A pattern from the library; without one, the project gets a new pattern, whose PDF and parts are added on
+        // the project screen.
+        if !root.pattern: SectionTitle {
             text: @tr("Pattern");
+        }
+        if root.from-library: NewPatternCard { }
+        if !root.pattern && !root.from-library: PillButton {
+            kind: ButtonKind.secondary;
+            text: @tr("From the library");
+            icon: @image-url("icons/patterns.svg");
+            has-icon: true;
+            clicked => { Store.pattern-picker-open = true; }
+        }
+        if !root.pattern && !root.from-library: Text {
+            text: @tr("Choose a pattern or add a new one there. Without one, the project gets an empty pattern; add its PDF and parts on the project page.");
+            color: Theme.text-muted;
+            font-size: Theme.font-small;
+            wrap: word-wrap;
+        }
+    }
+    if root.pattern: VerticalLayout {
+        spacing: 16px;
+
+        SectionTitle {
+            text: @tr("PDF");
         }
         if Store.new-pdf-title == "": PillButton {
             kind: ButtonKind.secondary;
@@ -347,6 +344,68 @@ component ProjectDialog inherits Sheet {
         if Store.new-pdf-title != "": PatternCard {
             draft: true;
         }
+        SectionTitle {
+            text: @tr("Parts");
+        }
+        if Store.new-parts.length > 0: NewParts { }
+        // The fields of a part only once "Add part" asks for them.
+        if !root.adding-part: PillButton {
+            kind: ButtonKind.secondary;
+            text: @tr("Add part");
+            icon: @image-url("icons/plus.svg");
+            has-icon: true;
+            clicked => { root.adding-part = true; }
+        }
+        if root.adding-part: VerticalLayout {
+            spacing: 16px;
+
+            part-field := Field {
+                label: @tr("Part");
+                // Opened by "Add part", ready to type.
+                init => { self.focus-input(); }
+                placeholder: @tr("Part, e.g. Head");
+                max-length: Store.limits.short-name;
+                text <=> root.part-name;
+                accepted => { part-rows.focus-input(); }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                part-rows := Field {
+                    error: NumberHint.error(NumberKind.rows, root.part-rows);
+                    label: @tr("Rows");
+                    placeholder: @tr("Rows");
+                    input-type: InputType.number;
+                    text <=> root.part-rows;
+                    accepted => { part-quantity.focus-input(); }
+                }
+                part-quantity := Field {
+                    error: NumberHint.error(NumberKind.pieces, root.part-quantity);
+                    label: @tr("How many");
+                    placeholder: @tr("How many");
+                    input-type: InputType.number;
+                    text <=> root.part-quantity;
+                    accepted => {
+                        root.add-part();
+                        part-field.focus-input();
+                    }
+                }
+            }
+            PillButton {
+                kind: ButtonKind.secondary;
+                text: @tr("Add part");
+                icon: @image-url("icons/plus.svg");
+                has-icon: true;
+                enabled: root.part-name != "" && root.part-valid;
+                clicked => {
+                    root.add-part();
+                    part-field.focus-input();
+                }
+            }
+        }
+    }
+    if !root.editing && !root.pattern: VerticalLayout {
+        spacing: 16px;
+
         SectionTitle {
             text: @tr("Notes");
         }
@@ -363,6 +422,10 @@ component ProjectDialog inherits Sheet {
 component PartDialog inherits Sheet {
     in property <bool> editing;
     callback done();
+
+    // The projects made from the pattern, which all get the change: on the pattern page, or the current project and
+    // those it shares the pattern with.
+    property <int> projects: Store.screen == Screen.pattern ? Store.current-pattern.projects : Store.current.shared + 1;
 
     property <bool> valid: !name.text.is-empty && name.valid && goal.valid && quantity.valid;
 
@@ -404,7 +467,8 @@ component PartDialog inherits Sheet {
     }
 
     if root.confirm-delete: DeleteQuestion {
-        text: @tr("Delete “{}” and its row counter?", Store.edited.name);
+        text: root.projects > 1 ? @tr("Delete “{}” from the pattern and its {} projects, with their row counters?", Store.edited.name, root.projects)
+            : @tr("Delete “{}” and its row counter?", Store.edited.name);
         keep => { root.confirm-delete = false; }
         delete => {
             Store.delete-part(Store.edited.id);
@@ -430,6 +494,12 @@ component PartDialog inherits Sheet {
         input-type: InputType.number;
         error: NumberHint.error(NumberKind.pieces, self.text);
         accepted => { root.submit(); }
+    }
+    if root.projects > 1: Text {
+        text: @tr("The part belongs to the pattern: the change applies to all {} projects made from it.", root.projects);
+        color: Theme.text-muted;
+        font-size: Theme.font-small;
+        wrap: word-wrap;
     }
 }
 
@@ -594,11 +664,18 @@ component IncomingPdfSheet inherits Sheet {
     confirm => { Store.incoming-to-new-project(); }
 
     Text {
-        text: Store.has-projects ? @tr("Create a new project with “{}” or add it to a project.", Store.incoming-title)
-            : @tr("Create a new project with “{}”.", Store.incoming-title);
+        text: Store.has-projects ? @tr("Create a new project with “{}”, keep it in the pattern library for later, or add it to a project.", Store.incoming-title)
+            : @tr("Create a new project with “{}”, or keep it in the pattern library for later.", Store.incoming-title);
         color: Theme.text-muted;
         font-size: MaterialTypography.body_large.font_size;
         wrap: word-wrap;
+    }
+    PillButton {
+        kind: ButtonKind.secondary;
+        text: @tr("Save as pattern");
+        icon: @image-url("icons/patterns.svg");
+        has-icon: true;
+        clicked => { Store.incoming-to-new-pattern(); }
     }
     if Store.has-projects: SectionTitle {
         text: @tr("Add to a project");
@@ -607,7 +684,7 @@ component IncomingPdfSheet inherits Sheet {
         spacing: MaterialStyleMetrics.spacing_4;
         for project in Store.incoming-projects: ChoiceRow {
             label: project.name;
-            detail: project.has-pdf ? @tr("Replaces its pattern") : "";
+            detail: project.has-pdf ? @tr("Replaces its PDF") : "";
             accessible-description: self.detail;
             clicked => { Store.incoming-to-project(project.id); }
         }
@@ -717,13 +794,16 @@ export component App inherits MaterialWindow {
                     if Store.screen == Screen.stash: StashPage { }
                     if Store.screen == Screen.yarn-line: YarnLinePage { }
                     if Store.screen == Screen.hooks: HooksPage { }
+                    if Store.screen == Screen.patterns: PatternsPage { }
+                    if Store.screen == Screen.pattern: PatternPage { }
                 }
                 if Store.top-level: MainNavigation { }
             }
 
             // Text input gets a full screen, like a page.
-            if Store.dialog == DialogKind.create || Store.dialog == DialogKind.edit: ProjectDialog {
+            if Store.dialog == DialogKind.create || Store.dialog == DialogKind.edit || Store.dialog == DialogKind.create-pattern: ProjectDialog {
                 editing: Store.dialog == DialogKind.edit;
+                pattern: Store.dialog == DialogKind.create-pattern;
                 bottom-inset: root.safe-area-insets.bottom;
                 done => { root.close-dialog(); }
             }
@@ -774,6 +854,17 @@ export component App inherits MaterialWindow {
             }
             if Store.dialog == DialogKind.incoming-pdf: IncomingPdfSheet {
                 bottom-inset: root.safe-area-insets.bottom;
+            }
+            if Store.dialog == DialogKind.rename-pattern: PatternNameDialog {
+                bottom-inset: root.safe-area-insets.bottom;
+                done => { root.close-dialog(); }
+            }
+            // Over the new project form, and the form of a new pattern over that.
+            if Store.pattern-picker-open: PatternPicker { }
+            if Store.new-pattern-open: ProjectDialog {
+                pattern: true;
+                bottom-inset: root.safe-area-insets.bottom;
+                done => { Store.new-pattern-open = false; }
             }
 
             if Store.notice != Notice.none: Rectangle {

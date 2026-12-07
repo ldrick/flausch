@@ -46,6 +46,14 @@ fn control(app: &App, label: &str) -> Option<ElementHandle> {
         .or_else(|| find(app, AccessibleRole::RadioButton, label))
 }
 
+/// The topmost of several elements with the label, e.g. in a sheet over another one.
+fn topmost(app: &App, role: AccessibleRole, label: &str) -> ElementHandle {
+    ElementHandle::find_by_accessible_label(app, label)
+        .filter(|e| e.accessible_role() == Some(role))
+        .last()
+        .unwrap_or_else(|| panic!("no {role:?} {label:?}"))
+}
+
 fn exists(app: &App, label: &str) -> bool {
     control(app, label).is_some()
 }
@@ -317,30 +325,83 @@ fn status_and_notes() {
 }
 
 #[test]
-fn a_new_project_starts_with_status_parts_and_notes() {
+fn a_new_project_starts_with_status_and_notes() {
     let (app, _dir) = fresh();
-    // Tall enough for the whole form: elements scrolled out of view can't be found.
-    app.window()
-        .set_size(slint::LogicalSize::new(412.0, 1600.0));
     tap(&app, "New project");
+    // PDF and parts belong to the pattern: the new pattern form and the project page take them.
+    assert!(!exists(&app, "Add part") && !exists(&app, "Add PDF pattern"));
     type_into(&app, "Name", "Scarf");
     tap(&app, "Planned");
-    type_into(&app, "Part", "Left half");
-    type_into(&app, "Rows", "120");
-    tap(&app, "Add part");
-    type_into(&app, "Part", "Fringe");
-    type_into(&app, "How many", "12");
     type_into(&app, "Notes", "Blue yarn");
     tap(&app, "Create");
     assert_eq!(store(&app).get_screen(), Screen::Project);
     let current = store(&app).get_current();
     assert_eq!(current.status, flausch::ProjectStatus::Planned);
     assert_eq!(current.notes, "Blue yarn");
-    let parts: Vec<_> = store(&app).get_parts().iter().collect();
+    assert_eq!(current.pattern_name, "Scarf");
+    assert_eq!(store(&app).get_parts().row_count(), 0);
+}
+
+#[test]
+fn the_first_project_adds_its_pattern_on_the_way() {
+    let (app, _dir) = fresh();
+    app.window()
+        .set_size(slint::LogicalSize::new(412.0, 1600.0));
+    tap(&app, "New project");
+    tap(&app, "Planned");
+    // The library is empty, but takes a new pattern right there.
+    tap(&app, "From the library");
+    tap(&app, "New pattern");
+    assert!(store(&app).get_new_pattern_open());
+    // The form of the pattern lies over the one of the project.
+    topmost(&app, AccessibleRole::TextInput, "Name").set_accessible_value("Bunny");
+    tap(&app, "Add part");
+    type_into(&app, "Part", "Head");
+    topmost(&app, AccessibleRole::Button, "Create").invoke_accessible_default_action();
+    settle();
+
+    // Back in the project form, with the pattern picked and its name taken over.
+    assert!(!store(&app).get_new_pattern_open() && !store(&app).get_pattern_picker_open());
+    assert_eq!(store(&app).get_dialog(), DialogKind::Create);
+    assert_eq!(store(&app).get_new_pattern().name, "Bunny");
+    tap(&app, "Create");
+    assert_eq!(store(&app).get_screen(), Screen::Project);
+    let current = store(&app).get_current();
+    assert_eq!(
+        (current.name.as_str(), current.pattern_name.as_str()),
+        ("Bunny", "Bunny")
+    );
+    assert_eq!(current.active.name, "Head");
+    assert_eq!(store(&app).get_patterns().row_count(), 1);
+}
+
+#[test]
+fn a_new_pattern_starts_with_its_parts() {
+    let (app, _dir) = fresh();
+    // Tall enough for the whole form: elements scrolled out of view can't be found.
+    app.window()
+        .set_size(slint::LogicalSize::new(412.0, 1600.0));
+    tap(&app, "Patterns");
+    tap(&app, "New pattern");
+    type_into(&app, "Name", "Scarf");
+    // The fields of a part open with "Add part".
+    assert!(find(&app, AccessibleRole::TextInput, "Part").is_none());
+    tap(&app, "Add part");
+    type_into(&app, "Part", "Left half");
+    type_into(&app, "Rows", "120");
+    tap(&app, "Add part");
+    type_into(&app, "Part", "Fringe");
+    type_into(&app, "How many", "12");
+    tap(&app, "Create");
+    assert_eq!(store(&app).get_screen(), Screen::Pattern);
+    let parts: Vec<_> = store(&app).get_pattern_parts().iter().collect();
     assert_eq!(parts.len(), 2, "a part typed in but not added counts, too");
     assert_eq!(parts[0].goal, 120);
     assert_eq!(parts[1].quantity, 12);
-    assert_eq!(current.active.name, "Left half");
+
+    // A project from it works on the first part.
+    tap(&app, "Start project");
+    assert_eq!(store(&app).get_current().active.name, "Left half");
 }
 
 #[test]
@@ -1410,6 +1471,7 @@ fn yarn_is_counted_in_grams_and_used_up_yarn_is_tucked_away() {
 fn the_navigation_bar_and_the_drawer() {
     let (app, _dir) = fresh();
     for (tab, screen) in [
+        ("Patterns", Screen::Patterns),
         ("Yarn", Screen::Stash),
         ("Hooks", Screen::Hooks),
         ("Glossary", Screen::Abbreviations),
@@ -1443,6 +1505,89 @@ fn the_navigation_bar_and_the_drawer() {
     assert!(store(&app).get_drawer_open());
     go_back(&app);
     assert!(!store(&app).get_drawer_open());
+}
+
+#[test]
+fn patterns_are_kept_in_the_library_and_made_again() {
+    let (app, _dir) = fresh();
+    create_project(&app, "Bunny");
+    add_part(&app, "Head", "");
+    tap(&app, "Head, row 0");
+    tap(&app, "Next row");
+    go_back(&app);
+
+    // Made again: the same parts, counted from the start.
+    project_menu(&app, "Make again");
+    let again = store(&app).get_current();
+    assert_eq!((again.name.as_str(), again.shared), ("Bunny", 1));
+    assert_eq!((again.active.name.as_str(), again.active.row), ("Head", 0));
+    rename_project(&app, "Bunny for Mia");
+
+    // The pattern lists both, and starts a third.
+    project_menu(&app, "Show pattern");
+    assert_eq!(store(&app).get_screen(), Screen::Pattern);
+    assert_eq!(store(&app).get_current_pattern().name, "Bunny");
+    assert!(exists(&app, "Bunny for Mia (Planned)"));
+    tap(&app, "Start project");
+    assert_eq!(store(&app).get_screen(), Screen::Project);
+    assert_eq!(store(&app).get_current().shared, 2);
+    go_back(&app);
+    assert_eq!(store(&app).get_screen(), Screen::Pattern);
+    assert_eq!(store(&app).get_pattern_projects().row_count(), 3);
+
+    // A pattern for later, from the library tab; it can go as long as no project is made from it.
+    go_back(&app);
+    go_back(&app);
+    tap(&app, "Patterns");
+    assert_eq!(store(&app).get_screen(), Screen::Patterns);
+    tap(&app, "New pattern");
+    type_into(&app, "Name", "Hat");
+    tap(&app, "Add part");
+    type_into(&app, "Part", "Crown");
+    tap(&app, "Create");
+    assert_eq!(store(&app).get_screen(), Screen::Pattern);
+    let hat = store(&app).get_current_pattern();
+    assert_eq!(
+        (hat.name.as_str(), hat.part_count, hat.projects),
+        ("Hat", 1, 0)
+    );
+    project_menu(&app, "Delete pattern");
+    tap(&app, "Delete");
+    assert_eq!(store(&app).get_screen(), Screen::Patterns);
+    assert_eq!(store(&app).get_patterns().row_count(), 1);
+    // Sorted like the projects: ⋮, then Sort.
+    tap(&app, "More options");
+    tap(&app, "Sort");
+    assert_eq!(store(&app).get_dialog(), DialogKind::Sort);
+    tap(&app, "Name");
+    assert_eq!(store(&app).get_pattern_sort(), flausch::PatternSort::Name);
+
+    // The new project form takes a pattern from the library.
+    tap(&app, "Projects");
+    tap(&app, "New project");
+    tap(&app, "From the library");
+    assert!(store(&app).get_pattern_picker_open());
+    // It searches like the library, with its own search over the projects' one.
+    topmost(&app, AccessibleRole::Button, "Search").invoke_accessible_default_action();
+    settle();
+    assert!(!store(&app).get_search_open());
+    type_into(&app, "Search", "scarf");
+    assert_eq!(store(&app).get_patterns().row_count(), 0);
+    type_into(&app, "Search", "bun");
+    assert_eq!(store(&app).get_patterns().row_count(), 1);
+    tap(&app, "Bunny");
+    assert_eq!(store(&app).get_new_pattern().name, "Bunny");
+    tap(&app, "Create");
+    let current = store(&app).get_current();
+    assert_eq!((current.name.as_str(), current.shared), ("Bunny", 3));
+    assert_eq!(store(&app).get_parts().row_count(), 1);
+}
+
+/// Renames the open project through its ⋮ menu.
+fn rename_project(app: &App, name: &str) {
+    project_menu(app, "Rename project");
+    type_into(app, "Name", name);
+    tap(app, "Save");
 }
 
 #[test]

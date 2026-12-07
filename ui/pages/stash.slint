@@ -154,6 +154,7 @@ export component StashPage inherits Rectangle {
 
     VerticalLayout {
         MainTopBar {
+            search-open <=> Store.search-open;
             title: @tr("Yarn stash");
             placeholder: @tr("Search yarn");
             can-search: Store.has-yarn;
