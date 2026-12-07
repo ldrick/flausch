@@ -1,0 +1,6 @@
+# zizmor (CI job "zizmor"): audits the workflows and dependabot.yml.
+rules:
+  dependabot-cooldown:
+    config:
+      # Same minimum age as registry.global-min-publish-age in .cargo/config.toml.
+      days: 3
