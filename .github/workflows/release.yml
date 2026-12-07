@@ -110,7 +110,14 @@ jobs:
             echo "::error::v$ATTACH is no draft release (published releases can't get new files)"
             exit 1
           fi
-          echo "sha=$(jq -r .target_commitish <<< "$release")" >> "$GITHUB_OUTPUT"
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$(jq -r .target_commitish <<< "$release")" --jq .sha)"
+          # Only code that is on main gets built.
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$sha" --jq .status)"
+          if [ "$status" != identical ] && [ "$status" != behind ]; then
+            echo "::error::the draft v$ATTACH points to $sha, which is not on main"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.draft.outputs.sha || github.sha }}
