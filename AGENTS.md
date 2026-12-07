@@ -521,8 +521,8 @@ Don't let known security problems in; build new code and workflows this way from
 
 ## Workflow
 
-`main` is protected by a ruleset: changes only through a pull request (squash merge), the checks `fmt, clippy, test`
-and `cargo deny` must pass, no force push. Release tags `v*` can't be moved or deleted.
+`main` is protected by a ruleset: changes only through a pull request (squash merge), the checks `fmt, clippy, test`,
+`cargo deny` and `zizmor` must pass, no force push. Release tags `v*` can't be moved or deleted.
 
 - Don't commit unless asked. Never push to `main` directly: every change goes through a pull request.
 - One PR per topic. Small follow-ups (review feedback, a related fix) go into the open PR, not a new one.
