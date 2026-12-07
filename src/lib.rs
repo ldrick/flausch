@@ -1848,13 +1848,15 @@ impl Controller {
         let source = tmp.clone();
         let done = move |result: PickResult| {
             let result = match result {
-                PickResult::Picked { title } => match photo::import(&source, &photo, &thumb) {
-                    Ok(()) => PhotoResult::Added,
-                    Err(e) => {
-                        eprintln!("flausch: {title} is not a usable photo: {e}");
-                        PhotoResult::Invalid
+                PickResult::Picked { title } => {
+                    match pdf::guard(|| photo::import(&source, &photo, &thumb)) {
+                        Ok(()) => PhotoResult::Added,
+                        Err(e) => {
+                            eprintln!("flausch: {title} is not a usable photo: {e}");
+                            PhotoResult::Invalid
+                        }
                     }
-                },
+                }
                 PickResult::Cancelled => PhotoResult::Cancelled,
                 PickResult::Failed(e) => PhotoResult::Failed(e),
             };

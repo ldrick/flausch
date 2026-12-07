@@ -1,6 +1,7 @@
 //! Renders PDF pages on background threads: pages for the viewer (only the newest pending
 //! request is rendered) and cover thumbnails for the project list.
 
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 
@@ -50,9 +51,14 @@ impl Renderer {
     }
 }
 
+/// Runs `work` and turns a panic into an error, so a hostile file can't stop a worker thread.
+pub fn guard<T>(work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    catch_unwind(AssertUnwindSafe(work)).unwrap_or_else(|_| Err("crashed on this file".into()))
+}
+
 fn render(request: &Request) -> Rendered {
     let mut page_count = 0;
-    let result = platform::page_count(&request.path).and_then(|count| {
+    let result = guard(|| platform::page_count(&request.path)).and_then(|count| {
         page_count = count;
         if request.page >= count {
             return Err(format!(
@@ -60,7 +66,7 @@ fn render(request: &Request) -> Rendered {
                 request.page
             ));
         }
-        let image = platform::render_page(&request.path, request.page, request.width)?;
+        let image = guard(|| platform::render_page(&request.path, request.page, request.width))?;
         Ok(SharedPixelBuffer::clone_from_slice(
             &image.rgba,
             image.width,
@@ -92,7 +98,7 @@ impl Covers {
             .name("pdf-cover".into())
             .spawn(move || {
                 while let Ok((pdf, cover)) = receiver.recv() {
-                    match write_cover(&pdf, &cover) {
+                    match guard(|| write_cover(&pdf, &cover)) {
                         Ok(()) => on_done(),
                         Err(e) => {
                             eprintln!("flausch: cannot create a cover for {}: {e}", pdf.display());

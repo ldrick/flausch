@@ -28,6 +28,8 @@ const INCOMING_PDF: &str = "incoming.pdf";
 const INCOMING_TITLE: &str = "incoming.txt";
 /// Upper bound for the JSON files in a backup, against broken or malicious files.
 const MAX_JSON_SIZE: u64 = 64 * 1024 * 1024;
+/// Size limit of a PDF or photo in a backup.
+const MAX_FILE_SIZE: u64 = 256 * 1024 * 1024;
 
 #[derive(Clone)]
 pub struct Storage {
@@ -281,8 +283,8 @@ impl Storage {
             .projects
             .iter()
             .flat_map(|p| p.photos.iter().map(|photo| photo.file.as_str()));
-        let swapped = extract_files(path, PDF_DIR, pdfs, &staging)
-            .and_then(|()| extract_files(path, PHOTO_DIR, photos, &staging))
+        let swapped = extract_files(path, PDF_DIR, pdfs, &staging, MAX_FILE_SIZE)
+            .and_then(|()| extract_files(path, PHOTO_DIR, photos, &staging, MAX_FILE_SIZE))
             .and_then(|()| Ok(self.swap_dirs(&staging, &[PDF_DIR, PHOTO_DIR])?));
         if let Err(e) = swapped {
             let _ = fs::remove_dir_all(&staging);
@@ -326,12 +328,14 @@ impl Storage {
     }
 }
 
-/// Extracts the entries `<dir>/<file>` of the backup into `staging/<dir>`.
+/// Extracts the entries `<dir>/<file>` of the backup into `staging/<dir>`; an entry larger than `limit`
+/// makes the backup invalid.
 fn extract_files<'a>(
     path: &Path,
     dir: &str,
     files: impl Iterator<Item = &'a str>,
     staging: &Path,
+    limit: u64,
 ) -> Result<(), BackupError> {
     let dest = staging.join(dir);
     fs::create_dir_all(&dest)?;
@@ -340,8 +344,14 @@ fn extract_files<'a>(
         let mut entry = zip
             .by_name(&format!("{dir}/{file}"))
             .map_err(|_| BackupError::Invalid)?;
+        if entry.size() > limit {
+            return Err(BackupError::Invalid);
+        }
         let mut out = fs::File::create(dest.join(file))?;
-        io::copy(&mut entry, &mut out)?;
+        // The size in the archive can lie, so the copy stops at the limit, too.
+        if io::copy(&mut (&mut entry).take(limit + 1), &mut out)? > limit {
+            return Err(BackupError::Invalid);
+        }
         out.sync_all()?;
     }
     Ok(())
@@ -613,6 +623,23 @@ mod tests {
             .collect();
         assert_eq!(files, [None, None, Some("ok.pdf")]);
         assert_eq!(backup.settings, None);
+    }
+
+    #[test]
+    fn files_larger_than_the_limit_make_a_backup_invalid() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("backup.zip");
+        zip_with(
+            &path,
+            &[("pdfs/a.pdf", b"%PDF-1"), ("pdfs/b.pdf", b"%PDF-1.7")],
+        );
+        let staging = dir.path().join("staging");
+        let files = || ["a.pdf", "b.pdf"].into_iter();
+        assert!(extract_files(&path, PDF_DIR, files(), &staging, 8).is_ok());
+        assert!(matches!(
+            extract_files(&path, PDF_DIR, files(), &staging, 7),
+            Err(BackupError::Invalid)
+        ));
     }
 
     #[test]

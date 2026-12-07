@@ -111,7 +111,7 @@ impl Thumbs {
             .name("photo-thumb".into())
             .spawn(move || {
                 while let Ok((photo, thumb)) = receiver.recv() {
-                    match write_thumb(&photo, &thumb) {
+                    match crate::pdf::guard(|| write_thumb(&photo, &thumb)) {
                         Ok(()) => on_done(),
                         Err(e) => {
                             eprintln!(
@@ -157,16 +157,18 @@ impl Loader {
                     while let Ok(newer) = receiver.try_recv() {
                         request = newer;
                     }
-                    let result = image::open(&request.path)
-                        .map(|image| {
-                            let image = image.to_rgb8();
-                            SharedPixelBuffer::clone_from_slice(
-                                image.as_raw(),
-                                image.width(),
-                                image.height(),
-                            )
-                        })
-                        .map_err(|e| e.to_string());
+                    let result = crate::pdf::guard(|| {
+                        image::open(&request.path)
+                            .map(|image| {
+                                let image = image.to_rgb8();
+                                SharedPixelBuffer::clone_from_slice(
+                                    image.as_raw(),
+                                    image.width(),
+                                    image.height(),
+                                )
+                            })
+                            .map_err(|e| e.to_string())
+                    });
                     on_done(Loaded {
                         serial: request.serial,
                         result,
