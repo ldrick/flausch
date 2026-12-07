@@ -15,6 +15,7 @@
 <p><b>Anleitungen</b></p>
 <ul>
 <li>PDF-Anleitungen importieren; sie werden in die App kopiert und auf dem Gerät angezeigt</li>
+<li>Eine Bibliothek mit PDF und Teilen jeder Anleitung, auch für später; häkle eine Anleitung noch mal mit neuen Zählern</li>
 <li>Reihen direkt in der Anleitung zählen, dort das Teil wechseln oder den Zähler vergrößern</li>
 <li>Eine verschiebbare Leselinie markiert deine Reihe – sie merkt sich ihre Position auf jeder Seite, Farbe wählbar</li>
 <li>Mit Wischen blättern; Zoom, Seite und Scrollposition werden pro Projekt gespeichert</li>

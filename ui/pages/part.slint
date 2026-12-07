@@ -28,7 +28,8 @@ export component PartPage inherits Rectangle {
             padding-left: Theme.padding;
             padding-right: Theme.padding;
             DeleteQuestion {
-                text: @tr("Delete “{}” and its row counter?", Store.part.title);
+                text: Store.current.shared > 0 ? @tr("Delete “{}” from the pattern and its {} projects, with their row counters?", Store.part.name, Store.current.shared + 1)
+                    : @tr("Delete “{}” and its row counter?", Store.part.title);
                 keep => { root.ask-delete = false; }
                 delete => {
                     root.ask-delete = false;

@@ -15,6 +15,7 @@
 <p><b>Patterns</b></p>
 <ul>
 <li>Import PDF patterns; they are copied into the app and rendered on your device</li>
+<li>A pattern library with the PDF and the parts of every pattern, also for later; make a pattern again with fresh counters</li>
 <li>Count rows right in the pattern, switch parts there or enlarge the counter</li>
 <li>A movable reading line marks your row – it remembers its position on every page, color selectable</li>
 <li>Swipe to turn pages; zoom, page and scroll position are saved per project</li>

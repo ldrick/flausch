@@ -800,13 +800,14 @@ export component ProjectPage inherits Rectangle {
                 }
             }
         }
-        // "Remove pattern" from the ⋮ menu asks first, above the page (Back closes it, like a dialog).
+        // "Remove PDF" from the ⋮ menu asks first, above the page (Back closes it, like a dialog).
         if Store.dialog == DialogKind.remove-pdf: HorizontalLayout {
             padding-left: Theme.padding;
             padding-right: Theme.padding;
             padding-bottom: Theme.spacing;
             DeleteQuestion {
-                text: @tr("Remove the pattern from this project? The row counters stay.");
+                text: Store.current.shared > 0 ? @tr("Remove the PDF from the pattern and so from all {} projects made from it? The row counters stay.", Store.current.shared + 1)
+                    : @tr("Remove the PDF from the pattern? The row counters stay.");
                 confirm-text: @tr("Remove");
                 keep => { Store.dialog = DialogKind.none; }
                 delete => {
@@ -820,8 +821,8 @@ export component ProjectPage inherits Rectangle {
             padding-right: Theme.padding;
             padding-bottom: Theme.spacing;
             DeleteQuestion {
-                text: root.has-photos ? @tr("Delete “{}” with its pattern and photos? This cannot be undone.", Store.current.name)
-                    : @tr("Delete “{}” with its pattern? This cannot be undone.", Store.current.name);
+                text: root.has-photos ? @tr("Delete “{}” with its photos? This cannot be undone. The pattern stays in the library.", Store.current.name)
+                    : @tr("Delete “{}”? This cannot be undone. The pattern stays in the library.", Store.current.name);
                 keep => { root.ask-delete = false; }
                 delete => {
                     root.ask-delete = false;
@@ -914,6 +915,10 @@ export component ProjectPage inherits Rectangle {
                 }
                 if Store.parts.length == 0: EmptyHint {
                     text: @tr("Add the parts of your project, e.g. head, body and legs. Each part counts its own rows.");
+                }
+                // Parts belong to the pattern, so a change reaches the other projects made from it, too.
+                if Store.current.shared > 0: EmptyHint {
+                    text: @tr("From the pattern “{}”, shared with {n} other project." | "From the pattern “{}”, shared with {n} other projects." % Store.current.shared, Store.current.pattern-name);
                 }
                 if Store.parts.length > 0: Card {
                     height: parts.preferred-height;
@@ -1062,9 +1067,25 @@ export component ProjectPage inherits Rectangle {
                 Store.dialog = DialogKind.pick-folder;
             }
         }
+        MenuItem {
+            icon: @image-url("../icons/reset.svg");
+            text: @tr("Make again");
+            clicked => {
+                Store.menu-open = false;
+                Store.make-again();
+            }
+        }
+        MenuItem {
+            icon: @image-url("../icons/patterns.svg");
+            text: @tr("Show pattern");
+            clicked => {
+                Store.menu-open = false;
+                Store.open-pattern(Store.current.pattern);
+            }
+        }
         if Store.current.has-pdf: MenuItem {
             icon: @image-url("../icons/close.svg");
-            text: @tr("Remove pattern");
+            text: @tr("Remove PDF");
             clicked => {
                 Store.menu-open = false;
                 Store.dialog = DialogKind.remove-pdf;

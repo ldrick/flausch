@@ -1,0 +1,805 @@
+import { Theme } from "../theme.slint";
+import { Store, DialogKind, PartItem, PatternItem, PatternProjectItem, PatternSort, ProjectStatus } from "../store.slint";
+import { ButtonKind, Card, DeleteQuestion, Divider, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MainTopBar, MenuItem, PillButton, SectionHeader, Sheet, StateLayer, TopBar, TopMenu } from "../components.slint";
+import { MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
+
+export global PatternText {
+    // What a pattern has and what became of it, e.g. "3 parts · made 2× · 1 in progress".
+    public pure function detail(pattern: PatternItem) -> string {
+        let parts = pattern.part-count == 0 ? @tr("No parts yet") : @tr("{n} part" | "{n} parts" % pattern.part-count);
+        let made = pattern.made > 0 ? " · " + @tr("made {}×", pattern.made) : "";
+        let active = pattern.in-progress > 0 ? " · " + @tr("{} in progress", pattern.in-progress) : "";
+        return parts + made + active;
+    }
+
+    // E.g. "17 rows · 4 times"; empty without a goal and made once.
+    public pure function part(part: PartItem) -> string {
+        return part.goal == 0 ? (part.quantity > 1 ? @tr("{} times", part.quantity) : "")
+            : part.quantity > 1 ? @tr("{n} row, {} times" | "{n} rows, {} times" % part.goal, part.quantity)
+            : @tr("{n} row" | "{n} rows" % part.goal);
+    }
+}
+
+// The cover of a pattern: the first page of its PDF, top-aligned like a book cover; without one, an icon on a tonal
+// tile.
+component PatternCover inherits Rectangle {
+    in property <PatternItem> pattern;
+
+    border-radius: Theme.radius-small;
+    clip: true;
+    background: root.pattern.has-cover ? #ffffff : Theme.accent-soft;
+
+    if root.pattern.has-cover: Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.pattern.cover;
+        image-fit: cover;
+        vertical-alignment: top;
+    }
+    if root.pattern.has-cover: Rectangle {
+        border-radius: parent.border-radius;
+        border-width: 1px;
+        border-color: Theme.border;
+    }
+    if !root.pattern.has-cover: Icon {
+        source: root.pattern.has-pdf ? @image-url("../icons/file.svg") : @image-url("../icons/patterns.svg");
+        color: Theme.on-accent-soft;
+        width: 28px;
+        height: 28px;
+    }
+}
+
+// A pattern in the library; a tap opens its page.
+component PatternCard inherits Card {
+    in property <PatternItem> pattern;
+    // A chevron, unless a tap only picks it (in the picker).
+    in property <bool> opens-page: true;
+    callback clicked();
+
+    height: ListMetrics.card-height;
+    accessible-role: button;
+    accessible-label: root.pattern.name;
+    accessible-description: PatternText.detail(root.pattern);
+    accessible-action-default => { root.clicked(); }
+
+    StateLayer {
+        border-radius: parent.border-radius;
+        pressed: touch.pressed;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding: MaterialStyleMetrics.padding_12;
+        padding-right: MaterialStyleMetrics.padding_16;
+        spacing: MaterialStyleMetrics.spacing_16;
+
+        VerticalLayout {
+            alignment: center;
+            PatternCover {
+                width: ListMetrics.leading;
+                height: 72px;
+                pattern: root.pattern;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: MaterialStyleMetrics.spacing_4;
+            horizontal-stretch: 1;
+
+            Text {
+                text: root.pattern.name;
+                color: Theme.text;
+                font-size: MaterialTypography.title_medium.font_size;
+                font-weight: MaterialTypography.title_medium.font_weight;
+                overflow: elide;
+            }
+            Text {
+                text: PatternText.detail(root.pattern);
+                color: Theme.text-muted;
+                font-size: MaterialTypography.body_medium.font_size;
+                overflow: elide;
+            }
+        }
+        if root.opens-page: VerticalLayout {
+            alignment: center;
+            Icon {
+                source: @image-url("../icons/chevron-right.svg");
+                color: MaterialPalette.on_surface_variant;
+            }
+        }
+    }
+}
+
+// The pattern library: every pattern, also those without a project.
+export component PatternsPage inherits Rectangle {
+    // The list is at its top; scrolled down, the floating button shrinks to its icon.
+    property <bool> at-top: true;
+
+    VerticalLayout {
+        MainTopBar {
+            search-open <=> Store.search-open;
+            title: @tr("Patterns");
+            placeholder: @tr("Search patterns");
+            can-search: Store.has-patterns;
+            has-menu: Store.has-patterns;
+            text <=> Store.pattern-query;
+            edited => { Store.pattern-query-changed(); }
+            open-menu => { Store.menu-open = true; }
+        }
+
+        if Store.patterns.length > 0: Flickable {
+            vertical-stretch: 1;
+            content-height: list.preferred-height;
+            init => { root.at-top = true; }
+            changed content-y => { root.at-top = self.content-y > -8px; }
+
+            list := VerticalLayout {
+                padding: Theme.padding;
+                padding-top: Theme.spacing;
+                // Leave room for the floating button.
+                padding-bottom: 112px;
+                spacing: Theme.spacing;
+                alignment: start;
+
+                for pattern in Store.patterns: PatternCard {
+                    pattern: pattern;
+                    clicked => { Store.open-pattern(pattern.id); }
+                }
+            }
+        }
+
+        // A search without results; it also keeps the page at full height.
+        if Store.has-patterns && Store.patterns.length == 0: VerticalLayout {
+            vertical-stretch: 1;
+            alignment: start;
+            padding: 40px;
+
+            Text {
+                text: @tr("No matching patterns");
+                color: Theme.text-muted;
+                font-size: Theme.font-body;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+
+        if !Store.has-patterns: VerticalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            padding: 40px;
+            padding-bottom: 120px;
+            spacing: 16px;
+
+            HorizontalLayout {
+                alignment: center;
+                Icon {
+                    source: @image-url("../icons/patterns.svg");
+                    color: Theme.accent;
+                    width: 64px;
+                    height: 64px;
+                }
+            }
+            Text {
+                text: @tr("No patterns yet");
+                color: Theme.text;
+                font-size: Theme.font-title;
+                font-weight: 600;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: @tr("Each project keeps its pattern here, with the PDF and the parts. Make it again any time, or add patterns you want to crochet some day.");
+                color: Theme.text-muted;
+                font-size: Theme.font-body;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    ExtendedFab {
+        x: parent.width - self.width - Theme.padding;
+        y: parent.height - self.height - Theme.padding;
+        max-size: parent.width - 2 * Theme.padding;
+        expanded: root.at-top || Store.patterns.length == 0;
+        text: @tr("New pattern");
+        icon: @image-url("../icons/plus.svg");
+        clicked => { Store.dialog = DialogKind.create-pattern; }
+    }
+
+    // The ⋮ menu of the top bar, like the one of the project list.
+    if Store.menu-open: TopMenu {
+        MenuItem {
+            icon: @image-url("../icons/sort.svg");
+            text: @tr("Sort");
+            clicked => {
+                Store.menu-open = false;
+                Store.dialog = DialogKind.sort;
+            }
+        }
+    }
+
+    // "Sort" from the ⋮ menu: the orders, the current one checked (Back closes it, like a dialog).
+    if Store.dialog == DialogKind.sort: TopMenu {
+        dismissed => { Store.dialog = DialogKind.none; }
+
+        for option in [
+            { sort: PatternSort.recent, label: @tr("Last used") },
+            { sort: PatternSort.name, label: @tr("Name") },
+            { sort: PatternSort.newest, label: @tr("Newest") },
+        ]: MenuItem {
+            icon: option.sort == Store.pattern-sort ? @image-url("../icons/check.svg") : @image-url("");
+            text: option.label;
+            accessible-checked: option.sort == Store.pattern-sort;
+            clicked => {
+                Store.dialog = DialogKind.none;
+                Store.set-pattern-sort(option.sort);
+            }
+        }
+    }
+}
+
+// A part of the pattern as a compact row; a tap edits it.
+component PatternPartRow inherits Rectangle {
+    in property <PartItem> part;
+    callback clicked();
+
+    property <string> detail: PatternText.part(root.part);
+
+    height: max(MaterialStyleMetrics.size_56, layout.preferred-height);
+    accessible-role: button;
+    accessible-label: root.detail == "" ? @tr("Edit {}", root.part.name) : @tr("Edit {} ({})", root.part.name, root.detail);
+    accessible-action-default => { root.clicked(); }
+
+    StateLayer {
+        pressed: touch.pressed;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    layout := HorizontalLayout {
+        padding-left: MaterialStyleMetrics.padding_16;
+        padding-right: MaterialStyleMetrics.padding_12;
+        padding-top: MaterialStyleMetrics.padding_8;
+        padding-bottom: MaterialStyleMetrics.padding_8;
+        spacing: MaterialStyleMetrics.spacing_12;
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: root.part.name;
+                color: Theme.text;
+                font-size: MaterialTypography.body_large.font_size;
+                overflow: elide;
+            }
+            if root.detail != "": Text {
+                text: root.detail;
+                color: Theme.text-muted;
+                font-size: MaterialTypography.body_medium.font_size;
+                overflow: elide;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: @image-url("../icons/edit.svg");
+                color: MaterialPalette.on_surface_variant;
+                width: MaterialStyleMetrics.icon_size_18;
+                height: self.width;
+            }
+        }
+    }
+}
+
+// A project made from the pattern: its newest photo (or yarn on a tonal tile) and its status; a tap opens it.
+component PatternProjectRow inherits Rectangle {
+    in property <PatternProjectItem> item;
+    callback clicked();
+
+    property <ProjectStatus> status: root.item.project.status;
+    property <string> status-text: Store.status-names[root.status == ProjectStatus.planned ? 0 : root.status == ProjectStatus.paused ? 2 : root.status == ProjectStatus.finished ? 3 : 1];
+
+    height: 72px;
+    accessible-role: button;
+    accessible-label: @tr("{} ({})", root.item.project.name, root.status-text);
+    accessible-action-default => { root.clicked(); }
+
+    StateLayer {
+        pressed: touch.pressed;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: MaterialStyleMetrics.padding_12;
+        padding-right: MaterialStyleMetrics.padding_12;
+        spacing: MaterialStyleMetrics.spacing_16;
+
+        if root.item.has-photo: HorizontalLayout {
+            width: ListMetrics.leading;
+            alignment: center;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: MaterialStyleMetrics.size_48;
+                    height: self.width;
+                    border-radius: Theme.radius;
+                    clip: true;
+                    Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: root.item.photo;
+                        image-fit: cover;
+                    }
+                }
+            }
+        }
+        if !root.item.has-photo: LeadingTile {
+            icon: @image-url("../icons/yarn.svg");
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: MaterialStyleMetrics.spacing_2;
+            horizontal-stretch: 1;
+            Text {
+                text: root.item.project.name;
+                color: Theme.text;
+                font-size: MaterialTypography.title_medium.font_size;
+                font-weight: MaterialTypography.title_medium.font_weight;
+                overflow: elide;
+            }
+            Text {
+                text: root.status-text;
+                color: Theme.text-muted;
+                font-size: MaterialTypography.body_medium.font_size;
+                overflow: elide;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: @image-url("../icons/chevron-right.svg");
+                color: MaterialPalette.on_surface_variant;
+            }
+        }
+    }
+}
+
+// What goes into an empty section.
+component EmptyHint inherits Text {
+    color: Theme.text-muted;
+    font-size: MaterialTypography.body_medium.font_size;
+    wrap: word-wrap;
+}
+
+// A pattern: its PDF (a tap reads it, or adds one), the parts every project made from it shares, and those projects.
+// The floating button starts a new one.
+export component PatternPage inherits Rectangle {
+    property <PatternItem> pattern: Store.current-pattern;
+    // "Delete pattern" from the ⋮ menu asks first, above the page.
+    property <bool> ask-delete;
+
+    function cover() {
+        if root.pattern.has-pdf {
+            Store.read-pattern();
+        } else {
+            Store.pick-pdf();
+        }
+    }
+
+    VerticalLayout {
+        TopBar {
+            title: root.pattern.name;
+            back => { Store.back(); }
+
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../icons/more.svg");
+                    label: @tr("More options");
+                    clicked => { Store.menu-open = true; }
+                }
+            }
+        }
+        // "Remove PDF" from the ⋮ menu asks first, above the page (Back closes it, like a dialog).
+        if Store.dialog == DialogKind.remove-pdf: HorizontalLayout {
+            padding-left: Theme.padding;
+            padding-right: Theme.padding;
+            padding-bottom: Theme.spacing;
+            DeleteQuestion {
+                text: root.pattern.projects > 0 ? @tr("Remove the PDF from the pattern and so from its {n} project? The row counters stay." | "Remove the PDF from the pattern and so from its {n} projects? The row counters stay." % root.pattern.projects)
+                    : @tr("Remove the PDF from the pattern?");
+                confirm-text: @tr("Remove");
+                keep => { Store.dialog = DialogKind.none; }
+                delete => {
+                    Store.dialog = DialogKind.none;
+                    Store.remove-pdf();
+                }
+            }
+        }
+        if root.ask-delete: HorizontalLayout {
+            padding-left: Theme.padding;
+            padding-right: Theme.padding;
+            padding-bottom: Theme.spacing;
+            DeleteQuestion {
+                text: @tr("Delete the pattern “{}” with its PDF? This cannot be undone.", root.pattern.name);
+                keep => { root.ask-delete = false; }
+                delete => {
+                    root.ask-delete = false;
+                    Store.delete-pattern();
+                }
+            }
+        }
+
+        Flickable {
+            vertical-stretch: 1;
+            content-height: content.preferred-height;
+
+            content := VerticalLayout {
+                padding: Theme.padding;
+                padding-top: MaterialStyleMetrics.padding_4;
+                // Room for the floating button.
+                padding-bottom: 88px;
+                spacing: MaterialStyleMetrics.spacing_4;
+                alignment: start;
+
+                Card {
+                    height: header.preferred-height;
+
+                    header := HorizontalLayout {
+                        padding: MaterialStyleMetrics.padding_12;
+                        spacing: MaterialStyleMetrics.spacing_16;
+
+                        PatternCover {
+                            width: 96px;
+                            height: 128px;
+                            pattern: root.pattern;
+                            accessible-role: button;
+                            accessible-label: root.pattern.has-pdf ? @tr("Read pattern") : @tr("Add PDF pattern");
+                            accessible-action-default => { root.cover(); }
+
+                            StateLayer {
+                                border-radius: parent.border-radius;
+                                pressed: cover-touch.pressed;
+                            }
+                            cover-touch := TouchArea {
+                                clicked => { root.cover(); }
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: start;
+                            spacing: MaterialStyleMetrics.spacing_8;
+                            horizontal-stretch: 1;
+
+                            Text {
+                                text: root.pattern.has-pdf ? root.pattern.pdf-title : @tr("No PDF yet. Tap to add one.");
+                                color: Theme.text-muted;
+                                font-size: MaterialTypography.body_medium.font_size;
+                                wrap: word-wrap;
+                                overflow: elide;
+                                max-height: 60px;
+                            }
+                            Text {
+                                text: PatternText.detail(root.pattern);
+                                color: Theme.text;
+                                font-size: MaterialTypography.body_medium.font_size;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+
+                SectionHeader {
+                    title: @tr("Parts");
+
+                    VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: @image-url("../icons/plus.svg");
+                            label: @tr("Add part");
+                            clicked => { Store.dialog = DialogKind.add-part; }
+                        }
+                    }
+                }
+                if Store.pattern-parts.length == 0: EmptyHint {
+                    text: @tr("Add the parts, e.g. head, body and legs. Every project made from the pattern counts their rows.");
+                }
+                if Store.pattern-parts.length > 0: Card {
+                    height: parts.preferred-height;
+                    clip: true;
+
+                    parts := VerticalLayout {
+                        padding-top: MaterialStyleMetrics.padding_4;
+                        padding-bottom: MaterialStyleMetrics.padding_4;
+                        for part[index] in Store.pattern-parts: VerticalLayout {
+                            if index > 0: Divider { }
+                            PatternPartRow {
+                                part: part;
+                                clicked => {
+                                    Store.edited = part;
+                                    Store.dialog = DialogKind.edit-part;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                SectionHeader {
+                    title: @tr("Projects");
+                }
+                if Store.pattern-projects.length == 0: EmptyHint {
+                    text: @tr("Start a project to crochet the pattern.");
+                }
+                if Store.pattern-projects.length > 0: Card {
+                    height: projects.preferred-height;
+                    clip: true;
+
+                    projects := VerticalLayout {
+                        padding-top: MaterialStyleMetrics.padding_4;
+                        padding-bottom: MaterialStyleMetrics.padding_4;
+                        for item[index] in Store.pattern-projects: VerticalLayout {
+                            if index > 0: Divider { }
+                            PatternProjectRow {
+                                item: item;
+                                clicked => { Store.open-project(item.project.id); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    ExtendedFab {
+        x: parent.width - self.width - Theme.padding;
+        y: parent.height - self.height - Theme.padding;
+        max-size: parent.width - 2 * Theme.padding;
+        text: @tr("Start project");
+        icon: @image-url("../icons/plus.svg");
+        clicked => { Store.start-project(); }
+    }
+
+    if Store.menu-open: TopMenu {
+        MenuItem {
+            icon: @image-url("../icons/edit.svg");
+            text: @tr("Rename pattern");
+            clicked => {
+                Store.menu-open = false;
+                Store.dialog = DialogKind.rename-pattern;
+            }
+        }
+        if root.pattern.has-pdf: MenuItem {
+            icon: @image-url("../icons/close.svg");
+            text: @tr("Remove PDF");
+            clicked => {
+                Store.menu-open = false;
+                Store.dialog = DialogKind.remove-pdf;
+            }
+        }
+        MenuItem {
+            icon: @image-url("../icons/trash.svg");
+            text: @tr("Delete pattern");
+            enabled: root.pattern.projects == 0;
+            clicked => {
+                Store.menu-open = false;
+                root.ask-delete = true;
+            }
+        }
+        if root.pattern.projects > 0: HorizontalLayout {
+            padding-left: MaterialStyleMetrics.padding_12;
+            padding-right: MaterialStyleMetrics.padding_12;
+            padding-top: MaterialStyleMetrics.padding_4;
+            Text {
+                text: @tr("A pattern can be deleted once no project is made from it.");
+                color: Theme.text-muted;
+                font-size: MaterialTypography.body_small.font_size;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+// Renames the pattern on its page.
+export component PatternNameDialog inherits Sheet {
+    callback done();
+
+    title: @tr("Rename pattern");
+    confirm-text: @tr("Save");
+    confirm-enabled: !name.text.is-empty && name.valid;
+    cancel => { root.done(); }
+    confirm => { root.submit(); }
+
+    function submit() {
+        if name.text.is-empty || !name.valid {
+            return;
+        }
+        Store.rename-pattern(name.text);
+        root.done();
+    }
+
+    init => {
+        name.text = Store.current-pattern.name;
+        name.focus-input();
+    }
+
+    name := Field {
+        label: @tr("Name");
+        placeholder: @tr("Name, e.g. Bunny");
+        max-length: Store.limits.long-name;
+        accepted => { root.submit(); }
+    }
+    Text {
+        text: @tr("The projects made from the pattern keep their own names.");
+        color: Theme.text-muted;
+        font-size: Theme.font-small;
+        wrap: word-wrap;
+    }
+}
+
+// The library over the new project form, like the tab: a tap picks the pattern the project is made from, the floating
+// button adds a new one. Back (Rust) closes it.
+export component PatternPicker inherits Rectangle {
+    // Its own search, not the one of the main area below.
+    property <bool> searching;
+    // The list is at its top; scrolled down, the floating button shrinks to its icon.
+    property <bool> at-top: true;
+
+    background: Theme.background;
+    // The TalkBack bridge (src/a11y.rs) only exposes what lies inside it.
+    accessible-role: groupbox;
+    accessible-id: "dialog";
+
+    // Rises a little and fades in, like a sheet.
+    property <float> shown;
+    animate shown { duration: Theme.anim(Theme.enter-duration); easing: MaterialAnimations.emphasized_easing; }
+    init => {
+        self.shown = 1;
+        Store.pattern-query = "";
+        Store.pattern-query-changed();
+    }
+    y: (1 - self.shown) * 48px;
+    opacity: self.shown;
+
+    // Swallow taps so they don't reach the form below.
+    TouchArea { }
+
+    VerticalLayout {
+        MainTopBar {
+            title: @tr("Choose pattern");
+            placeholder: @tr("Search patterns");
+            show-menu: false;
+            can-search: Store.has-patterns;
+            search-open <=> root.searching;
+            text <=> Store.pattern-query;
+            edited => { Store.pattern-query-changed(); }
+        }
+
+        if Store.patterns.length > 0: Flickable {
+            vertical-stretch: 1;
+            content-height: list.preferred-height;
+            changed content-y => { root.at-top = self.content-y > -8px; }
+
+            list := VerticalLayout {
+                padding: Theme.padding;
+                padding-top: Theme.spacing;
+                // Leave room for the floating button.
+                padding-bottom: 112px;
+                spacing: Theme.spacing;
+                alignment: start;
+
+                for pattern in Store.patterns: PatternCard {
+                    pattern: pattern;
+                    opens-page: false;
+                    clicked => { Store.pick-new-pattern(pattern.id); }
+                }
+            }
+        }
+
+        // A search without results; it also keeps the page at full height.
+        if Store.has-patterns && Store.patterns.length == 0: VerticalLayout {
+            vertical-stretch: 1;
+            alignment: start;
+            padding: 40px;
+
+            Text {
+                text: @tr("No matching patterns");
+                color: Theme.text-muted;
+                font-size: Theme.font-body;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+
+        if !Store.has-patterns: VerticalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            padding: 40px;
+            padding-bottom: 120px;
+            spacing: 16px;
+
+            HorizontalLayout {
+                alignment: center;
+                Icon {
+                    source: @image-url("../icons/patterns.svg");
+                    color: Theme.accent;
+                    width: 64px;
+                    height: 64px;
+                }
+            }
+            Text {
+                text: @tr("No patterns yet");
+                color: Theme.text;
+                font-size: Theme.font-title;
+                font-weight: 600;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: @tr("Add the pattern with its PDF and parts; you can make it again later.");
+                color: Theme.text-muted;
+                font-size: Theme.font-body;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    ExtendedFab {
+        x: parent.width - self.width - Theme.padding;
+        y: parent.height - self.height - Theme.padding;
+        max-size: parent.width - 2 * Theme.padding;
+        expanded: root.at-top || Store.patterns.length == 0;
+        text: @tr("New pattern");
+        icon: @image-url("../icons/plus.svg");
+        clicked => { Store.new-pattern-open = true; }
+    }
+}
+
+// The pattern picked in the new project form, with a button to take it out again.
+export component NewPatternCard inherits Card {
+    height: 72px;
+    accessible-role: groupbox;
+    accessible-label: Store.new-pattern.name;
+
+    HorizontalLayout {
+        padding-left: MaterialStyleMetrics.padding_12;
+        padding-right: MaterialStyleMetrics.padding_4;
+        spacing: MaterialStyleMetrics.spacing_16;
+
+        VerticalLayout {
+            alignment: center;
+            PatternCover {
+                width: 42px;
+                height: 56px;
+                pattern: Store.new-pattern;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: MaterialStyleMetrics.spacing_2;
+            horizontal-stretch: 1;
+            Text {
+                text: Store.new-pattern.name;
+                color: Theme.text;
+                font-size: MaterialTypography.title_medium.font_size;
+                font-weight: MaterialTypography.title_medium.font_weight;
+                overflow: elide;
+            }
+            Text {
+                text: PatternText.detail(Store.new-pattern);
+                color: Theme.text-muted;
+                font-size: MaterialTypography.body_medium.font_size;
+                overflow: elide;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: @image-url("../icons/close.svg");
+                label: @tr("Remove pattern");
+                clicked => { Store.discard-new-pattern(); }
+            }
+        }
+    }
+}

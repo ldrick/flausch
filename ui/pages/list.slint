@@ -412,6 +412,7 @@ export component ListPage inherits Rectangle {
 
         // At the top level: the search and a ⋮ menu with new folder and sort (at the end of the page).
         if !root.in-folder: MainTopBar {
+            search-open <=> Store.search-open;
             title: @tr("Projects");
             placeholder: @tr("Search projects");
             can-search: Store.has-projects;

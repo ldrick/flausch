@@ -92,6 +92,7 @@ export component HooksPage inherits Rectangle {
 
     VerticalLayout {
         MainTopBar {
+            search-open <=> Store.search-open;
             title: @tr("Crochet hooks");
             placeholder: @tr("Search hooks");
             can-search: Store.has-hooks;
