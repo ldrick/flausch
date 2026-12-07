@@ -294,7 +294,8 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
 ## UI conventions
 
 - Principles: offline and local (no account, no server, no internet access, no permissions; data stays in the app
-  directory) and usable with one hand (large touch targets, little text, nothing resets by accident). Open tasks
+  directory; only Android's Auto Backup can include it, as cargo-apk can't set `allowBackup`, and the privacy texts
+  say so) and usable with one hand (large touch targets, little text, nothing resets by accident). Open tasks
   live in GitHub Issues, grouped by milestone.
 - No new modals: on a phone they collide with the keyboard and landscape. New screens and forms are full-screen
   pages (`Sheet` for input) or inline controls; there are no dialog windows. A short question is asked inline

@@ -31,6 +31,6 @@
 <li>Light and dark mode, English and German, works with TalkBack</li>
 </ul>
 
-<p><b>Private</b>: no account, no ads, no tracking, no internet permission. Your data stays on your device.</p>
+<p><b>Private</b>: no account, no ads, no tracking, no internet permission. Your data stays on your device (only Android's own device backup can include it, if you turned it on).</p>
 
 <p>Flausch is free software (GPLv3) written in Rust with the Slint UI toolkit.</p>
