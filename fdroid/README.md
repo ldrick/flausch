@@ -40,7 +40,9 @@ release (full commit hash, `versionCode`, `Binaries`) and mention the release hi
   Debian's OpenJDK 21 give the same dex). Checked on 2026-11-18 with `fdroid build` in the fdroidserver buildserver
   image and fdroidserver's `verify_apks` against a local `make apk-release`.
 - cargo-apk always signs and has no unsigned mode, so the recipe signs with a throwaway key. F-Droid strips that
-  signature before comparing.
+  signature before comparing. `release.yml` does the same and signs `flausch-unaligned.apk` with the release key
+  in a separate job (`zipalign -f 4`, then `apksigner sign` with its defaults, as cargo-apk does), so build code
+  never sees the key.
 - The buildserver has no C compiler (build scripts need one), hence `build-essential` in `sudo`. NDK r28 stops at
   API 35, and cargo-apk then finds no usable platform for android-36, so the NDK is r30 or newer.
 - Since API 37 the SDK installs platforms with a minor version (`android-37.2`), but cargo-apk 0.10 only finds
