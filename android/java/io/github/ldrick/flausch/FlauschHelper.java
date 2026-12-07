@@ -72,6 +72,9 @@ public class FlauschHelper {
     private static final String PICKER_TAG = "flausch-document-picker";
     /** Longest edge of a stored photo in pixels, as {@code photo::MAX_EDGE}. */
     static final int MAX_PHOTO_EDGE = 2048;
+    /** Size limits of what comes in from other apps: a PDF or an undecodable photo, and a backup. */
+    static final long MAX_DOCUMENT_BYTES = 256L * 1024 * 1024;
+    static final long MAX_BACKUP_BYTES = 4L * 1024 * 1024 * 1024;
     /** Holds the MediaStore entry a camera app is writing to, so it can be deleted if the app dies meanwhile. */
     static final String CAMERA_PENDING = "camera-pending.txt";
 
@@ -151,6 +154,11 @@ public class FlauschHelper {
         } else {
             return false;
         }
+        // Only content from other apps: a file URI could make Flausch read its own private files.
+        if (uri != null && !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
+            Log.w("flausch", "ignoring " + uri.getScheme() + " URI");
+            uri = null;
+        }
         if (uri != null) {
             ContentResolver resolver = activity.getContentResolver();
             File part = new File(pdfPath + ".part");
@@ -159,11 +167,7 @@ public class FlauschHelper {
                 if (in == null) {
                     throw new IOException("cannot open " + uri);
                 }
-                byte[] buffer = new byte[64 * 1024];
-                int n;
-                while ((n = in.read(buffer)) > 0) {
-                    out.write(buffer, 0, n);
-                }
+                copy(in, out, MAX_DOCUMENT_BYTES);
             } catch (Exception e) {
                 Log.e("flausch", "cannot receive " + uri, e);
                 part.delete();
@@ -895,18 +899,29 @@ public class FlauschHelper {
         }
     }
 
-    static void copyDocument(ContentResolver resolver, Uri uri, String path, boolean save) {
+    /** Copies {@code in} to {@code out}; more than {@code limit} bytes fail. */
+    static void copy(InputStream in, OutputStream out, long limit) throws IOException {
+        byte[] buffer = new byte[64 * 1024];
+        long total = 0;
+        int n;
+        while ((n = in.read(buffer)) > 0) {
+            total += n;
+            if (total > limit) {
+                throw new IOException("larger than " + limit + " bytes");
+            }
+            out.write(buffer, 0, n);
+        }
+    }
+
+    /** Copies a picked document to {@code path} (at most {@code limit} bytes), or {@code path} to it when saving. */
+    static void copyDocument(ContentResolver resolver, Uri uri, String path, boolean save, long limit) {
         String title = displayName(resolver, uri);
         try (InputStream in = save ? new FileInputStream(path) : resolver.openInputStream(uri);
                 OutputStream out = save ? resolver.openOutputStream(uri, "wt") : new FileOutputStream(path)) {
             if (in == null || out == null) {
                 throw new IOException("cannot open " + uri);
             }
-            byte[] buffer = new byte[64 * 1024];
-            int n;
-            while ((n = in.read(buffer)) > 0) {
-                out.write(buffer, 0, n);
-            }
+            copy(in, out, save ? Long.MAX_VALUE : limit);
         } catch (Exception e) {
             onDocumentDone(STATUS_FAILED, e.toString());
             return;
@@ -944,11 +959,7 @@ public class FlauschHelper {
                 if (in == null) {
                     throw new IOException("cannot open " + uri);
                 }
-                byte[] buffer = new byte[64 * 1024];
-                int n;
-                while ((n = in.read(buffer)) > 0) {
-                    out.write(buffer, 0, n);
-                }
+                copy(in, out, MAX_DOCUMENT_BYTES);
             }
             return;
         }
@@ -1176,7 +1187,9 @@ public class FlauschHelper {
                 @Override
                 public void run() {
                     if (mode == MODE_OPEN || mode == MODE_SAVE) {
-                        copyDocument(resolver, uri, path, mode == MODE_SAVE);
+                        // PDFs are smaller than backups (which can hold many photos).
+                        copyDocument(resolver, uri, path, mode == MODE_SAVE,
+                                args.getString(ARG_MIME).contains("pdf") ? MAX_DOCUMENT_BYTES : MAX_BACKUP_BYTES);
                         return;
                     }
                     String title = mode == MODE_CAMERA ? "camera" : displayName(resolver, uri);
