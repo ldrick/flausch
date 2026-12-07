@@ -4,7 +4,7 @@ export enum Screen { list, project, part, pdf, settings, about, changelog, donat
 
 export enum Language { system, de, en }
 
-export enum DialogKind { none, create, edit, notes, add-part, edit-part, pick-part, sort, reset, remove-pdf, restore-backup, incoming-pdf, create-folder, edit-folder, pick-folder, add-yarn-line, edit-yarn-line, add-yarn, edit-yarn, add-hook, edit-hook, pick-material, yarn-grams }
+export enum DialogKind { none, create, edit, notes, edit-time, reset-time, add-part, edit-part, pick-part, sort, reset, remove-pdf, restore-backup, incoming-pdf, create-folder, edit-folder, pick-folder, add-yarn-line, edit-yarn-line, add-yarn, edit-yarn, add-hook, edit-hook, pick-material, yarn-grams }
 
 // What a number field takes (`Store.valid-number`).
 export enum NumberKind { rows, pieces, skeins, weight, length, hook-size }
@@ -68,6 +68,28 @@ export enum Notice {
     data-too-new,
     photo-import-failed,
     photo-invalid,
+}
+
+// The time fields of a form: hours and minutes as typed. Empty hours and minutes leave the time as it is, and
+// mean no plan.
+export struct TimeForm {
+    hours: string,
+    minutes: string,
+    goal-hours: string,
+    goal-minutes: string,
+}
+
+// Tracked and planned time of a project.
+export struct TimeItem {
+    // Tracked, in hours and minutes, e.g. "1:05", and with seconds, "1:05:32".
+    text: string,
+    seconds-text: string,
+    // Planned, e.g. "5:00"; empty without a plan.
+    goal: string,
+    // Tracked / planned; 0 without a plan.
+    progress: float,
+    // For the form.
+    form: TimeForm,
 }
 
 export struct PartItem {
@@ -233,6 +255,8 @@ export struct ProjectItem {
     status: ProjectStatus,
     notes: string,
     part-count: int,
+    // Shows its time and the stopwatch.
+    track-time: bool,
     // The part opened last; `has-active` is false if there is none.
     has-active: bool,
     active: PartItem,
@@ -325,6 +349,10 @@ export global Store {
     in property <[PartItem]> parts;
     // The part shown on the part screen; same as `current.active`.
     in property <PartItem> part;
+    // Time of the current project.
+    in property <TimeItem> project-time;
+    // The stopwatch of the current project runs.
+    in property <bool> timer-running;
     // Title of the PDF picked in the new project form; empty if none.
     in property <string> new-pdf-title;
     // Parts added in the new project form.
@@ -428,6 +456,15 @@ export global Store {
     callback delete-project();
     callback set-status(ProjectStatus);
     callback set-notes(string);
+    // Starts or stops the stopwatch of the current project. Starting stops any other and puts the project
+    // in progress.
+    callback toggle-timer();
+    // Corrects the time of the current project, and sets its plan.
+    callback set-time(TimeForm);
+    // Shows or hides the time of the current project; hiding stops the stopwatch, the time stays.
+    callback set-track-time(bool);
+    // Stops the stopwatch and sets the time of the current project to 0; the plan stays.
+    callback reset-time();
 
     // Shows a folder on the project list; 0 goes back to the top level.
     callback open-folder(int);
@@ -496,6 +533,9 @@ export global Store {
     callback set-project-hook(int, bool);
     // Whether a number field takes what is typed (within `limits`).
     pure callback valid-number(NumberKind, string) -> bool;
+    // What a section of a time field shows for what is typed (minutes or hours): digits only, at most 59 minutes
+    // ("7" → "07") or 999 hours; a digit beyond a full section starts it over.
+    pure callback time-section(string, bool) -> string;
     in property <Limits> limits;
 
     // The counter callbacks act on the active part.

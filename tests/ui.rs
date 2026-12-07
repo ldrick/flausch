@@ -423,6 +423,61 @@ fn a_part_is_edited_and_deleted_from_the_project() {
 }
 
 #[test]
+fn time_is_tracked_and_planned() {
+    let (app, _dir) = fresh();
+    create_project(&app, "Bunny");
+    assert!(!exists(&app, "Start timer"), "off until switched on");
+    project_menu(&app, "Track time");
+    tap(&app, "Start timer");
+    assert!(store(&app).get_timer_running());
+    tap(&app, "Stop timer");
+    assert!(!store(&app).get_timer_running());
+
+    tap(&app, "Edit time");
+    // Minutes past 5 can only be one digit.
+    type_into(&app, "Planned time (optional), minutes", "7");
+    assert_eq!(
+        find(
+            &app,
+            AccessibleRole::TextInput,
+            "Planned time (optional), minutes"
+        )
+        .unwrap()
+        .accessible_value()
+        .unwrap(),
+        "07"
+    );
+    type_into(&app, "Planned time (optional), hours", "10");
+    type_into(&app, "Planned time (optional), minutes", "");
+    type_into(&app, "Time crocheted, hours", "2");
+    type_into(&app, "Time crocheted, minutes", "30");
+    tap(&app, "Save");
+    let time = store(&app).get_project_time();
+    assert_eq!((time.text.as_str(), time.goal.as_str()), ("2:30", "10:00"));
+
+    // Resetting asks first and keeps the plan.
+    tap(&app, "Reset time");
+    tap(&app, "Reset");
+    let time = store(&app).get_project_time();
+    assert_eq!((time.text.as_str(), time.goal.as_str()), ("0:00", "10:00"));
+
+    // The counter has the stopwatch, too.
+    add_part(&app, "Head", "");
+    tap(&app, "Head, row 0");
+    assert_eq!(store(&app).get_screen(), Screen::Part);
+    tap(&app, "Start timer, 0:00 h");
+    assert!(store(&app).get_timer_running());
+
+    // Switched off, the time is hidden and stops, but stays.
+    go_back(&app);
+    project_menu(&app, "Stop tracking time");
+    assert!(!store(&app).get_timer_running());
+    assert!(!exists(&app, "Start timer"));
+    project_menu(&app, "Track time");
+    assert_eq!(store(&app).get_project_time().goal, "10:00");
+}
+
+#[test]
 fn search_finds_projects_by_part_name() {
     let (app, _dir) = fresh();
     create_project(&app, "Bunny");

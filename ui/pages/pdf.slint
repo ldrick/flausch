@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
-import { Store, DialogKind, Screen } from "../store.slint";
-import { FloatingPill, Icon, IconButton, MenuChip, MenuItem, StateLayer, TopBar, TopMenu } from "../components.slint";
+import { Store, DialogKind, ProjectStatus, Screen } from "../store.slint";
+import { FloatingPill, Icon, IconButton, MenuChip, MenuItem, StateLayer, TimerChip, TopBar, TopMenu } from "../components.slint";
 import { CounterButtons, NextPieceButton, ResetQuestion, RowCount } from "../counter.slint";
 import { CircularProgressIndicator, MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
@@ -59,6 +59,10 @@ component LargeCounter inherits Rectangle {
             }
             Rectangle {
                 horizontal-stretch: 1;
+            }
+            if Store.current.track-time && Store.current.status != ProjectStatus.finished: VerticalLayout {
+                alignment: center;
+                TimerChip { }
             }
             IconButton {
                 icon: @image-url("../icons/minimize.svg");

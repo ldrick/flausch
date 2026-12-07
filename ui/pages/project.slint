@@ -1,8 +1,9 @@
 import { Theme } from "../theme.slint";
-import { Store, DialogKind, HookItem, PartItem, ProjectStatus, ProjectYarnItem, YarnAmount, YarnItem } from "../store.slint";
+import { Store, DialogKind, HookItem, PartItem, ProjectStatus, ProjectYarnItem, TimeForm, YarnAmount, YarnItem } from "../store.slint";
 import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
-import { Card, DeleteQuestion, Divider, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MenuChip, MenuItem, ProgressBar, RepeatButton, SectionHeader, Sheet, StateLayer, SwatchDot, TopBar, TopMenu } from "../components.slint";
+import { Card, DeleteQuestion, Divider, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MenuChip, MenuItem, ProgressBar, RepeatButton, SectionHeader, Sheet, StateLayer, SwatchDot, TimeField, TopBar, TopMenu } from "../components.slint";
 import { PhotoTile } from "photo.slint";
+import { RoundButton } from "../counter.slint";
 import { HookText } from "hooks.slint";
 
 export component PatternCard inherits Card {
@@ -378,6 +379,48 @@ export component YarnGramsDialog inherits Sheet {
     }
 }
 
+// Corrects the time of the project and sets its plan.
+export component TimeDialog inherits Sheet {
+    callback done();
+
+    property <TimeForm> initial: Store.project-time.form;
+
+    title: @tr("Time");
+    confirm-text: @tr("Save");
+    cancel => { root.done(); }
+    confirm => { root.submit(); }
+
+    function submit() {
+        // Unchanged, the running stopwatch keeps what it counted meanwhile; emptied, it is 0.
+        let unchanged = spent.hours == root.initial.hours && spent.minutes == root.initial.minutes;
+        Store.set-time({
+            hours: unchanged ? "" : spent.hours == "" && spent.minutes == "" ? "0" : spent.hours,
+            minutes: unchanged ? "" : spent.minutes,
+            goal-hours: planned.hours,
+            goal-minutes: planned.minutes,
+        });
+        root.done();
+    }
+
+    init => {
+        root.initial = Store.project-time.form;
+        spent.hours = root.initial.hours;
+        spent.minutes = root.initial.minutes;
+        planned.hours = root.initial.goal-hours;
+        planned.minutes = root.initial.goal-minutes;
+        spent.focus-input();
+    }
+
+    spent := TimeField {
+        label: @tr("Time crocheted");
+        accepted => { planned.focus-input(); }
+    }
+    planned := TimeField {
+        label: @tr("Planned time (optional)");
+        accepted => { root.submit(); }
+    }
+}
+
 // A hook of the project, a row of the material card.
 component ProjectHookCard inherits Rectangle {
     in property <HookItem> hook;
@@ -663,6 +706,62 @@ component ProjectHeader inherits Card {
     }
 }
 
+// The stopwatch of the project: the time in large digits, the plan with a progress bar, and round buttons to start or pause and to reset. A finished project only shows its time.
+component TimeCard inherits Card {
+    property <bool> finished: Store.current.status == ProjectStatus.finished;
+
+    height: layout.preferred-height;
+
+    layout := HorizontalLayout {
+        padding: MaterialStyleMetrics.padding_16;
+        spacing: MaterialStyleMetrics.spacing_12;
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: MaterialStyleMetrics.spacing_6;
+
+            Text {
+                text: Store.project-time.seconds-text;
+                color: Theme.text;
+                font-size: MaterialTypography.display_small.font_size;
+                font-weight: 300;
+                accessible-role: text;
+                accessible-label: Store.project-time.goal != "" ? @tr("{} of {} h", Store.project-time.text, Store.project-time.goal) : @tr("{} h", Store.project-time.text);
+            }
+            if Store.project-time.goal != "": Text {
+                text: @tr("of {} h", Store.project-time.goal);
+                color: Theme.text-muted;
+                font-size: MaterialTypography.body_medium.font_size;
+                overflow: elide;
+            }
+            if Store.project-time.goal != "": ProgressBar {
+                progress: Store.project-time.progress;
+            }
+        }
+        if !root.finished: VerticalLayout {
+            alignment: center;
+            RoundButton {
+                size: MaterialStyleMetrics.size_48;
+                icon: @image-url("../icons/reset.svg");
+                label: @tr("Reset time");
+                enabled: Store.project-time.seconds-text != "0:00:00";
+                clicked => { Store.dialog = DialogKind.reset-time; }
+            }
+        }
+        if !root.finished: VerticalLayout {
+            alignment: center;
+            RoundButton {
+                size: MaterialStyleMetrics.size_64;
+                primary: true;
+                icon: Store.timer-running ? @image-url("../icons/pause.svg") : @image-url("../icons/play.svg");
+                label: Store.timer-running ? @tr("Stop timer") : @tr("Start timer");
+                clicked => { Store.toggle-timer(); }
+            }
+        }
+    }
+}
+
 // What goes into an empty section.
 // (Left-aligned in its section; the tabs center theirs, as there the whole page is empty.)
 component EmptyHint inherits Text {
@@ -749,6 +848,30 @@ export component ProjectPage inherits Rectangle {
                         Store.menu-open = true;
                     }
                 }
+
+                if Store.current.track-time && (Store.current.status != ProjectStatus.finished || Store.project-time.seconds-text != "0:00:00"): SectionHeader {
+                    title: @tr("Time");
+
+                    VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: @image-url("../icons/edit.svg");
+                            label: @tr("Edit time");
+                            clicked => { Store.dialog = DialogKind.edit-time; }
+                        }
+                    }
+                }
+                // "Reset time" asks first, above the stopwatch (Back closes it, like a dialog).
+                if Store.dialog == DialogKind.reset-time: DeleteQuestion {
+                    text: @tr("Reset the time of the project to 0:00? The planned time stays.");
+                    confirm-text: @tr("Reset");
+                    keep => { Store.dialog = DialogKind.none; }
+                    delete => {
+                        Store.dialog = DialogKind.none;
+                        Store.reset-time();
+                    }
+                }
+                if Store.current.track-time && (Store.current.status != ProjectStatus.finished || Store.project-time.seconds-text != "0:00:00"): TimeCard { }
 
                 SectionHeader {
                     title: @tr("Photos");
@@ -919,6 +1042,15 @@ export component ProjectPage inherits Rectangle {
             clicked => {
                 Store.menu-open = false;
                 Store.dialog = DialogKind.edit;
+            }
+        }
+        // Not every project needs a stopwatch.
+        MenuItem {
+            icon: @image-url("../icons/timer.svg");
+            text: Store.current.track-time ? @tr("Stop tracking time") : @tr("Track time");
+            clicked => {
+                Store.menu-open = false;
+                Store.set-track-time(!Store.current.track-time);
             }
         }
         // Usually projects are dragged onto a folder on the list; this works with TalkBack, too.

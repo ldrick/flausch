@@ -84,6 +84,7 @@ pub fn start(app: &App, data_dir: PathBuf) -> Result<(), slint::PlatformError> {
         photo_loader,
         photo_serial: 0,
         save_timer: slint::Timer::default(),
+        ticker: slint::Timer::default(),
         screen_on: None,
         volume_keys: None,
         incoming: None,
@@ -283,7 +284,24 @@ fn connect(app: &App) {
     });
     connect_pdf_and_settings(&store);
     connect_photos(&store);
+    connect_time(&store);
     connect_materials(&store);
+}
+
+/// The stopwatch and the times of the current project.
+fn connect_time(store: &Store) {
+    store.on_toggle_timer(|| {
+        with(Controller::toggle_timer);
+    });
+    store.on_set_time(|form| {
+        with(|c| c.set_time(&form));
+    });
+    store.on_reset_time(|| {
+        with(Controller::reset_time);
+    });
+    store.on_set_track_time(|on| {
+        with(|c| c.set_track_time(on));
+    });
 }
 
 /// The yarn stash and the crochet hooks.
@@ -361,6 +379,7 @@ fn connect_materials(store: &Store) {
     });
     store.on_us_hook_size(|text| us_size(parse_hook_size(&text)));
     store.on_valid_number(|kind, text| valid_number(kind, &text));
+    store.on_time_section(|text, minutes| time_section(&text, minutes).into());
 }
 
 fn connect_photos(store: &Store) {
@@ -530,6 +549,8 @@ struct Controller {
     /// Serial of the newest photo shown in the viewer; older loads are dropped.
     photo_serial: u64,
     save_timer: slint::Timer,
+    /// Shows the running stopwatch every second.
+    ticker: slint::Timer,
     screen_on: Option<bool>,
     volume_keys: Option<bool>,
     /// Title of the PDF from another app that the incoming dialog asks about.
@@ -664,6 +685,7 @@ impl Controller {
             let parts: Vec<PartItem> = project.parts.iter().map(part_item).collect();
             store.set_parts(ModelRc::new(VecModel::from(parts)));
             store.set_part(project.active().map_or_default(part_item));
+            self.refresh_time(&store, project);
             self.refresh_project_yarns(&store, project);
             let hooks: Vec<HookItem> = project
                 .hooks
@@ -1044,6 +1066,63 @@ impl Controller {
         self.library.set_notes(id, notes, now());
         self.save();
         self.refresh();
+    }
+
+    fn toggle_timer(&mut self) {
+        let Some(id) = self.current else { return };
+        if self.library.get(id).is_some_and(|p| p.timer.is_some()) {
+            self.library.stop_timer(id, now());
+        } else {
+            self.library.start_timer(id, now());
+        }
+        self.save();
+        self.refresh();
+    }
+
+    fn set_time(&mut self, form: &TimeForm) {
+        let Some(id) = self.current else { return };
+        let time = parse_time(&form.hours, &form.minutes);
+        let goal = parse_time(&form.goal_hours, &form.goal_minutes);
+        self.library.set_time(id, time, goal, now());
+        self.save();
+        self.refresh();
+    }
+
+    fn set_track_time(&mut self, on: bool) {
+        let Some(id) = self.current else { return };
+        self.library.set_track_time(id, on, now());
+        self.save();
+        self.refresh();
+    }
+
+    fn reset_time(&mut self) {
+        let Some(id) = self.current else { return };
+        self.library.reset_time(id, now());
+        self.save();
+        self.refresh();
+    }
+
+    /// The time of the current project, and the ticker that shows a running stopwatch.
+    fn refresh_time(&self, store: &Store, project: &model::Project) {
+        store.set_project_time(time_item(project.elapsed(now()), project.time_goal));
+        store.set_timer_running(project.timer.is_some());
+        if project.timer.is_none() {
+            self.ticker.stop();
+        } else if !self.ticker.running() {
+            self.ticker
+                .start(slint::TimerMode::Repeated, Duration::from_secs(1), || {
+                    with(Controller::tick);
+                });
+        }
+    }
+
+    /// Shows the running stopwatch.
+    fn tick(&mut self) {
+        let Some(project) = self.current.and_then(|id| self.library.get(id)) else {
+            self.ticker.stop();
+            return;
+        };
+        self.refresh_time(&self.app().global::<Store>(), project);
     }
 
     fn delete_project(&mut self) {
@@ -1952,6 +2031,7 @@ impl Controller {
             notes: project.notes.as_str().into(),
             part_count: project.parts.len() as i32,
             has_active: project.active().is_some(),
+            track_time: project.track_time,
             active: project.active().map_or_default(part_item),
             rows_done: done as i32,
             rows_total: total as i32,
@@ -2390,6 +2470,57 @@ fn part_spec(form: &PartForm) -> PartSpec<'_> {
         name: &form.name,
         row_goal: parse_number(&form.rows),
         quantity: parse_number(&form.quantity).unwrap_or(1),
+    }
+}
+
+/// Seconds from the hours and minutes of a time field; `None` if both are empty. Empty counts as 0.
+fn parse_time(hours: &str, minutes: &str) -> Option<u64> {
+    if hours.trim().is_empty() && minutes.trim().is_empty() {
+        return None;
+    }
+    let number = |text: &str| u64::from(parse_number(text).unwrap_or(0));
+    Some(number(hours).min(model::MAX_HOURS) * 3600 + number(minutes).min(59) * 60)
+}
+
+/// What a section of a time field shows for what is typed: digits only, at most three for hours and
+/// two for minutes, where a first digit above 5 can only be "0x". A digit typed into a full section
+/// starts it over.
+fn time_section(text: &str, minutes: bool) -> String {
+    let mut digits: String = text.chars().filter(char::is_ascii_digit).collect();
+    if digits.len() > if minutes { 2 } else { 3 } {
+        digits = digits.split_off(digits.len() - 1);
+    }
+    if minutes && digits.len() == 1 && digits.as_str() > "5" {
+        digits.insert(0, '0');
+    }
+    digits
+}
+
+/// Hours and minutes, e.g. "1:05", or with seconds, "1:05:32".
+fn format_time(seconds: u64, with_seconds: bool) -> String {
+    let (hours, minutes) = (seconds / 3600, seconds / 60 % 60);
+    if with_seconds {
+        format!("{hours}:{minutes:02}:{:02}", seconds % 60)
+    } else {
+        format!("{hours}:{minutes:02}")
+    }
+}
+
+/// Tracked and planned seconds for the UI.
+fn time_item(time: u64, goal: Option<u64>) -> TimeItem {
+    TimeItem {
+        text: format_time(time, false).into(),
+        seconds_text: format_time(time, true).into(),
+        goal: goal.map_or_default(|g| format_time(g, false)).into(),
+        progress: goal.map_or(0.0, |g| time as f32 / g.max(1) as f32),
+        form: TimeForm {
+            hours: (time / 3600).to_string().into(),
+            minutes: format!("{:02}", time / 60 % 60).into(),
+            goal_hours: goal.map_or_default(|g| (g / 3600).to_string()).into(),
+            goal_minutes: goal
+                .map_or_default(|g| format!("{:02}", g / 60 % 60))
+                .into(),
+        },
     }
 }
 

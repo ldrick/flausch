@@ -10,6 +10,7 @@ Row counter and pattern viewer for crocheting – simple, offline, free. *Flausc
 **Projects and parts**
 
 - Split a project into parts (e.g. head, ears, body), each with its own row counter and an optional row goal
+- An optional stopwatch for each project, with a planned time
 - Parts made several times (e.g. 4 legs) count each piece
 - Project status (planned, in progress, paused, finished) and notes
 - Photos of your progress and the finished piece, from the camera or the gallery

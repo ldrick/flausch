@@ -26,6 +26,8 @@ pub const SHORT_NAME: usize = 40;
 pub const CODE_LEN: usize = 20;
 /// Characters of notes.
 pub const NOTES_LEN: usize = 5000;
+/// Hours of time tracked or planned for a project.
+pub const MAX_HOURS: u64 = 999;
 
 pub const MIN_ZOOM: f32 = 1.0;
 pub const MAX_ZOOM: f32 = 4.0;
@@ -135,6 +137,27 @@ fn is_one(n: &u32) -> bool {
 )]
 fn is_zero(n: &u32) -> bool {
     *n == 0
+}
+
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if"
+)]
+fn is_zero_u64(n: &u64) -> bool {
+    *n == 0
+}
+
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if"
+)]
+fn is_false(b: &bool) -> bool {
+    !*b
+}
+
+/// Clamps tracked or planned seconds to `MAX_HOURS`.
+fn clamp_time(seconds: u64) -> u64 {
+    seconds.min(MAX_HOURS * 3600)
 }
 
 /// A piece of a project with its own row counter, e.g. the head of a toy.
@@ -294,6 +317,18 @@ pub struct Project {
     /// Photos of the project, in the order they were added.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub photos: Vec<Photo>,
+    /// The project shows its time and the stopwatch (switched on in its menu).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub track_time: bool,
+    /// Seconds tracked with the stopwatch, without the running stretch.
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub time: u64,
+    /// Planned seconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_goal: Option<u64>,
+    /// When the running stopwatch was started (Unix seconds); `None` while it is stopped.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timer: Option<u64>,
     /// Version 1 counted rows per project. Only read for the migration.
     #[serde(default, skip_serializing, rename = "row")]
     legacy_row: Option<u32>,
@@ -320,6 +355,18 @@ impl Project {
             .iter()
             .filter_map(Part::progress)
             .fold((0, 0), |(done, total), (d, g)| (done + d, total + g))
+    }
+
+    /// Seconds tracked, including the running stopwatch.
+    pub fn elapsed(&self, now: u64) -> u64 {
+        let running = self.timer.map_or(0, |start| now.saturating_sub(start));
+        clamp_time(self.time.saturating_add(running))
+    }
+
+    /// Stops the stopwatch and adds its time.
+    fn stop_timer(&mut self, now: u64) {
+        self.time = self.elapsed(now);
+        self.timer = None;
     }
 
     /// Case-insensitive search in the project and part names, and in the name of the status in
@@ -822,6 +869,8 @@ impl Library {
         for project in &mut self.projects {
             project.name = clean_name(&project.name, LONG_NAME);
             project.notes = clean_notes(&project.notes);
+            project.time = clamp_time(project.time);
+            project.time_goal = project.time_goal.filter(|g| *g > 0).map(clamp_time);
             for part in &mut project.parts {
                 let name = part.name.clone();
                 part.edit(&PartSpec {
@@ -910,6 +959,10 @@ impl Library {
             yarns: Vec::new(),
             hooks: Vec::new(),
             photos: Vec::new(),
+            track_time: false,
+            time: 0,
+            time_goal: None,
+            timer: None,
             legacy_row: None,
             legacy_row_goal: None,
         });
@@ -948,6 +1001,9 @@ impl Library {
             status == Status::Finished,
         );
         project.status = status;
+        if status != Status::Active {
+            project.stop_timer(now);
+        }
         let used = project.yarns.clone();
         if finished.0 != finished.1 {
             for used in used {
@@ -962,6 +1018,69 @@ impl Library {
             }
         }
         true
+    }
+
+    /// Starts the stopwatch of a project, which is then in progress, and stops the one of any other: you
+    /// crochet one thing at a time.
+    pub fn start_timer(&mut self, id: u64, now: u64) -> bool {
+        if self.get(id).is_none() {
+            return false;
+        }
+        for project in self.projects.iter_mut().filter(|p| p.id != id) {
+            if project.timer.is_some() {
+                project.stop_timer(now);
+            }
+        }
+        if self.get(id).is_some_and(|p| p.status != Status::Active) {
+            self.set_status(id, Status::Active, now);
+        }
+        let Some(project) = self.touch(id, now) else {
+            return false;
+        };
+        project.timer.get_or_insert(now);
+        true
+    }
+
+    pub fn stop_timer(&mut self, id: u64, now: u64) -> bool {
+        self.get_mut(id).map(|p| p.stop_timer(now)).is_some()
+    }
+
+    /// Shows or hides the time of a project; hiding stops the stopwatch, but keeps the time.
+    pub fn set_track_time(&mut self, id: u64, on: bool, now: u64) -> bool {
+        self.get_mut(id)
+            .map(|p| {
+                p.track_time = on;
+                if !on {
+                    p.stop_timer(now);
+                }
+            })
+            .is_some()
+    }
+
+    /// Sets the planned time, and corrects the time tracked (`None` keeps it); a running stopwatch goes
+    /// on from there.
+    pub fn set_time(&mut self, id: u64, time: Option<u64>, goal: Option<u64>, now: u64) -> bool {
+        let Some(project) = self.touch(id, now) else {
+            return false;
+        };
+        if let Some(time) = time {
+            project.time = clamp_time(time);
+            if project.timer.is_some() {
+                project.timer = Some(now);
+            }
+        }
+        project.time_goal = goal.filter(|g| *g > 0).map(clamp_time);
+        true
+    }
+
+    /// Stops the stopwatch and sets the time to 0; the plan stays.
+    pub fn reset_time(&mut self, id: u64, now: u64) -> bool {
+        self.touch(id, now)
+            .map(|p| {
+                p.timer = None;
+                p.time = 0;
+            })
+            .is_some()
     }
 
     /// Keeps line breaks, but drops whitespace at the start and end.
@@ -2938,6 +3057,57 @@ mod tests {
         let json = serde_json::to_string(&pdf).unwrap();
         let pdf: Pdf = serde_json::from_str(&json).unwrap();
         assert_eq!((pdf.line(0), pdf.line(1)), (Some(0.25), Some(0.75)));
+    }
+
+    #[test]
+    fn the_timer_adds_up_and_one_runs_at_a_time() {
+        let mut lib = Library::default();
+        let hat = lib.create("Mütze", 1);
+        let scarf = lib.create("Schal", 1);
+        assert!(lib.start_timer(hat, 10));
+        assert_eq!(
+            lib.get(hat).unwrap().status,
+            Status::Active,
+            "starting puts it in progress"
+        );
+        assert_eq!(lib.get(hat).unwrap().elapsed(40), 30);
+        lib.start_timer(scarf, 70);
+        let hat = lib.get(hat).unwrap();
+        assert_eq!((hat.timer, hat.elapsed(1000)), (None, 60));
+        lib.set_status(scarf, Status::Paused, 100);
+        let scarf = lib.get(scarf).unwrap();
+        assert_eq!((scarf.timer, scarf.time), (None, 30));
+    }
+
+    #[test]
+    fn correcting_and_resetting_the_time() {
+        let mut lib = Library::default();
+        let id = lib.create("Schal", 1);
+        lib.start_timer(id, 100);
+        lib.set_time(id, Some(3600), Some(MAX_HOURS * 3600 + 1), 500);
+        let project = lib.get(id).unwrap();
+        assert_eq!(project.elapsed(560), 3660, "goes on from the new time");
+        assert_eq!(project.time_goal, Some(MAX_HOURS * 3600));
+        lib.set_time(id, None, None, 600);
+        assert_eq!(lib.get(id).unwrap().elapsed(600), 3700, "kept");
+        lib.set_time(id, None, Some(7200), 600);
+        lib.set_track_time(id, true, 600);
+        lib.set_track_time(id, false, 650);
+        let project = lib.get(id).unwrap();
+        assert_eq!(
+            (project.timer, project.time),
+            (None, 3750),
+            "hiding stops it"
+        );
+        assert!(lib.reset_time(id, 700));
+        let project = lib.get(id).unwrap();
+        assert_eq!((project.timer, project.elapsed(800)), (None, 0));
+        assert_eq!(project.time_goal, Some(7200), "the plan stays");
+        let json = serde_json::to_string(&lib).unwrap();
+        lib.reset_time(id, 700);
+        lib.set_time(id, None, None, 700);
+        let json_empty = serde_json::to_string(&lib).unwrap();
+        assert!(json.contains("time_goal") && !json_empty.contains("time"));
     }
 
     #[test]

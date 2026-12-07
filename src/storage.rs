@@ -946,6 +946,9 @@ mod tests {
             lib.increment(bunny, head, now);
         }
         lib.activate_part(bunny, head);
+        lib.set_track_time(bunny, true, now);
+        lib.set_time(bunny, Some(1800), Some(36_000), now);
+        lib.start_timer(bunny, now - 600);
         let file = Storage::new_pdf_file(bunny, 1);
         fs::copy(
             Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pattern.pdf"),

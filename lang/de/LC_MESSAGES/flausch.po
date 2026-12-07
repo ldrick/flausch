@@ -28,17 +28,17 @@ msgctxt "ProjectDialog"
 msgid "Create"
 msgstr "Anlegen"
 
-#: ui/app.slint:796
+#: ui/app.slint:800
 msgctxt "App"
 msgid "This file could not be opened as a PDF."
 msgstr "Diese Datei konnte nicht als PDF geöffnet werden."
 
-#: ui/app.slint:797
+#: ui/app.slint:801
 msgctxt "App"
 msgid "The page could not be displayed."
 msgstr "Die Seite konnte nicht angezeigt werden."
 
-#: ui/app.slint:809
+#: ui/app.slint:813
 msgctxt "App"
 msgid "The PDF could not be imported."
 msgstr "Das PDF konnte nicht importiert werden."
@@ -65,52 +65,52 @@ msgctxt "ListPage"
 msgid "New project"
 msgstr "Neues Projekt"
 
-#: ui/pages/pdf.slint:554
+#: ui/pages/pdf.slint:558
 msgctxt "PdfPage"
 msgid "Zoom out"
 msgstr "Verkleinern"
 
-#: ui/pages/pdf.slint:548
+#: ui/pages/pdf.slint:552
 msgctxt "PdfPage"
 msgid "Zoom in"
 msgstr "Vergrößern"
 
-#: ui/pages/pdf.slint:278
+#: ui/pages/pdf.slint:282
 msgctxt "PdfPage"
 msgid "Page {} of {}"
 msgstr "Seite {} von {}"
 
-#: ui/pages/pdf.slint:312
+#: ui/pages/pdf.slint:316
 msgctxt "PdfPage"
 msgid "Loading…"
 msgstr "Wird geladen…"
 
-#: ui/pages/pdf.slint:382
+#: ui/pages/pdf.slint:386
 msgctxt "PdfPage"
 msgid "Previous page"
 msgstr "Vorherige Seite"
 
-#: ui/pages/pdf.slint:397
+#: ui/pages/pdf.slint:401
 msgctxt "PdfPage"
 msgid "Next page"
 msgstr "Nächste Seite"
 
-#: ui/pages/pdf.slint:426
+#: ui/pages/pdf.slint:430
 msgctxt "PdfPage"
 msgid "Previous row"
 msgstr "Vorherige Reihe"
 
-#: ui/pages/pdf.slint:470
+#: ui/pages/pdf.slint:474
 msgctxt "PdfPage"
 msgid "Row {}"
 msgstr "Reihe {}"
 
-#: ui/pages/pdf.slint:485
+#: ui/pages/pdf.slint:489
 msgctxt "PdfPage"
 msgid "Next row"
 msgstr "Nächste Reihe"
 
-#: ui/pages/project.slint:943
+#: ui/pages/project.slint:1075
 msgctxt "ProjectPage"
 msgid "Delete project"
 msgstr "Projekt löschen"
@@ -160,12 +160,12 @@ msgctxt "SettingsPage"
 msgid "While a project or pattern is open"
 msgstr "Solange ein Projekt oder eine Anleitung geöffnet ist"
 
-#: ui/pages/part.slint:70
+#: ui/pages/part.slint:75
 msgctxt "PartPage"
 msgid "Edit part"
 msgstr "Teil bearbeiten"
 
-#: ui/pages/part.slint:79
+#: ui/pages/part.slint:84
 msgctxt "PartPage"
 msgid "Delete part"
 msgstr "Teil löschen"
@@ -192,52 +192,52 @@ msgctxt "ProjectCard"
 msgid "{} · row {}"
 msgstr "{} · Reihe {}"
 
-#: ui/pages/project.slint:16
+#: ui/pages/project.slint:17
 msgctxt "PatternCard"
 msgid "Open pattern"
 msgstr "Anleitung öffnen"
 
-#: ui/pages/project.slint:71
+#: ui/pages/project.slint:72
 msgctxt "PatternCard"
 msgid "Pattern"
 msgstr "Anleitung"
 
-#: ui/pages/project.slint:87
+#: ui/pages/project.slint:88
 msgctxt "PatternCard"
 msgid "Remove pattern"
 msgstr "Anleitung entfernen"
 
-#: ui/pages/project.slint:103
+#: ui/pages/project.slint:104
 msgctxt "PartCard"
 msgid "{}, row {} of {}"
 msgstr "{}, Reihe {} von {}"
 
-#: ui/pages/project.slint:103
+#: ui/pages/project.slint:104
 msgctxt "PartCard"
 msgid "{}, row {}"
 msgstr "{}, Reihe {}"
 
-#: ui/pages/project.slint:145
+#: ui/pages/project.slint:146
 msgctxt "PartCard"
 msgid "Row {} of {}"
 msgstr "Reihe {} von {}"
 
-#: ui/pages/project.slint:145
+#: ui/pages/project.slint:146
 msgctxt "PartCard"
 msgid "Row {}"
 msgstr "Reihe {}"
 
-#: ui/pages/project.slint:918
+#: ui/pages/project.slint:1041
 msgctxt "ProjectPage"
 msgid "Rename project"
 msgstr "Projekt umbenennen"
 
-#: ui/pages/project.slint:781
+#: ui/pages/project.slint:904
 msgctxt "ProjectPage"
 msgid "Parts"
 msgstr "Teile"
 
-#: ui/pages/project.slint:793
+#: ui/pages/project.slint:916
 msgctxt "ProjectPage"
 msgid ""
 "Add the parts of your project, e.g. head, body and legs. Each part counts "
@@ -246,7 +246,7 @@ msgstr ""
 "Füge die Teile deines Projekts hinzu, z. B. Kopf, Körper und Beine. Jedes "
 "Teil zählt seine eigenen Reihen."
 
-#: ui/pages/project.slint:787
+#: ui/pages/project.slint:910
 msgctxt "ProjectPage"
 msgid "Add part"
 msgstr "Teil hinzufügen"
@@ -316,7 +316,7 @@ msgctxt "LargeCounter"
 msgid "Choose part"
 msgstr "Teil wählen"
 
-#: ui/pages/pdf.slint:412
+#: ui/pages/pdf.slint:416
 msgctxt "PdfPage"
 msgid "Choose part"
 msgstr "Teil wählen"
@@ -326,12 +326,12 @@ msgctxt "ProjectCard"
 msgid "Continue {}"
 msgstr "{} fortsetzen"
 
-#: ui/pages/pdf.slint:437
+#: ui/pages/pdf.slint:441
 msgctxt "PdfPage"
 msgid "Enlarge counter"
 msgstr "Zähler vergrößern"
 
-#: ui/pages/pdf.slint:65
+#: ui/pages/pdf.slint:69
 msgctxt "LargeCounter"
 msgid "Shrink counter"
 msgstr "Zähler verkleinern"
@@ -366,17 +366,17 @@ msgctxt "CounterButtons"
 msgid "Reset counter"
 msgstr "Zähler zurücksetzen"
 
-#: ui/pages/pdf.slint:207
+#: ui/pages/pdf.slint:211
 msgctxt "PdfPage"
 msgid "Hide reading line"
 msgstr "Leselinie ausblenden"
 
-#: ui/pages/pdf.slint:207
+#: ui/pages/pdf.slint:211
 msgctxt "PdfPage"
 msgid "Show reading line"
 msgstr "Leselinie einblenden"
 
-#: ui/pages/pdf.slint:332
+#: ui/pages/pdf.slint:336
 msgctxt "PdfPage"
 msgid "Reading line"
 msgstr "Leselinie"
@@ -421,27 +421,27 @@ msgctxt "SettingsPage"
 msgid "Data"
 msgstr "Daten"
 
-#: ui/app.slint:798
+#: ui/app.slint:802
 msgctxt "App"
 msgid "Backup saved."
 msgstr "Sicherung gespeichert."
 
-#: ui/app.slint:799
+#: ui/app.slint:803
 msgctxt "App"
 msgid "The backup could not be saved."
 msgstr "Die Sicherung konnte nicht gespeichert werden."
 
-#: ui/app.slint:800
+#: ui/app.slint:804
 msgctxt "App"
 msgid "The file could not be read."
 msgstr "Die Datei konnte nicht gelesen werden."
 
-#: ui/app.slint:801
+#: ui/app.slint:805
 msgctxt "App"
 msgid "This file is not a Flausch backup."
 msgstr "Diese Datei ist keine Flausch-Sicherung."
 
-#: ui/app.slint:802
+#: ui/app.slint:806
 msgctxt "App"
 msgid ""
 "This backup is from a newer version of Flausch. Please update the app first."
@@ -449,12 +449,12 @@ msgstr ""
 "Diese Sicherung stammt aus einer neueren Flausch-Version. Bitte aktualisiere"
 " zuerst die App."
 
-#: ui/app.slint:803
+#: ui/app.slint:807
 msgctxt "App"
 msgid "Backup restored."
 msgstr "Sicherung wiederhergestellt."
 
-#: ui/app.slint:804
+#: ui/app.slint:808
 msgctxt "App"
 msgid "The backup could not be restored. Your data is unchanged."
 msgstr ""
@@ -491,17 +491,17 @@ msgctxt "SettingsPage"
 msgid "Volume up counts a row, volume down goes back"
 msgstr "Lauter zählt eine Reihe, leiser geht zurück"
 
-#: ui/pages/project.slint:853
+#: ui/pages/project.slint:976
 msgctxt "ProjectPage"
 msgid "Notes"
 msgstr "Notizen"
 
-#: ui/pages/project.slint:860
+#: ui/pages/project.slint:983
 msgctxt "ProjectPage"
 msgid "Add notes"
 msgstr "Notizen hinzufügen"
 
-#: ui/pages/project.slint:871
+#: ui/pages/project.slint:994
 msgctxt "ProjectPage"
 msgid "Edit notes"
 msgstr "Notizen bearbeiten"
@@ -536,7 +536,7 @@ msgctxt "NextPieceButton"
 msgid "Next piece ({}/{})"
 msgstr "Nächstes Stück ({}/{})"
 
-#: ui/pages/project.slint:159
+#: ui/pages/project.slint:160
 msgctxt "PartCard"
 msgid "Edit {}"
 msgstr "{} bearbeiten"
@@ -592,25 +592,25 @@ msgid "No projects with this status"
 msgstr "Keine Projekte mit diesem Status"
 
 #. For the search, in ProjectStatus order.
-#: ui/store.slint:318
+#: ui/store.slint:342
 msgctxt "Store"
 msgid "Planned"
 msgstr "Geplant"
 
 #. For the search, in ProjectStatus order.
-#: ui/store.slint:318
+#: ui/store.slint:342
 msgctxt "Store"
 msgid "In progress"
 msgstr "In Arbeit"
 
 #. For the search, in ProjectStatus order.
-#: ui/store.slint:318
+#: ui/store.slint:342
 msgctxt "Store"
 msgid "Paused"
 msgstr "Pausiert"
 
 #. For the search, in ProjectStatus order.
-#: ui/store.slint:318
+#: ui/store.slint:342
 msgctxt "Store"
 msgid "Finished"
 msgstr "Fertig"
@@ -679,12 +679,12 @@ msgid "Sort"
 msgstr "Sortieren"
 
 #. Labels of the TalkBack actions on project cards.
-#: ui/store.slint:449
+#: ui/store.slint:486
 msgctxt "Store"
 msgid "Move up"
 msgstr "Nach oben verschieben"
 
-#: ui/store.slint:450
+#: ui/store.slint:487
 msgctxt "Store"
 msgid "Move down"
 msgstr "Nach unten verschieben"
@@ -859,12 +859,12 @@ msgctxt "FolderPicker"
 msgid "No folder"
 msgstr "Kein Ordner"
 
-#: ui/app.slint:805
+#: ui/app.slint:809
 msgctxt "App"
 msgid "Folder deleted. Its projects are back in the main list."
 msgstr "Ordner gelöscht. Seine Projekte sind zurück in der Hauptliste."
 
-#: ui/app.slint:808
+#: ui/app.slint:812
 msgctxt "App"
 msgid ""
 "Your data comes from a newer version of Flausch. A copy was kept. Please "
@@ -897,7 +897,7 @@ msgctxt "ListPage"
 msgid "New folder"
 msgstr "Neuer Ordner"
 
-#: ui/pages/project.slint:927
+#: ui/pages/project.slint:1059
 msgctxt "ProjectPage"
 msgid "Move to folder"
 msgstr "In Ordner verschieben"
@@ -918,7 +918,7 @@ msgstr ""
 "Noch keine Projekte in diesem Ordner. Erstelle hier eines oder zieh ein "
 "Projekt in der Hauptliste auf den Ordner."
 
-#: ui/pages/project.slint:927
+#: ui/pages/project.slint:1059
 msgctxt "ProjectPage"
 msgid "In folder {}"
 msgstr "Im Ordner {}"
@@ -953,7 +953,7 @@ msgctxt "AbbreviationsPage"
 msgid "German"
 msgstr "Deutsch"
 
-#: ui/pages/pdf.slint:216
+#: ui/pages/pdf.slint:220
 msgctxt "PdfPage"
 msgid "More options"
 msgstr "Weitere Optionen"
@@ -1131,52 +1131,52 @@ msgctxt "BackupPage"
 msgid "Import"
 msgstr "Importieren"
 
-#: ui/pages/project.slint:189
+#: ui/pages/project.slint:190
 msgctxt "Materials"
 msgid "{} mm"
 msgstr "{} mm"
 
-#: ui/pages/project.slint:260
+#: ui/pages/project.slint:261
 msgctxt "ProjectYarnCard"
 msgid "Put one skein back"
 msgstr "Ein Knäuel zurücklegen"
 
-#: ui/pages/project.slint:260 ui/pages/project.slint:319
+#: ui/pages/project.slint:261 ui/pages/project.slint:320
 msgctxt "ProjectYarnCard"
 msgid "Take off the project"
 msgstr "Aus dem Projekt nehmen"
 
-#: ui/pages/project.slint:309
+#: ui/pages/project.slint:310
 msgctxt "ProjectYarnCard"
 msgid "Take one more skein"
 msgstr "Noch ein Knäuel nehmen"
 
-#: ui/pages/project.slint:402
+#: ui/pages/project.slint:445
 msgctxt "ProjectHookCard"
 msgid "Take hook off the project"
 msgstr "Häkelnadel aus dem Projekt nehmen"
 
-#: ui/pages/project.slint:469
+#: ui/pages/project.slint:512
 msgctxt "MaterialPicker"
 msgid "Add yarn or hook"
 msgstr "Garn oder Nadel hinzufügen"
 
-#: ui/pages/project.slint:479
+#: ui/pages/project.slint:522
 msgctxt "MaterialPicker"
 msgid "Yarn stash"
 msgstr "Garnvorrat"
 
-#: ui/pages/project.slint:501
+#: ui/pages/project.slint:544
 msgctxt "MaterialPicker"
 msgid "Crochet hooks"
 msgstr "Häkelnadeln"
 
-#: ui/pages/project.slint:818
+#: ui/pages/project.slint:941
 msgctxt "ProjectPage"
 msgid "Yarn & hooks"
 msgstr "Garn & Nadeln"
 
-#: ui/pages/project.slint:824
+#: ui/pages/project.slint:947
 msgctxt "ProjectPage"
 msgid "Add yarn or hook"
 msgstr "Garn oder Nadel hinzufügen"
@@ -1196,17 +1196,17 @@ msgctxt "StashPage"
 msgid "Used up ({})"
 msgstr "Aufgebraucht ({})"
 
-#: ui/pages/project.slint:342
+#: ui/pages/project.slint:343
 msgctxt "YarnGramsDialog"
 msgid "Yarn used"
 msgstr "Garnverbrauch"
 
-#: ui/pages/project.slint:343
+#: ui/pages/project.slint:344
 msgctxt "YarnGramsDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/pages/project.slint:364 ui/pages/project.slint:365
+#: ui/pages/project.slint:365 ui/pages/project.slint:366
 msgctxt "YarnGramsDialog"
 msgid "Grams used"
 msgstr "Gramm verbraucht"
@@ -1245,29 +1245,29 @@ msgid_plural "{} skeins in total"
 msgstr[0] "{} Knäuel insgesamt"
 msgstr[1] "{} Knäuel insgesamt"
 
-#: ui/pages/project.slint:179
+#: ui/pages/project.slint:180
 msgctxt "Materials"
 msgid "{} g"
 msgstr "{} g"
 
-#: ui/pages/project.slint:179
+#: ui/pages/project.slint:180
 msgctxt "Materials"
 msgid "{} skein"
 msgid_plural "{} skeins"
 msgstr[0] "{} Knäuel"
 msgstr[1] "{} Knäuel"
 
-#: ui/pages/project.slint:273
+#: ui/pages/project.slint:274
 msgctxt "ProjectYarnCard"
 msgid "Change amount used"
 msgstr "Verbrauch ändern"
 
-#: ui/pages/project.slint:364
+#: ui/pages/project.slint:365
 msgctxt "YarnGramsDialog"
 msgid "Skeins used"
 msgstr "Knäuel verbraucht"
 
-#: ui/pages/project.slint:365
+#: ui/pages/project.slint:366
 msgctxt "YarnGramsDialog"
 msgid "Skeins used, e.g. 1.5"
 msgstr "Knäuel verbraucht, z. B. 1,5"
@@ -1387,12 +1387,12 @@ msgctxt "YarnLinePage"
 msgid "Add color"
 msgstr "Farbe hinzufügen"
 
-#: ui/components.slint:1455
+#: ui/components.slint:1647
 msgctxt "DeleteQuestion"
 msgid "Keep"
 msgstr "Behalten"
 
-#: ui/components.slint:1433
+#: ui/components.slint:1625
 msgctxt "DeleteQuestion"
 msgid "Delete"
 msgstr "Löschen"
@@ -1704,37 +1704,37 @@ msgctxt "HooksPage"
 msgid "Search hooks"
 msgstr "Nadeln suchen"
 
-#: ui/components.slint:1224
+#: ui/components.slint:1416
 msgctxt "MainTopBar"
 msgid "Menu"
 msgstr "Menü"
 
-#: ui/components.slint:1250
+#: ui/components.slint:1442
 msgctxt "MainTopBar"
 msgid "More options"
 msgstr "Weitere Optionen"
 
-#: ui/components.slint:1229
+#: ui/components.slint:1421
 msgctxt "MainTopBar"
 msgid "Back"
 msgstr "Zurück"
 
-#: ui/components.slint:1242
+#: ui/components.slint:1434
 msgctxt "MainTopBar"
 msgid "Search"
 msgstr "Suchen"
 
-#: ui/components.slint:1136
+#: ui/components.slint:1328
 msgctxt "SearchPill"
 msgid "Close search"
 msgstr "Suche schließen"
 
-#: ui/components.slint:1145
+#: ui/components.slint:1337
 msgctxt "SearchPill"
 msgid "Search"
 msgstr "Suchen"
 
-#: ui/components.slint:1155
+#: ui/components.slint:1347
 msgctxt "SearchPill"
 msgid "Clear search"
 msgstr "Suche leeren"
@@ -1759,7 +1759,7 @@ msgctxt "StashPage"
 msgid "Yarn stash"
 msgstr "Garnvorrat"
 
-#: ui/pages/pdf.slint:540
+#: ui/pages/pdf.slint:544
 msgctxt "PdfPage"
 msgid "Glossary"
 msgstr "Glossar"
@@ -1781,12 +1781,12 @@ msgid_plural "{} skeins planned"
 msgstr[0] "{} Knäuel verplant"
 msgstr[1] "{} Knäuel verplant"
 
-#: ui/pages/project.slint:184
+#: ui/pages/project.slint:185
 msgctxt "Materials"
 msgid "{} free"
 msgstr "{} frei"
 
-#: ui/pages/project.slint:373
+#: ui/pages/project.slint:374
 msgctxt "YarnGramsDialog"
 msgid ""
 "{} more free in the stash. Tip: weigh what is left and subtract it from what"
@@ -1795,7 +1795,7 @@ msgstr ""
 "Noch {} frei im Vorrat. Tipp: Wiege, was übrig ist, und zieh es vom "
 "Anfangsgewicht ab."
 
-#: ui/pages/project.slint:374
+#: ui/pages/project.slint:375
 msgctxt "YarnGramsDialog"
 msgid "{} more free in the stash."
 msgstr "Noch {} frei im Vorrat."
@@ -1830,12 +1830,12 @@ msgctxt "DrawerItem"
 msgid "Opens in the browser"
 msgstr "Öffnet sich im Browser"
 
-#: ui/app.slint:806
+#: ui/app.slint:810
 msgctxt "App"
 msgid "This file could not be opened as a photo."
 msgstr "Diese Datei konnte nicht als Foto geöffnet werden."
 
-#: ui/app.slint:807
+#: ui/app.slint:811
 msgctxt "App"
 msgid "The photo could not be added."
 msgstr "Das Foto konnte nicht hinzugefügt werden."
@@ -1880,22 +1880,22 @@ msgctxt "PhotoPage"
 msgid "Delete photo"
 msgstr "Foto löschen"
 
-#: ui/pages/project.slint:754
+#: ui/pages/project.slint:877
 msgctxt "ProjectPage"
 msgid "Photos"
 msgstr "Fotos"
 
-#: ui/pages/project.slint:774
+#: ui/pages/project.slint:897
 msgctxt "ProjectPage"
 msgid "Keep your progress and the finished piece."
 msgstr "Halte deinen Fortschritt und das fertige Stück fest."
 
-#: ui/pages/project.slint:760
+#: ui/pages/project.slint:883
 msgctxt "ProjectPage"
 msgid "Take photo"
 msgstr "Foto aufnehmen"
 
-#: ui/pages/project.slint:768
+#: ui/pages/project.slint:891
 msgctxt "ProjectPage"
 msgid "Choose photo"
 msgstr "Foto auswählen"
@@ -1920,67 +1920,67 @@ msgctxt "PhotosPage"
 msgid "Choose photo"
 msgstr "Foto auswählen"
 
-#: ui/pages/project.slint:536
+#: ui/pages/project.slint:579
 msgctxt "PhotoRow"
 msgid "All {} photos"
 msgstr "Alle {} Fotos"
 
-#: ui/pages/project.slint:544
+#: ui/pages/project.slint:587
 msgctxt "PhotoRow"
 msgid "+{}"
 msgstr "+{}"
 
-#: ui/pages/project.slint:560
+#: ui/pages/project.slint:603
 msgctxt "StatusChip"
 msgid "Status: {}"
 msgstr "Status: {}"
 
-#: ui/pages/project.slint:592
+#: ui/pages/project.slint:635
 msgctxt "ProjectHeader"
 msgid "Open pattern"
 msgstr "Anleitung öffnen"
 
-#: ui/pages/project.slint:592
+#: ui/pages/project.slint:635
 msgctxt "ProjectHeader"
 msgid "Add PDF pattern"
 msgstr "PDF-Anleitung hinzufügen"
 
-#: ui/pages/project.slint:616
+#: ui/pages/project.slint:659
 msgctxt "ProjectHeader"
 msgid "Pattern"
 msgstr "Anleitung"
 
-#: ui/pages/project.slint:696
+#: ui/pages/project.slint:795
 msgctxt "ProjectPage"
 msgid "More options"
 msgstr "Weitere Optionen"
 
-#: ui/pages/project.slint:904
+#: ui/pages/project.slint:1027
 msgctxt "ProjectPage"
 msgid "Continue: {}"
 msgstr "Weiter: {}"
 
-#: ui/pages/project.slint:904
+#: ui/pages/project.slint:1027
 msgctxt "ProjectPage"
 msgid "Continue"
 msgstr "Weiter"
 
-#: ui/pages/project.slint:935
+#: ui/pages/project.slint:1067
 msgctxt "ProjectPage"
 msgid "Remove pattern"
 msgstr "Anleitung entfernen"
 
-#: ui/pages/project.slint:830
+#: ui/pages/project.slint:953
 msgctxt "ProjectPage"
 msgid "Plan yarn from your stash and the hooks you use."
 msgstr "Plane Garn aus deinem Vorrat und die Nadeln, die du verwendest."
 
-#: ui/pages/project.slint:866
+#: ui/pages/project.slint:989
 msgctxt "ProjectPage"
 msgid "Changes to the pattern, sizes, things to remember."
 msgstr "Änderungen an der Anleitung, Größen, was du dir merken willst."
 
-#: ui/pages/project.slint:654
+#: ui/pages/project.slint:697
 msgctxt "ProjectHeader"
 msgid "{}%"
 msgstr "{} %"
@@ -2050,14 +2050,14 @@ msgctxt "PartPage"
 msgid "Delete “{}” and its row counter?"
 msgstr "„{}“ und seinen Reihenzähler löschen?"
 
-#: ui/pages/project.slint:724
+#: ui/pages/project.slint:823
 msgctxt "ProjectPage"
 msgid "Delete “{}” with its pattern and photos? This cannot be undone."
 msgstr ""
 "„{}“ mit Anleitung und Fotos löschen? Das lässt sich nicht rückgängig "
 "machen."
 
-#: ui/pages/project.slint:725
+#: ui/pages/project.slint:824
 msgctxt "ProjectPage"
 msgid "Delete “{}” with its pattern? This cannot be undone."
 msgstr "„{}“ mit Anleitung löschen? Das lässt sich nicht rückgängig machen."
@@ -2179,7 +2179,7 @@ msgctxt "PartMenu"
 msgid "{} · row {}"
 msgstr "{} · Reihe {}"
 
-#: ui/pages/project.slint:473
+#: ui/pages/project.slint:516
 msgctxt "MaterialPicker"
 msgid ""
 "Nothing left to add. New yarn goes into the Yarn tab, new hooks into the "
@@ -2188,12 +2188,12 @@ msgstr ""
 "Nichts mehr zum Hinzufügen. Neues Garn kommt in den Tab Garn, neue Nadeln in"
 " den Tab Nadeln."
 
-#: ui/pages/project.slint:710
+#: ui/pages/project.slint:809
 msgctxt "ProjectPage"
 msgid "Remove the pattern from this project? The row counters stay."
 msgstr "Die Anleitung aus diesem Projekt entfernen? Die Reihenzähler bleiben."
 
-#: ui/pages/project.slint:711
+#: ui/pages/project.slint:810
 msgctxt "ProjectPage"
 msgid "Remove"
 msgstr "Entfernen"
@@ -2233,12 +2233,123 @@ msgctxt "NumberHint"
 msgid "From 1 to {}"
 msgstr "Von 1 bis {}"
 
-#: ui/pages/project.slint:368
+#: ui/pages/project.slint:369
 msgctxt "YarnGramsDialog"
 msgid "Up to {} g"
 msgstr "Höchstens {} g"
 
-#: ui/pages/project.slint:369
+#: ui/pages/project.slint:370
 msgctxt "YarnGramsDialog"
 msgid "Up to {} skeins, e.g. 2.5"
 msgstr "Höchstens {} Knäuel, z. B. 2,5"
+
+#: ui/components.slint:1088
+msgctxt "TimerChip"
+msgid "Stop timer, {} h"
+msgstr "Zeit stoppen, {} h"
+
+#: ui/components.slint:1088
+msgctxt "TimerChip"
+msgid "Start timer, {} h"
+msgstr "Zeit starten, {} h"
+
+#: ui/pages/project.slint:388
+msgctxt "TimeDialog"
+msgid "Time"
+msgstr "Zeit"
+
+#: ui/pages/project.slint:389
+msgctxt "TimeDialog"
+msgid "Save"
+msgstr "Speichern"
+
+#: ui/pages/project.slint:859
+msgctxt "ProjectPage"
+msgid "Edit time"
+msgstr "Zeit bearbeiten"
+
+#: ui/pages/project.slint:415
+msgctxt "TimeDialog"
+msgid "Time crocheted"
+msgstr "Gehäkelte Zeit"
+
+#: ui/pages/project.slint:733
+msgctxt "TimeCard"
+msgid "of {} h"
+msgstr "von {} h"
+
+#: ui/pages/project.slint:747
+msgctxt "TimeCard"
+msgid "Reset time"
+msgstr "Zeit zurücksetzen"
+
+#: ui/pages/project.slint:758
+msgctxt "TimeCard"
+msgid "Stop timer"
+msgstr "Zeit stoppen"
+
+#: ui/pages/project.slint:758
+msgctxt "TimeCard"
+msgid "Start timer"
+msgstr "Zeit starten"
+
+#: ui/pages/project.slint:853
+msgctxt "ProjectPage"
+msgid "Time"
+msgstr "Zeit"
+
+#: ui/pages/project.slint:867
+msgctxt "ProjectPage"
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+#: ui/pages/project.slint:419
+msgctxt "TimeDialog"
+msgid "Planned time (optional)"
+msgstr "Geplante Zeit (optional)"
+
+#: ui/pages/project.slint:730
+msgctxt "TimeCard"
+msgid "{} of {} h"
+msgstr "{} von {} h"
+
+#: ui/pages/project.slint:730
+msgctxt "TimeCard"
+msgid "{} h"
+msgstr "{} h"
+
+#: ui/pages/project.slint:866
+msgctxt "ProjectPage"
+msgid "Reset the time of the project to 0:00? The planned time stays."
+msgstr ""
+"Die Zeit des Projekts auf 0:00 zurücksetzen? Die geplante Zeit bleibt."
+
+#: ui/components.slint:1154
+msgctxt "TimeSection"
+msgid "mm"
+msgstr "mm"
+
+#: ui/components.slint:1154
+msgctxt "TimeSection"
+msgid "hh"
+msgstr "hh"
+
+#: ui/components.slint:1228
+msgctxt "TimeField"
+msgid "{}, hours"
+msgstr "{}, Stunden"
+
+#: ui/components.slint:1243
+msgctxt "TimeField"
+msgid "{}, minutes"
+msgstr "{}, Minuten"
+
+#: ui/pages/project.slint:1050
+msgctxt "ProjectPage"
+msgid "Stop tracking time"
+msgstr "Zeit nicht mehr erfassen"
+
+#: ui/pages/project.slint:1050
+msgctxt "ProjectPage"
+msgid "Track time"
+msgstr "Zeit erfassen"

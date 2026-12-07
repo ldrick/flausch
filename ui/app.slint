@@ -4,7 +4,7 @@ import { FlauschScheme, Theme, Appearance, LineColor } from "theme.slint";
 import { Store, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize, NumberKind } from "store.slint";
 import { Card, DeleteQuestion, Field, NumberHint, SectionTitle, Icon, IconButton, Keyboard, NavBar, NavMotion, PillButton, ButtonKind, Chips, Sheet, StateLayer, TextArea, Wordmark } from "components.slint";
 import { ListPage } from "pages/list.slint";
-import { MaterialPicker, PatternCard, ProjectPage, YarnGramsDialog } from "pages/project.slint";
+import { MaterialPicker, PatternCard, ProjectPage, TimeDialog, YarnGramsDialog } from "pages/project.slint";
 import { PartPage } from "pages/part.slint";
 import { PdfPage } from "pages/pdf.slint";
 import { PhotoPage, PhotosPage } from "pages/photo.slint";
@@ -734,6 +734,10 @@ export component App inherits MaterialWindow {
             }
             if Store.dialog == DialogKind.create-folder || Store.dialog == DialogKind.edit-folder: FolderDialog {
                 editing: Store.dialog == DialogKind.edit-folder;
+                bottom-inset: root.safe-area-insets.bottom;
+                done => { root.close-dialog(); }
+            }
+            if Store.dialog == DialogKind.edit-time: TimeDialog {
                 bottom-inset: root.safe-area-insets.bottom;
                 done => { root.close-dialog(); }
             }

@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
-import { Store, DialogKind } from "../store.slint";
-import { Card, DeleteQuestion, IconButton, MenuItem, TopBar, TopMenu } from "../components.slint";
+import { Store, DialogKind, ProjectStatus } from "../store.slint";
+import { Card, DeleteQuestion, IconButton, MenuItem, TimerChip, TopBar, TopMenu } from "../components.slint";
 import { CounterButtons, NextPieceButton, ResetQuestion, RowCount } from "../counter.slint";
 import { MaterialStyleMetrics } from "@material";
 import { PatternCard } from "project.slint";
@@ -44,6 +44,11 @@ export component PartPage inherits Rectangle {
             spacing: MaterialStyleMetrics.padding_24;
 
             if Store.dialog == DialogKind.reset: ResetQuestion { }
+            // The stopwatch of the project.
+            if Store.current.track-time && Store.current.status != ProjectStatus.finished: HorizontalLayout {
+                alignment: end;
+                TimerChip { }
+            }
             Card {
                 vertical-stretch: 1;
                 min-height: 220px;
