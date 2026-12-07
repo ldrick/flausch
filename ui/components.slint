@@ -1,6 +1,6 @@
 import { FilledButton, IconButton as MaterialIconButton, MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, OutlineButton, TextButton, TonalButton } from "@material";
 import { Theme } from "theme.slint";
-import { NumberKind, Store } from "store.slint";
+import { NumberKind, Store, TimeItem } from "store.slint";
 
 // The generic widgets of Flausch. Most are thin wrappers around Slint's Material components (ui/material)
 // so the pages keep working while they move over to the Material components directly; the overlays
@@ -1073,6 +1073,198 @@ export component MenuChip inherits Rectangle {
         height: parent.height + 16px;
         enabled: root.enabled;
         clicked => { root.clicked(); }
+    }
+}
+
+// The stopwatch of the current project in the counters: a tonal chip with play or pause and the time.
+export component TimerChip inherits Rectangle {
+    property <TimeItem> time: Store.project-time;
+
+    height: MaterialStyleMetrics.size_32;
+    width: layout.preferred-width;
+    border-radius: MaterialStyleMetrics.border_radius_8;
+    background: Store.timer-running ? Theme.accent : Theme.accent-soft;
+    accessible-role: button;
+    accessible-label: Store.timer-running ? @tr("Stop timer, {} h", root.time.text) : @tr("Start timer, {} h", root.time.text);
+    accessible-action-default => { Store.toggle-timer(); }
+
+    StateLayer {
+        border-radius: parent.border-radius;
+        pressed: touch.pressed;
+    }
+    layout := HorizontalLayout {
+        padding-left: MaterialStyleMetrics.padding_8;
+        padding-right: MaterialStyleMetrics.padding_12;
+        spacing: MaterialStyleMetrics.spacing_4;
+
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: Store.timer-running ? @image-url("icons/pause.svg") : @image-url("icons/play.svg");
+                color: Store.timer-running ? Theme.on-accent : Theme.on-accent-soft;
+                width: MaterialStyleMetrics.icon_size_18;
+                height: self.width;
+            }
+        }
+        Text {
+            text: root.time.seconds-text;
+            color: Store.timer-running ? Theme.on-accent : Theme.on-accent-soft;
+            font-size: MaterialTypography.label_large.font_size;
+            font-weight: MaterialTypography.label_large.font_weight;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        y: -8px;
+        height: parent.height + 16px;
+        clicked => { Store.toggle-timer(); }
+    }
+}
+
+// A section of a `TimeField`: hours or minutes, digits only (`Store.time-section`), with "hh" or "mm" while empty.
+component TimeSection inherits Rectangle {
+    in property <bool> minutes;
+    in property <string> label;
+    // The field has focus or text: empty sections show their placeholder.
+    in property <bool> shown;
+    in-out property <string> text <=> input.text;
+    out property <bool> has-focus: input.has-focus;
+    callback accepted();
+    // The section is full, the next one comes.
+    callback filled();
+
+    public function focus-input() {
+        input.focus();
+        // Cursor at the end, no select-all: the keyboard's Enter would replace a selection.
+        input.set-selection-offsets(2147483647, 2147483647);
+        Store.hide-text-handles();
+    }
+
+    // As wide as the placeholder while empty, else as the digits.
+    width: (input.text == "" ? placeholder.preferred-width : input.preferred-width) + 2px;
+    forward-focus: input;
+    accessible-role: text-input;
+    accessible-label: root.label;
+    accessible-value: input.text;
+    accessible-placeholder-text: placeholder.text;
+    accessible-action-set-value(value) => { input.text = Store.time-section(value, root.minutes); }
+
+    placeholder := Text {
+        x: 0;
+        text: root.minutes ? @tr("mm") : @tr("hh");
+        color: MaterialPalette.on_surface_variant;
+        font-size: MaterialTypography.body_large.font_size;
+        vertical-alignment: center;
+        visible: root.shown && input.text == "";
+        accessible-role: none;
+    }
+    input := TextInput {
+        x: 0;
+        height: 100%;
+        vertical-alignment: center;
+        input-type: InputType.number;
+        color: MaterialPalette.on_surface;
+        selection-background-color: MaterialPalette.primary.with-alpha(0.5);
+        selection-foreground-color: self.color;
+        font-size: MaterialTypography.body_large.font_size;
+        text-cursor-width: 2px;
+        accessible-role: none;
+        accepted => { root.accepted(); }
+        edited => {
+            let text = Store.time-section(self.text, root.minutes);
+            if text != self.text {
+                self.text = text;
+                self.set-selection-offsets(2147483647, 2147483647);
+            }
+            if text.character-count == (root.minutes ? 2 : 3) {
+                root.filled();
+            }
+        }
+    }
+}
+
+// Hours and minutes in an outlined field like `Field`, with a section for each like MUI's time field: "hh:mm" while
+// empty, a tap goes into the section under it, and Enter or a full hours section moves on to the minutes. What is
+// typed is always a valid time, up to 999:59.
+export component TimeField inherits Rectangle {
+    in property <string> label;
+    in-out property <string> hours <=> hours-section.text;
+    in-out property <string> minutes <=> minutes-section.text;
+    callback accepted();
+
+    public function focus-input() {
+        hours-section.focus-input();
+    }
+
+    property <bool> focused: hours-section.has-focus || minutes-section.has-focus;
+    property <bool> raised: root.focused || root.hours != "" || root.minutes != "";
+
+    height: MaterialStyleMetrics.size_56 + 8px;
+    accessible-role: groupbox;
+    accessible-label: root.label;
+
+    frame := Rectangle {
+        y: 8px;
+        height: MaterialStyleMetrics.size_56;
+        border-radius: MaterialStyleMetrics.border_radius_4;
+        border-width: root.focused ? 2px : 1px;
+        border-color: root.focused ? MaterialPalette.primary : MaterialPalette.outline;
+
+        // A tap beside the sections goes into the nearer one.
+        TouchArea {
+            clicked => {
+                if self.mouse-x < minutes-section.x + 16px {
+                    hours-section.focus-input();
+                } else {
+                    minutes-section.focus-input();
+                }
+            }
+        }
+        HorizontalLayout {
+            x: 16px;
+            alignment: start;
+
+            hours-section := TimeSection {
+                label: @tr("{}, hours", root.label);
+                shown: root.raised;
+                accepted => { minutes-section.focus-input(); }
+                filled => { minutes-section.focus-input(); }
+            }
+            Text {
+                text: ":";
+                color: MaterialPalette.on_surface;
+                font-size: MaterialTypography.body_large.font_size;
+                vertical-alignment: center;
+                visible: root.raised;
+                accessible-role: none;
+            }
+            minutes-section := TimeSection {
+                minutes: true;
+                label: @tr("{}, minutes", root.label);
+                shown: root.raised;
+                accepted => { root.accepted(); }
+            }
+        }
+    }
+
+    // The label, as in `Field`: inside the frame while empty, in the gap of its top edge otherwise.
+    Rectangle {
+        x: 12px;
+        y: root.raised ? 8px - self.height / 2 : frame.y + (frame.height - self.height) / 2;
+        width: min(caption.preferred-width + 8px, root.width - 24px);
+        height: caption.preferred-height;
+        background: root.raised ? Theme.background : transparent;
+
+        caption := Text {
+            x: 4px;
+            width: parent.width - 8px;
+            text: root.label;
+            color: root.focused ? MaterialPalette.primary : MaterialPalette.on_surface_variant;
+            font-size: root.raised ? MaterialTypography.body_small.font_size : MaterialTypography.body_large.font_size;
+            overflow: elide;
+            accessible-role: none;
+        }
+        animate y { duration: Theme.anim(MaterialAnimations.standard_fast_duration); easing: MaterialAnimations.standard_easing; }
     }
 }
 

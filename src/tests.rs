@@ -1209,3 +1209,75 @@ fn deleting_a_project_deletes_its_photos() {
     assert!(!photo.exists() && !thumb.exists());
     assert_eq!(h.store().get_screen(), Screen::List);
 }
+
+#[test]
+fn the_timer_shows_and_saves_the_time() {
+    let h = Harness::new();
+    let (id, _) = project_with_part();
+    ctl(|c| c.set_track_time(true));
+    assert!(h.store().get_current().track_time);
+    ctl(Controller::toggle_timer);
+    assert!(h.store().get_timer_running());
+    assert!(
+        h.saved().get(id).unwrap().timer.is_some(),
+        "saved right away"
+    );
+
+    // An hour, two minutes and five seconds later.
+    ctl(|c| c.library.get_mut(id).unwrap().timer = Some(now() - 3725));
+    ctl(Controller::tick);
+    // (A second may pass meanwhile.)
+    let shown = h.store().get_project_time().seconds_text;
+    assert!(shown == "1:02:05" || shown == "1:02:06", "{shown}");
+
+    ctl(Controller::toggle_timer);
+    assert!(!h.store().get_timer_running());
+    let saved = h.saved().get(id).unwrap().time;
+    assert!((3725..=3727).contains(&saved), "{saved}");
+
+    ctl(|c| {
+        c.set_time(&TimeForm {
+            hours: "2".into(),
+            minutes: "15".into(),
+            goal_hours: "3".into(),
+            goal_minutes: String::new().into(),
+        });
+    });
+    let time = h.store().get_project_time();
+    assert_eq!((time.text.as_str(), time.goal.as_str()), ("2:15", "3:00"));
+    assert!((time.progress - 0.75).abs() < 1e-4);
+    assert_eq!(
+        (
+            time.form.goal_hours.as_str(),
+            time.form.goal_minutes.as_str()
+        ),
+        ("3", "00")
+    );
+
+    ctl(Controller::reset_time);
+    let time = h.store().get_project_time();
+    assert_eq!((time.text.as_str(), time.goal.as_str()), ("0:00", "3:00"));
+}
+
+#[test]
+fn time_fields_take_hours_and_minutes() {
+    assert_eq!(parse_time("", ""), None);
+    assert_eq!(parse_time("", "45"), Some(2700));
+    assert_eq!(parse_time("2", ""), Some(7200));
+    assert_eq!(parse_time("1000", "75"), Some(999 * 3600 + 59 * 60));
+    for (typed, minutes, shown) in [
+        ("12", false, "12"),
+        ("1234", false, "4"),
+        ("1a", false, "1"),
+        ("5", true, "5"),
+        ("7", true, "07"),
+        ("45", true, "45"),
+        ("456", true, "06"),
+        ("453", true, "3"),
+        ("078", true, "08"),
+    ] {
+        assert_eq!(time_section(typed, minutes), shown, "{typed}");
+    }
+    assert_eq!(format_time(36_000 + 65, true), "10:01:05");
+    assert_eq!(format_time(59, false), "0:00");
+}

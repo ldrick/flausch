@@ -85,7 +85,7 @@ ui/
   app.slint           root window App: page switch, sheets, notice, Back key, safe-area insets
   store.slint         Store global = the Rust↔UI contract (state properties, enums, structs, callbacks)
   theme.slint         Theme global (maps onto MaterialPalette), FlauschScheme (the Material color scheme), fonts
-  components.slint    shared widgets (Card, PillButton, IconButton, ExtendedFab, TopBar, Sheet, TopMenu, MenuChip, Field, Segmented, Switch, DeleteQuestion, Divider…)
+  components.slint    shared widgets (Card, PillButton, IconButton, ExtendedFab, TopBar, Sheet, TopMenu, MenuChip, Field, Segmented, Switch, DeleteQuestion, Divider, TimeField, TimerChip…)
   material/           Slint Material Components (MIT), vendored unchanged, imported as "@material" (slint-project.json): the
                       `ui-libraries/material/src` folder of the Slint tag we use (v1.19.1); Dependabot doesn't
                       know it, so copy it again with every Slint update
@@ -221,7 +221,18 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   of the project screen opens a full-screen folder picker (only once a folder exists). Finished projects have no continue button. A part can be made several times (`Part::quantity`, e.g. 4 legs): `pieces_done` counts
   finished pieces, "Next piece" (`Library::next_piece`) starts the next one at row 0, Previous row at row 0 goes
   back to the last row of the piece before, Reset starts over, and progress counts `goal × quantity` rows; the UI
-  shows `PartItem.title` ("Leg 2/4"). There is deliberately no second counter (removed as too complicated). With `Settings::volume_keys`, the volume keys count the active part, but
+  shows `PartItem.title` ("Leg 2/4"). There is deliberately no second counter (removed as too complicated). Time
+  tracking is per project only, not per part, and only where the ⋮ menu switched it on (`Project::track_time`;
+  off hides it and stops the stopwatch, the time stays): a manual stopwatch in its own
+  section "Time" below the project header (`TimeCard`: the time in large digits, the plan with a progress bar,
+  round buttons to start/pause and to reset, asked inline with `DialogKind.reset-time`), and a `TimerChip` in the
+  large counter of the PDF view and on the part screen (not in the top bars). `Project::timer` holds its start (it
+  survives a restart) and `Project::time` what was tracked before; only one runs at a time, starting puts the
+  project in progress, any other status stops it. `Store.project-time` (`TimeItem`) is ticked every second by
+  `Controller::tick` while it runs. ✎ in the section opens `TimeDialog` to correct the time and set the plan
+  (`Project::time_goal`) in `TimeField`s: outlined like `Field`, with a section each for hours and minutes like
+  MUI's time field ("hh:mm" while empty, digits only, `Store.time-section` keeps them valid up to 999:59); an
+  unchanged time is sent empty, so a running stopwatch keeps what it counted meanwhile. With `Settings::volume_keys`, the volume keys count the active part, but
   only on the part and PDF screens (`update_volume_keys`).
 - Opening or sharing a PDF into Flausch (VIEW/SEND intent filters in `Cargo.toml`): NativeActivity has no
   `onNewIntent`, so every intent starts a new activity. `android_main` first calls `platform::receive_document`;

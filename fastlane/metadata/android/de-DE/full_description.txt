@@ -3,6 +3,7 @@
 <p><b>Projekte und Teile</b></p>
 <ul>
 <li>Teile ein Projekt in Teile auf (z. B. Kopf, Ohren, Körper), jedes mit eigenem Reihenzähler und optionalem Ziel</li>
+<li>Auf Wunsch eine Stoppuhr pro Projekt, mit geplanter Zeit</li>
 <li>Mehrfach gehäkelte Teile (z. B. 4 Beine) zählen jedes Stück</li>
 <li>Projektstatus (geplant, in Arbeit, pausiert, fertig) und Notizen</li>
 <li>Fotos von deinem Fortschritt und dem fertigen Stück, mit der Kamera oder aus der Galerie</li>
