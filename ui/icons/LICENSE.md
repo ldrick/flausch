@@ -4,9 +4,8 @@
   (https://github.com/google/material-design-icons, `symbols/web/<name>/materialsymbolsrounded/`). The full
   license text is in `ui/fonts/Montez-LICENSE.txt` (the same Apache License 2.0). Files are unchanged apart from
   their names; `*-filled.svg` are the `_fill1` variants.
-- `yarn.svg`, `yarn-filled.svg`, `hook.svg`, `hook-filled.svg`: Tabler Icons `yarn` and `needle` (v3.54.0),
-  MIT License, below. Changed for Flausch: the yarn has a loose thread end, and the filled variants fill the
-  outline with the threads or the eye cut out.
+- `yarn.svg`, `hook.svg`: Tabler Icons `yarn` and `needle` (v3.54.0), MIT License, below. Changed for Flausch: the
+  yarn has a loose thread end.
 
 ```
 MIT License

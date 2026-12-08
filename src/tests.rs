@@ -1096,8 +1096,15 @@ fn the_navigation_bar_switches_main_areas() {
     ctl(|c| c.open_project(scarf));
     assert!(!h.store().get_top_level());
 
+    // The glossary is no main area: Back closes its search first, then leaves it.
+    ctl(|c| c.navigate(Screen::Abbreviations));
+    assert!(!h.store().get_top_level());
+    h.store().set_search_open(true);
+    assert!(back());
+    assert!(!h.store().get_search_open());
+    assert_eq!(h.store().get_screen(), Screen::Abbreviations);
+
     // The drawer closes with Back and on every screen change.
-    ctl(|c| c.open_tab(Screen::Abbreviations));
     h.store().set_drawer_open(true);
     assert!(back());
     assert!(!h.store().get_drawer_open());

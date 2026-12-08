@@ -22,13 +22,11 @@ component MainNavigation inherits NavBar {
     items: [
         { icon: @image-url("icons/projects.svg"), selected-icon: @image-url("icons/projects-filled.svg"), text: @tr("Projects"), motion: NavMotion.wiggle },
         { icon: @image-url("icons/patterns.svg"), selected-icon: @image-url("icons/patterns-filled.svg"), text: @tr("Patterns"), motion: NavMotion.grow },
-        { icon: @image-url("icons/yarn.svg"), selected-icon: @image-url("icons/yarn-filled.svg"), text: @tr("Yarn"), motion: NavMotion.stretch },
-        { icon: @image-url("icons/hook.svg"), selected-icon: @image-url("icons/hook-filled.svg"), text: @tr("Hooks"), motion: NavMotion.wiggle },
-        { icon: @image-url("icons/book.svg"), selected-icon: @image-url("icons/book-filled.svg"), text: @tr("Glossary"), motion: NavMotion.grow },
+        { icon: @image-url("icons/materials.svg"), selected-icon: @image-url("icons/materials-filled.svg"), text: @tr("Materials"), motion: NavMotion.stretch },
     ];
-    current-index: Store.screen == Screen.patterns ? 1 : Store.screen == Screen.stash ? 2 : Store.screen == Screen.hooks ? 3 : Store.screen == Screen.abbreviations ? 4 : 0;
+    current-index: Store.screen == Screen.patterns ? 1 : Store.screen == Screen.stash || Store.screen == Screen.hooks ? 2 : 0;
     index-changed(index) => {
-        Store.open-tab(index == 1 ? Screen.patterns : index == 2 ? Screen.stash : index == 3 ? Screen.hooks : index == 4 ? Screen.abbreviations : Screen.list);
+        Store.open-tab(index == 1 ? Screen.patterns : index == 2 ? Store.materials-tab : Screen.list);
     }
 }
 
@@ -84,8 +82,8 @@ component DrawerItem inherits Rectangle {
     }
 }
 
-// The modal navigation drawer (Material) behind ☰: the wordmark, settings and the about pages. Our own, like the other
-// overlays: it keeps clear of the status bar, and Back closes it (in Rust).
+// The modal navigation drawer (Material) behind ☰: the wordmark, the glossary, settings and the about pages. Our own,
+// like the other overlays: it keeps clear of the status bar, and Back closes it (in Rust).
 component Drawer inherits Rectangle {
     in property <length> top-inset;
     in property <length> left-inset;
@@ -129,6 +127,11 @@ component Drawer inherits Rectangle {
                     font-size: 40px;
                     accessible-role: none;
                 }
+            }
+            DrawerItem {
+                icon: @image-url("icons/book.svg");
+                text: @tr("Glossary");
+                clicked => { Store.open-page(Screen.abbreviations); }
             }
             DrawerItem {
                 icon: @image-url("icons/settings.svg");

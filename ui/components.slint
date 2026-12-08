@@ -1,6 +1,6 @@
 import { FilledButton, IconButton as MaterialIconButton, MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, OutlineButton, TextButton, TonalButton } from "@material";
 import { Theme } from "theme.slint";
-import { NumberKind, Store, TimeItem } from "store.slint";
+import { NumberKind, Screen, Store, TimeItem } from "store.slint";
 
 // The generic widgets of Flausch. Most are thin wrappers around Slint's Material components (ui/material)
 // so the pages keep working while they move over to the Material components directly; the overlays
@@ -770,6 +770,24 @@ export component TopMenu inherits TouchArea {
             padding-top: MaterialStyleMetrics.padding_8;
             padding-bottom: MaterialStyleMetrics.padding_8;
             @children
+        }
+    }
+}
+
+// The ⋮ menu of materials: switches between the yarn stash and the hooks, the current one checked. The navigation
+// bar opens the one used last.
+export component MaterialsMenu inherits TopMenu {
+    for option in [
+        { screen: Screen.stash, label: @tr("Yarn stash") },
+        { screen: Screen.hooks, label: @tr("Crochet hooks") },
+    ]: MenuItem {
+        icon: option.screen == Store.screen ? @image-url("icons/check.svg") : @image-url("");
+        text: option.label;
+        accessible-checked: option.screen == Store.screen;
+        clicked => {
+            Store.menu-open = false;
+            Store.materials-tab = option.screen;
+            Store.open-tab(option.screen);
         }
     }
 }

@@ -104,17 +104,28 @@ fn go_back(app: &App) {
     }
 }
 
-/// Opens a main area from the navigation bar, or settings and about from the drawer (☰).
+/// Opens a main area from the navigation bar, or the glossary, settings and about from the drawer (☰).
 fn menu(app: &App, label: &str) {
     match label {
-        "Yarn stash" => tap(app, "Yarn"),
-        "Crochet hooks" => tap(app, "Hooks"),
-        "Abbreviations" => tap(app, "Glossary"),
+        "Yarn stash" | "Crochet hooks" => {
+            tap(app, "Materials");
+            materials(app, label);
+        }
+        "Abbreviations" => {
+            tap(app, "Menu");
+            tap(app, "Glossary");
+        }
         _ => {
             tap(app, "Menu");
             tap(app, label);
         }
     }
+}
+
+/// Switches materials to the yarn stash or the hooks through the ⋮ menu.
+fn materials(app: &App, label: &str) {
+    tap(app, "More options");
+    tap(app, label);
 }
 
 fn store(app: &App) -> Store<'_> {
@@ -1252,7 +1263,7 @@ fn crochet_hooks_get_their_us_size() {
     type_into(&app, "Search", "xyz");
     assert_eq!(store(&app).get_hooks().row_count(), 0);
     assert!(find(&app, AccessibleRole::Text, "No matching hooks").is_some());
-    let tab = find(&app, AccessibleRole::Tab, "Hooks").unwrap();
+    let tab = find(&app, AccessibleRole::Tab, "Materials").unwrap();
     let height = app
         .window()
         .size()
@@ -1472,18 +1483,37 @@ fn the_navigation_bar_and_the_drawer() {
     let (app, _dir) = fresh();
     for (tab, screen) in [
         ("Patterns", Screen::Patterns),
-        ("Yarn", Screen::Stash),
-        ("Hooks", Screen::Hooks),
-        ("Glossary", Screen::Abbreviations),
+        ("Materials", Screen::Stash),
+        ("Crochet hooks", Screen::Hooks),
+        ("Yarn stash", Screen::Stash),
+        ("Crochet hooks", Screen::Hooks),
         ("Projects", Screen::List),
     ] {
-        tap(&app, tab);
+        if tab.contains(' ') {
+            materials(&app, tab);
+        } else {
+            tap(&app, tab);
+        }
         assert_eq!(store(&app).get_screen(), screen);
         assert!(exists(&app, "Menu"), "no Back on a main area");
     }
-    tap(&app, "Hooks");
+    // Materials opens the tab used last; Back from it goes to the projects.
+    tap(&app, "Materials");
+    assert_eq!(store(&app).get_screen(), Screen::Hooks);
     go_back(&app);
     assert_eq!(store(&app).get_screen(), Screen::List);
+
+    // The glossary is in the drawer: Back instead of ☰, no navigation bar, and Back opens the drawer again.
+    tap(&app, "Menu");
+    tap(&app, "Glossary");
+    assert_eq!(store(&app).get_screen(), Screen::Abbreviations);
+    assert!(!exists(&app, "Menu"));
+    assert!(!exists(&app, "Projects"));
+    go_back(&app);
+    assert_eq!(store(&app).get_screen(), Screen::List);
+    assert!(store(&app).get_drawer_open());
+    store(&app).set_drawer_open(false);
+    settle();
 
     tap(&app, "Menu");
     tap(&app, "About Flausch");
@@ -1599,14 +1629,29 @@ fn the_navigation_bar_marks_the_open_tab() {
             .accessible_item_selected()
     };
     assert_eq!(selected("Projects"), Some(true));
-    assert_eq!(selected("Yarn"), Some(false));
-    tap(&app, "Yarn");
+    assert_eq!(selected("Materials"), Some(false));
+    tap(&app, "Materials");
     assert_eq!(store(&app).get_screen(), Screen::Stash);
-    assert_eq!(selected("Yarn"), Some(true));
+    assert_eq!(selected("Materials"), Some(true));
     assert_eq!(selected("Projects"), Some(false));
-    tap(&app, "Glossary");
-    assert_eq!(store(&app).get_screen(), Screen::Abbreviations);
-    assert_eq!(selected("Glossary"), Some(true));
+    // The ⋮ menu checks the current list of materials.
+    let checked = |label| {
+        find(&app, AccessibleRole::Button, label)
+            .unwrap()
+            .accessible_checked()
+    };
+    tap(&app, "More options");
+    assert_eq!(checked("Yarn stash"), Some(true));
+    assert_eq!(checked("Crochet hooks"), Some(false));
+    tap(&app, "Crochet hooks");
+    assert_eq!(store(&app).get_screen(), Screen::Hooks);
+    assert!(!store(&app).get_menu_open());
+    assert_eq!(selected("Materials"), Some(true));
+    tap(&app, "More options");
+    assert_eq!(checked("Crochet hooks"), Some(true));
+    assert_eq!(checked("Yarn stash"), Some(false));
+    go_back(&app);
+    assert!(!store(&app).get_menu_open());
     tap(&app, "Projects");
     assert_eq!(store(&app).get_screen(), Screen::List);
     assert_eq!(selected("Projects"), Some(true));
