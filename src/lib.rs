@@ -821,11 +821,11 @@ impl Controller {
         }
     }
 
-    /// The five main areas of the navigation bar.
+    /// The main areas of the navigation bar: projects, patterns, and yarn and hooks under materials.
     fn is_tab(screen: Screen) -> bool {
         matches!(
             screen,
-            Screen::List | Screen::Patterns | Screen::Stash | Screen::Hooks | Screen::Abbreviations
+            Screen::List | Screen::Patterns | Screen::Stash | Screen::Hooks
         )
     }
 
@@ -942,9 +942,10 @@ impl Controller {
             self.last_back = Some(now);
             return true;
         }
-        // Back closes the search of a main area first. It stays open on the pages further in, so it is
-        // still there when coming back.
-        let open = Self::is_tab(self.screen()) && store.get_search_open();
+        // Back closes the search of a main area or the glossary first. It stays open on the pages further in,
+        // so it is still there when coming back.
+        let open = (Self::is_tab(self.screen()) || self.screen() == Screen::Abbreviations)
+            && store.get_search_open();
         if open {
             store.set_search_open(false);
         }

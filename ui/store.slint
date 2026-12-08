@@ -409,9 +409,11 @@ export global Store {
     // The part the edit and delete dialogs act on; set before opening them.
     in-out property <PartItem> edited;
     in property <Screen> screen: Screen.list;
-    // The screen is one of the five main areas (projects, patterns, yarn, hooks, abbreviations) opened from the
+    // The screen is one of the main areas (projects, patterns, and yarn or hooks under materials) opened from the
     // navigation bar, not a page further in: it shows the navigation bar and the menu button.
     in property <bool> top-level: true;
+    // The tab of materials (yarn or hooks) used last; the navigation bar opens it again.
+    in-out property <Screen> materials-tab: Screen.stash;
     in property <PdfView> pdf: { zoom: 1, aspect: 1.414 };
     in property <Notice> notice: Notice.none;
     in property <A11yFocus> a11y-focus;
@@ -483,7 +485,7 @@ export global Store {
     in-out property <bool> counter-expanded;
     // The menu (⋮) in the top bar of the current page is open.
     in-out property <bool> menu-open;
-    // The navigation drawer (☰, settings and about) is open.
+    // The navigation drawer (☰, glossary, settings and about) is open.
     in-out property <bool> drawer-open;
     // The search field in the top bar of the current main area is open (closed on every screen change).
     in-out property <bool> search-open;
@@ -493,7 +495,7 @@ export global Store {
     callback open-settings();
     // A sub-page of the settings, e.g. about or changelog.
     callback open-page(Screen);
-    // One of the main areas from the navigation bar: list, patterns, stash, hooks or abbreviations.
+    // One of the main areas from the navigation bar: list, patterns, stash or hooks.
     callback open-tab(Screen);
     callback hook-query-changed();
     callback abbreviation-query-changed();

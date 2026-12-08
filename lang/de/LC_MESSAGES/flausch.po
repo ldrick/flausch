@@ -1686,13 +1686,18 @@ msgstr "Projekte"
 
 #: ui/app.slint:25
 msgctxt "MainNavigation"
-msgid "Yarn"
-msgstr "Garn"
+msgid "Materials"
+msgstr "Material"
 
-#: ui/app.slint:26
-msgctxt "MainNavigation"
-msgid "Hooks"
-msgstr "Nadeln"
+#: ui/components.slint:1361
+msgctxt "MaterialsMenu"
+msgid "Yarn stash"
+msgstr "Garnvorrat"
+
+#: ui/components.slint:1361
+msgctxt "MaterialsMenu"
+msgid "Crochet hooks"
+msgstr "Häkelnadeln"
 
 #: ui/app.slint:135
 msgctxt "Drawer"
@@ -1739,8 +1744,8 @@ msgctxt "SearchPill"
 msgid "Clear search"
 msgstr "Suche leeren"
 
-#: ui/app.slint:27
-msgctxt "MainNavigation"
+#: ui/app.slint:132
+msgctxt "Drawer"
 msgid "Glossary"
 msgstr "Glossar"
 

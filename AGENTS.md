@@ -158,9 +158,10 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   in its header, empty or not; an empty one shows a short hint. An `ExtendedFab` "Continue: <part>" opens the PDF, or the counter of
   the active part (not on finished projects). Rename, time, move to folder, make again, show pattern, remove PDF
   and delete sit in the ⋮ menu.
-  No row on it scrolls sideways: a horizontal `Flickable` in a vertical one capped the width of the whole page. The five main areas are tabs of our own Material 3 `NavBar` (`components.slint`,
+  No row on it scrolls sideways: a horizontal `Flickable` in a vertical one capped the width of the whole page. The main areas are three tabs of our own Material 3 `NavBar` (`components.slint`,
   `MainNavigation` in `app.slint`; the selected tab gets a pill growing in and a filled icon that moves once,
-  `NavMotion`): Projects, Patterns (the library), Yarn (stash), Hooks and Glossary (the abbreviation table), shown only on their top level
+  `NavMotion`): Projects, Patterns (the library) and Materials, which shows the yarn stash or the hooks, switched
+  in its ⋮ menu (`MaterialsMenu`; the navigation bar opens the one used last, `Store.materials-tab`). Keep it at three to four tabs. They are shown only on their top level
   (`Store.top-level`, `Controller::top_level`; `Store.open-tab` → `Controller::open_tab` sets `nav` to the list
   plus that tab, so Back from a tab goes to the projects; the projects tab again closes an open folder). Their top
   bar (`MainTopBar` in `components.slint`, like Ente Auth) has ☰ on the left, the title in the middle, the page's
@@ -169,9 +170,9 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   filled pill (`SearchPill`) with ← to close and ✕ to clear while there is text, revealed by a circle that grows
   from the search icon in 400 ms and shrinks back into it (`MainTopBar.search-open`, bound to `Store.search-open`; ← or Back closes it and clears the
   query, a new tab starts over, pages further in keep it). ☰ opens the navigation drawer (`Drawer`, `Store.drawer-open`, closed by
-  a tap outside, Back and every screen change) with the wordmark, Settings, a divider and the info pages (Back from a page opened there opens the drawer
+  a tap outside, Back and every screen change) with the wordmark, Glossary, Settings, a divider and the info pages (Back from a page opened there opens the drawer
   again: `Controller::from_drawer`); opened from further in (the
-  abbreviations from the PDF view) it shows Back instead and there is no navigation bar. Top bars and sheets have
+  glossary from the drawer or the PDF view) it shows Back instead and there is no navigation bar. Top bars and sheets have
   only a title, no subtitle. The info pages (`pages/about.slint`, opened with
   `Store.open-page(Screen)`) are About Flausch, Changelog and Donate (GitHub Sponsors and Liberapay, opened in the
   browser through `Store.open-url` → `platform::open_url`; the same links are in `.github/FUNDING.yml` and the
@@ -181,10 +182,11 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   anything bigger gets a sub-page behind a row with a chevron, like the backup (`Screen.backup`, `BackupPage`: export
   tonal, import outlined). The page must fit on the design window without scrolling (check it in German, which is
   longer); a UI test checks that the rows are there.
-  Reference and info pages go into the drawer, not the settings. The navigation bar (Glossary) and the ⋮ menu
+  Reference and info pages go into the drawer, not the settings. The drawer (Glossary) and the ⋮ menu
   of the PDF view open the abbreviation table (`Screen.abbreviations`, `pages/abbreviations.slint`): German, US and UK side by
   side, UK terms that differ from US in pink (UK stitches are one taller), searched in Rust
-  (`Store.abbreviation-query` → `abbreviations::search`), the search starting over each time it opens.
+  (`Store.abbreviation-query` → `abbreviations::search`), the search starting over each time it opens (Back closes
+  it first, like on a tab).
   New info pages get a `Screen` value and an entry in the drawer. The yarn stash is `Screen.stash`
   (`pages/stash.slint`), the crochet hooks `Screen.hooks` (`pages/hooks.slint`). The stash has two levels: a
   `YarnLine` (`Library::yarn_lines`: brand, name, fiber, grams and meters per skein, the suggested hook sizes
