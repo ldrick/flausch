@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, NumberKind, YarnItem, YarnLineItem } from "../store.slint";
-import { Card, Chip, CollapsibleHeader, DeleteQuestion, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MainTopBar, MaterialsMenu, MenuItem, NumberHint, RepeatButton, SectionHeader, Sheet, StateLayer, Suggestions, SwatchDot, TextArea, TopBar, TopMenu } from "../components.slint";
+import { Card, Chip, CollapsibleHeader, DeleteQuestion, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MainTopBar, MaterialsTabs, MenuItem, NumberHint, RepeatButton, SectionHeader, Sheet, StateLayer, Suggestions, SwatchDot, TextArea, TopBar, TopMenu } from "../components.slint";
 import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
 global YarnText {
@@ -155,19 +155,18 @@ export component StashPage inherits Rectangle {
     VerticalLayout {
         MainTopBar {
             search-open <=> Store.search-open;
-            title: @tr("Yarn stash");
+            title: @tr("Materials");
             placeholder: @tr("Search yarn");
             can-search: Store.has-yarn;
             text <=> Store.yarn-query;
             edited => { Store.yarn-query-changed(); }
-            // Switches to the hooks or the yarn stash.
-            has-menu: true;
-            open-menu => { Store.menu-open = true; }
         }
+        MaterialsTabs { }
 
         // Filter by brand, once there is more than one.
         // Like `Chips`, but with "All" before the brands; the gap below keeps the list off them while it scrolls.
         if Store.yarn-brands.length > 1: VerticalLayout {
+            padding-top: Theme.spacing;
             padding-bottom: Theme.spacing;
 
             Flickable {
@@ -290,7 +289,6 @@ export component StashPage inherits Rectangle {
         clicked => { Store.dialog = DialogKind.add-yarn-line; }
     }
 
-    if Store.menu-open: MaterialsMenu { }
 }
 
 // A color on the page of its yarn line: a tap edits it; − and + take a skein out or put one in, and repeat

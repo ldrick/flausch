@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, HookItem, NumberKind, UsHookSize } from "../store.slint";
-import { Card, DeleteQuestion, ExtendedFab, Field, Icon, LeadingTile, MainTopBar, MaterialsMenu, NumberHint, Sheet, StateLayer, Suggestions } from "../components.slint";
+import { Card, DeleteQuestion, ExtendedFab, Field, Icon, LeadingTile, MainTopBar, MaterialsTabs, NumberHint, Sheet, StateLayer, Suggestions } from "../components.slint";
 import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
 export global HookText {
@@ -93,15 +93,13 @@ export component HooksPage inherits Rectangle {
     VerticalLayout {
         MainTopBar {
             search-open <=> Store.search-open;
-            title: @tr("Crochet hooks");
+            title: @tr("Materials");
             placeholder: @tr("Search hooks");
             can-search: Store.has-hooks;
             text <=> Store.hook-query;
             edited => { Store.hook-query-changed(); }
-            // Switches to the hooks or the yarn stash.
-            has-menu: true;
-            open-menu => { Store.menu-open = true; }
         }
+        MaterialsTabs { }
 
         if Store.hooks.length > 0: Flickable {
             vertical-stretch: 1;
@@ -184,8 +182,6 @@ export component HooksPage inherits Rectangle {
         icon: @image-url("../icons/plus.svg");
         clicked => { Store.dialog = DialogKind.add-hook; }
     }
-
-    if Store.menu-open: MaterialsMenu { }
 }
 
 // Adds a hook or edits one. Deleting asks first, right in the form.
