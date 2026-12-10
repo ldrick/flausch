@@ -8,37 +8,37 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:247
+#: ui/app.slint:248
 msgctxt "ProjectDialog"
 msgid "New project"
 msgstr "Neues Projekt"
 
-#: ui/app.slint:293
+#: ui/app.slint:294
 msgctxt "ProjectDialog"
 msgid "Name"
 msgstr "Name"
 
-#: ui/app.slint:248
+#: ui/app.slint:249
 msgctxt "ProjectDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/app.slint:248
+#: ui/app.slint:249
 msgctxt "ProjectDialog"
 msgid "Create"
 msgstr "Anlegen"
 
-#: ui/app.slint:894
+#: ui/app.slint:901
 msgctxt "App"
 msgid "This file could not be opened as a PDF."
 msgstr "Diese Datei konnte nicht als PDF geöffnet werden."
 
-#: ui/app.slint:895
+#: ui/app.slint:902
 msgctxt "App"
 msgid "The page could not be displayed."
 msgstr "Die Seite konnte nicht angezeigt werden."
 
-#: ui/app.slint:907
+#: ui/app.slint:914
 msgctxt "App"
 msgid "The PDF could not be imported."
 msgstr "Das PDF konnte nicht importiert werden."
@@ -65,47 +65,47 @@ msgctxt "ListPage"
 msgid "New project"
 msgstr "Neues Projekt"
 
-#: ui/pages/pdf.slint:560
+#: ui/pages/pdf.slint:580
 msgctxt "PdfPage"
 msgid "Zoom out"
 msgstr "Verkleinern"
 
-#: ui/pages/pdf.slint:554
+#: ui/pages/pdf.slint:574
 msgctxt "PdfPage"
 msgid "Zoom in"
 msgstr "Vergrößern"
 
-#: ui/pages/pdf.slint:284
+#: ui/pages/pdf.slint:289
 msgctxt "PdfPage"
 msgid "Page {} of {}"
 msgstr "Seite {} von {}"
 
-#: ui/pages/pdf.slint:318
+#: ui/pages/pdf.slint:323
 msgctxt "PdfPage"
 msgid "Loading…"
 msgstr "Wird geladen…"
 
-#: ui/pages/pdf.slint:388
+#: ui/pages/pdf.slint:393
 msgctxt "PdfPage"
 msgid "Previous page"
 msgstr "Vorherige Seite"
 
-#: ui/pages/pdf.slint:403
+#: ui/pages/pdf.slint:408
 msgctxt "PdfPage"
 msgid "Next page"
 msgstr "Nächste Seite"
 
-#: ui/pages/pdf.slint:432
+#: ui/pages/pdf.slint:437
 msgctxt "PdfPage"
 msgid "Previous row"
 msgstr "Vorherige Reihe"
 
-#: ui/pages/pdf.slint:476
+#: ui/pages/pdf.slint:485
 msgctxt "PdfPage"
 msgid "Row {}"
 msgstr "Reihe {}"
 
-#: ui/pages/pdf.slint:491
+#: ui/pages/pdf.slint:511
 msgctxt "PdfPage"
 msgid "Next row"
 msgstr "Nächste Reihe"
@@ -160,12 +160,12 @@ msgctxt "SettingsPage"
 msgid "While a project or pattern is open"
 msgstr "Solange ein Projekt oder eine Anleitung geöffnet ist"
 
-#: ui/pages/part.slint:76
+#: ui/pages/part.slint:78
 msgctxt "PartPage"
 msgid "Edit part"
 msgstr "Teil bearbeiten"
 
-#: ui/pages/part.slint:85
+#: ui/pages/part.slint:87
 msgctxt "PartPage"
 msgid "Delete part"
 msgstr "Teil löschen"
@@ -251,47 +251,47 @@ msgctxt "ProjectPage"
 msgid "Add part"
 msgstr "Teil hinzufügen"
 
-#: ui/app.slint:247
+#: ui/app.slint:248
 msgctxt "ProjectDialog"
 msgid "Rename project"
 msgstr "Projekt umbenennen"
 
-#: ui/app.slint:294
+#: ui/app.slint:295
 msgctxt "ProjectDialog"
 msgid "Name, e.g. Bunny"
 msgstr "Name, z. B. Hase"
 
-#: ui/app.slint:435
+#: ui/app.slint:436
 msgctxt "PartDialog"
 msgid "Edit part"
 msgstr "Teil bearbeiten"
 
-#: ui/app.slint:435
+#: ui/app.slint:436
 msgctxt "PartDialog"
 msgid "New part"
 msgstr "Neues Teil"
 
-#: ui/app.slint:482
+#: ui/app.slint:484
 msgctxt "PartDialog"
 msgid "Name"
 msgstr "Name"
 
-#: ui/app.slint:483
+#: ui/app.slint:485
 msgctxt "PartDialog"
 msgid "Name, e.g. Head"
 msgstr "Name, z. B. Kopf"
 
-#: ui/app.slint:488 ui/app.slint:489
+#: ui/app.slint:490 ui/app.slint:491
 msgctxt "PartDialog"
 msgid "Rows (optional)"
 msgstr "Reihen (optional)"
 
-#: ui/app.slint:436
+#: ui/app.slint:437
 msgctxt "PartDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/app.slint:436
+#: ui/app.slint:437
 msgctxt "PartDialog"
 msgid "Add"
 msgstr "Hinzufügen"
@@ -311,12 +311,12 @@ msgctxt "ListPage"
 msgid "No matching projects"
 msgstr "Keine passenden Projekte"
 
-#: ui/pages/pdf.slint:56
+#: ui/pages/pdf.slint:57
 msgctxt "LargeCounter"
 msgid "Choose part"
 msgstr "Teil wählen"
 
-#: ui/pages/pdf.slint:418
+#: ui/pages/pdf.slint:423
 msgctxt "PdfPage"
 msgid "Choose part"
 msgstr "Teil wählen"
@@ -326,12 +326,12 @@ msgctxt "ProjectCard"
 msgid "Continue {}"
 msgstr "{} fortsetzen"
 
-#: ui/pages/pdf.slint:443
+#: ui/pages/pdf.slint:448
 msgctxt "PdfPage"
 msgid "Enlarge counter"
 msgstr "Zähler vergrößern"
 
-#: ui/pages/pdf.slint:69
+#: ui/pages/pdf.slint:70
 msgctxt "LargeCounter"
 msgid "Shrink counter"
 msgstr "Zähler verkleinern"
@@ -366,17 +366,17 @@ msgctxt "CounterButtons"
 msgid "Reset counter"
 msgstr "Zähler zurücksetzen"
 
-#: ui/pages/pdf.slint:213
+#: ui/pages/pdf.slint:218
 msgctxt "PdfPage"
 msgid "Hide reading line"
 msgstr "Leselinie ausblenden"
 
-#: ui/pages/pdf.slint:213
+#: ui/pages/pdf.slint:218
 msgctxt "PdfPage"
 msgid "Show reading line"
 msgstr "Leselinie einblenden"
 
-#: ui/pages/pdf.slint:338
+#: ui/pages/pdf.slint:343
 msgctxt "PdfPage"
 msgid "Reading line"
 msgstr "Leselinie"
@@ -421,27 +421,27 @@ msgctxt "SettingsPage"
 msgid "Data"
 msgstr "Daten"
 
-#: ui/app.slint:896
+#: ui/app.slint:903
 msgctxt "App"
 msgid "Backup saved."
 msgstr "Sicherung gespeichert."
 
-#: ui/app.slint:897
+#: ui/app.slint:904
 msgctxt "App"
 msgid "The backup could not be saved."
 msgstr "Die Sicherung konnte nicht gespeichert werden."
 
-#: ui/app.slint:898
+#: ui/app.slint:905
 msgctxt "App"
 msgid "The file could not be read."
 msgstr "Die Datei konnte nicht gelesen werden."
 
-#: ui/app.slint:899
+#: ui/app.slint:906
 msgctxt "App"
 msgid "This file is not a Flausch backup."
 msgstr "Diese Datei ist keine Flausch-Sicherung."
 
-#: ui/app.slint:900
+#: ui/app.slint:907
 msgctxt "App"
 msgid ""
 "This backup is from a newer version of Flausch. Please update the app first."
@@ -449,12 +449,12 @@ msgstr ""
 "Diese Sicherung stammt aus einer neueren Flausch-Version. Bitte aktualisiere"
 " zuerst die App."
 
-#: ui/app.slint:901
+#: ui/app.slint:908
 msgctxt "App"
 msgid "Backup restored."
 msgstr "Sicherung wiederhergestellt."
 
-#: ui/app.slint:902
+#: ui/app.slint:909
 msgctxt "App"
 msgid "The backup could not be restored. Your data is unchanged."
 msgstr ""
@@ -506,27 +506,27 @@ msgctxt "ProjectPage"
 msgid "Edit notes"
 msgstr "Notizen bearbeiten"
 
-#: ui/app.slint:512 ui/app.slint:533
+#: ui/app.slint:515 ui/app.slint:536
 msgctxt "NotesDialog"
 msgid "Notes"
 msgstr "Notizen"
 
-#: ui/app.slint:534
+#: ui/app.slint:537
 msgctxt "NotesDialog"
 msgid "Yarn, hook size, changes…"
 msgstr "Garn, Nadelstärke, Änderungen…"
 
-#: ui/app.slint:513
+#: ui/app.slint:516
 msgctxt "NotesDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/app.slint:495
+#: ui/app.slint:497
 msgctxt "PartDialog"
 msgid "How many (optional)"
 msgstr "Wie oft (optional)"
 
-#: ui/app.slint:496
+#: ui/app.slint:498
 msgctxt "PartDialog"
 msgid "How many, e.g. 4 legs"
 msgstr "Wie oft, z. B. 4 Beine"
@@ -541,7 +541,7 @@ msgctxt "PartCard"
 msgid "Edit {}"
 msgstr "{} bearbeiten"
 
-#: ui/app.slint:438
+#: ui/app.slint:439
 msgctxt "PartDialog"
 msgid "Delete part"
 msgstr "Teil löschen"
@@ -592,25 +592,25 @@ msgid "No projects with this status"
 msgstr "Keine Projekte mit diesem Status"
 
 #. For the search, in ProjectStatus order.
-#: ui/store.slint:372
+#: ui/store.slint:396
 msgctxt "Store"
 msgid "Planned"
 msgstr "Geplant"
 
 #. For the search, in ProjectStatus order.
-#: ui/store.slint:372
+#: ui/store.slint:396
 msgctxt "Store"
 msgid "In progress"
 msgstr "In Arbeit"
 
 #. For the search, in ProjectStatus order.
-#: ui/store.slint:372
+#: ui/store.slint:396
 msgctxt "Store"
 msgid "Paused"
 msgstr "Pausiert"
 
 #. For the search, in ProjectStatus order.
-#: ui/store.slint:372
+#: ui/store.slint:396
 msgctxt "Store"
 msgid "Finished"
 msgstr "Fertig"
@@ -679,12 +679,12 @@ msgid "Sort"
 msgstr "Sortieren"
 
 #. Labels of the TalkBack actions on project cards.
-#: ui/store.slint:537
+#: ui/store.slint:565
 msgctxt "Store"
 msgid "Move up"
 msgstr "Nach oben verschieben"
 
-#: ui/store.slint:538
+#: ui/store.slint:566
 msgctxt "Store"
 msgid "Move down"
 msgstr "Nach unten verschieben"
@@ -713,158 +713,158 @@ msgctxt "SettingsPage"
 msgid "Navigation bar and row counter"
 msgstr "Navigationsleiste und Reihenzähler"
 
-#: ui/app.slint:342
+#: ui/app.slint:343
 msgctxt "ProjectDialog"
 msgid "Add PDF pattern"
 msgstr "PDF-Anleitung hinzufügen"
 
-#: ui/app.slint:308
+#: ui/app.slint:309
 msgctxt "ProjectDialog"
 msgid "Finished"
 msgstr "Fertig"
 
-#: ui/app.slint:308
+#: ui/app.slint:309
 msgctxt "ProjectDialog"
 msgid "In progress"
 msgstr "In Arbeit"
 
-#: ui/app.slint:413 ui/app.slint:419
+#: ui/app.slint:414 ui/app.slint:420
 msgctxt "ProjectDialog"
 msgid "Notes"
 msgstr "Notizen"
 
-#: ui/app.slint:317
+#: ui/app.slint:318
 msgctxt "ProjectDialog"
 msgid "Pattern"
 msgstr "Anleitung"
 
-#: ui/app.slint:308
+#: ui/app.slint:309
 msgctxt "ProjectDialog"
 msgid "Paused"
 msgstr "Pausiert"
 
-#: ui/app.slint:308
+#: ui/app.slint:309
 msgctxt "ProjectDialog"
 msgid "Planned"
 msgstr "Geplant"
 
-#: ui/app.slint:304
+#: ui/app.slint:305
 msgctxt "ProjectDialog"
 msgid "Status"
 msgstr "Status"
 
-#: ui/app.slint:420
+#: ui/app.slint:421
 msgctxt "ProjectDialog"
 msgid "Yarn, hook size, changes…"
 msgstr "Garn, Nadelstärke, Änderungen…"
 
-#: ui/app.slint:208
+#: ui/app.slint:209
 msgctxt "NewParts"
 msgid "Remove {}"
 msgstr "{} entfernen"
 
-#: ui/app.slint:198
+#: ui/app.slint:199
 msgctxt "NewParts"
 msgid "{n} row"
 msgid_plural "{n} rows"
 msgstr[0] "{n} Reihe"
 msgstr[1] "{n} Reihen"
 
-#: ui/app.slint:198
+#: ui/app.slint:199
 msgctxt "NewParts"
 msgid "{n} row, {} times"
 msgid_plural "{n} rows, {} times"
 msgstr[0] "{n} Reihe, {}-mal"
 msgstr[1] "{n} Reihen, {}-mal"
 
-#: ui/app.slint:198
+#: ui/app.slint:199
 msgctxt "NewParts"
 msgid "{} times"
 msgstr "{}-mal"
 
-#: ui/app.slint:357 ui/app.slint:398
+#: ui/app.slint:358 ui/app.slint:399
 msgctxt "ProjectDialog"
 msgid "Add part"
 msgstr "Teil hinzufügen"
 
-#: ui/app.slint:386 ui/app.slint:387
+#: ui/app.slint:387 ui/app.slint:388
 msgctxt "ProjectDialog"
 msgid "How many"
 msgstr "Anzahl"
 
-#: ui/app.slint:366
+#: ui/app.slint:367
 msgctxt "ProjectDialog"
 msgid "Part"
 msgstr "Teil"
 
-#: ui/app.slint:369
+#: ui/app.slint:370
 msgctxt "ProjectDialog"
 msgid "Part, e.g. Head"
 msgstr "Teil, z. B. Kopf"
 
-#: ui/app.slint:351
+#: ui/app.slint:352
 msgctxt "ProjectDialog"
 msgid "Parts"
 msgstr "Teile"
 
-#: ui/app.slint:378 ui/app.slint:379
+#: ui/app.slint:379 ui/app.slint:380
 msgctxt "ProjectDialog"
 msgid "Rows"
 msgstr "Reihen"
 
-#: ui/app.slint:542
+#: ui/app.slint:545
 msgctxt "FolderDialog"
 msgid "Rename folder"
 msgstr "Ordner umbenennen"
 
-#: ui/app.slint:542
+#: ui/app.slint:545
 msgctxt "FolderDialog"
 msgid "New folder"
 msgstr "Neuer Ordner"
 
-#: ui/app.slint:543
+#: ui/app.slint:546
 msgctxt "FolderDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/app.slint:543
+#: ui/app.slint:546
 msgctxt "FolderDialog"
 msgid "Create"
 msgstr "Erstellen"
 
-#: ui/app.slint:568
+#: ui/app.slint:571
 msgctxt "FolderDialog"
 msgid "Name"
 msgstr "Name"
 
-#: ui/app.slint:569
+#: ui/app.slint:572
 msgctxt "FolderDialog"
 msgid "Name, e.g. Gifts"
 msgstr "Name, z. B. Geschenke"
 
-#: ui/app.slint:574
+#: ui/app.slint:577
 msgctxt "FolderDialog"
 msgid "Deleting the folder keeps its projects. They go back to the main list."
 msgstr ""
 "Beim Löschen des Ordners bleiben seine Projekte erhalten. Sie kommen zurück "
 "in die Hauptliste."
 
-#: ui/app.slint:637
+#: ui/app.slint:640
 msgctxt "FolderPicker"
 msgid "Move to folder"
 msgstr "In Ordner verschieben"
 
-#: ui/app.slint:644
+#: ui/app.slint:647
 msgctxt "FolderPicker"
 msgid "No folder"
 msgstr "Kein Ordner"
 
-#: ui/app.slint:903
+#: ui/app.slint:910
 msgctxt "App"
 msgid "Folder deleted. Its projects are back in the main list."
 msgstr "Ordner gelöscht. Seine Projekte sind zurück in der Hauptliste."
 
-#: ui/app.slint:906
+#: ui/app.slint:913
 msgctxt "App"
 msgid ""
 "Your data comes from a newer version of Flausch. A copy was kept. Please "
@@ -902,7 +902,7 @@ msgctxt "ProjectPage"
 msgid "Move to folder"
 msgstr "In Ordner verschieben"
 
-#: ui/app.slint:575
+#: ui/app.slint:578
 msgctxt "FolderDialog"
 msgid "To fill it, hold a project on the list and drop it on the folder."
 msgstr ""
@@ -953,7 +953,7 @@ msgctxt "AbbreviationsPage"
 msgid "German"
 msgstr "Deutsch"
 
-#: ui/pages/pdf.slint:222
+#: ui/pages/pdf.slint:227
 msgctxt "PdfPage"
 msgid "More options"
 msgstr "Weitere Optionen"
@@ -1679,17 +1679,17 @@ msgctxt "PageBar"
 msgid "Back"
 msgstr "Zurück"
 
-#: ui/app.slint:23
+#: ui/app.slint:24
 msgctxt "MainNavigation"
 msgid "Projects"
 msgstr "Projekte"
 
-#: ui/app.slint:25
+#: ui/app.slint:26
 msgctxt "MainNavigation"
 msgid "Materials"
 msgstr "Material"
 
-#: ui/app.slint:138
+#: ui/app.slint:139
 msgctxt "Drawer"
 msgid "Settings"
 msgstr "Einstellungen"
@@ -1734,7 +1734,7 @@ msgctxt "SearchPill"
 msgid "Clear search"
 msgstr "Suche leeren"
 
-#: ui/app.slint:133
+#: ui/app.slint:134
 msgctxt "Drawer"
 msgid "Glossary"
 msgstr "Glossar"
@@ -1744,7 +1744,7 @@ msgctxt "AbbreviationsPage"
 msgid "Glossary"
 msgstr "Glossar"
 
-#: ui/pages/pdf.slint:546
+#: ui/pages/pdf.slint:566
 msgctxt "PdfPage"
 msgid "Glossary"
 msgstr "Glossar"
@@ -1785,22 +1785,22 @@ msgctxt "YarnGramsDialog"
 msgid "{} more free in the stash."
 msgstr "Noch {} frei im Vorrat."
 
-#: ui/app.slint:152
+#: ui/app.slint:153
 msgctxt "Drawer"
 msgid "About Flausch"
 msgstr "Über Flausch"
 
-#: ui/app.slint:153
+#: ui/app.slint:154
 msgctxt "Drawer"
 msgid "Changelog"
 msgstr "Versionsverlauf"
 
-#: ui/app.slint:154
+#: ui/app.slint:155
 msgctxt "Drawer"
 msgid "Donate"
 msgstr "Spenden"
 
-#: ui/app.slint:162
+#: ui/app.slint:163
 msgctxt "Drawer"
 msgid "Website"
 msgstr "Website"
@@ -1810,17 +1810,17 @@ msgctxt "TextArea"
 msgid "Clear {}"
 msgstr "{} leeren"
 
-#: ui/app.slint:46
+#: ui/app.slint:47
 msgctxt "DrawerItem"
 msgid "Opens in the browser"
 msgstr "Öffnet sich im Browser"
 
-#: ui/app.slint:904
+#: ui/app.slint:911
 msgctxt "App"
 msgid "This file could not be opened as a photo."
 msgstr "Diese Datei konnte nicht als Foto geöffnet werden."
 
-#: ui/app.slint:905
+#: ui/app.slint:912
 msgctxt "App"
 msgid "The photo could not be added."
 msgstr "Das Foto konnte nicht hinzugefügt werden."
@@ -2015,17 +2015,17 @@ msgctxt "AbbreviationsPage"
 msgid "The UK term means something else in a US pattern."
 msgstr "Der UK-Begriff bedeutet in einer US-Anleitung etwas anderes."
 
-#: ui/app.slint:474
+#: ui/app.slint:476
 msgctxt "PartDialog"
 msgid "Delete “{}” and its row counter?"
 msgstr "„{}“ und seinen Reihenzähler löschen?"
 
-#: ui/pages/part.slint:22
+#: ui/pages/part.slint:23
 msgctxt "PartPage"
 msgid "More options"
 msgstr "Weitere Optionen"
 
-#: ui/pages/part.slint:32
+#: ui/pages/part.slint:33
 msgctxt "PartPage"
 msgid "Delete “{}” and its row counter?"
 msgstr "„{}“ und seinen Reihenzähler löschen?"
@@ -2057,17 +2057,17 @@ msgctxt "YarnLinePage"
 msgid "Edit notes"
 msgstr "Notizen bearbeiten"
 
-#: ui/app.slint:664
+#: ui/app.slint:667
 msgctxt "IncomingPdfSheet"
 msgid "Open PDF"
 msgstr "PDF öffnen"
 
-#: ui/app.slint:665
+#: ui/app.slint:668
 msgctxt "IncomingPdfSheet"
 msgid "New project"
 msgstr "Neues Projekt"
 
-#: ui/app.slint:684
+#: ui/app.slint:687
 msgctxt "IncomingPdfSheet"
 msgid "Add to a project"
 msgstr "Zu einem Projekt hinzufügen"
@@ -2122,12 +2122,12 @@ msgstr ""
 "Halte ein Projekt gedrückt, um es zu verschieben oder auf einen Ordner zu "
 "ziehen."
 
-#: ui/pages/pdf.slint:15
+#: ui/pages/pdf.slint:16
 msgctxt "PartMenu"
 msgid "{} · row {} of {}"
 msgstr "{} · Reihe {} von {}"
 
-#: ui/pages/pdf.slint:15
+#: ui/pages/pdf.slint:16
 msgctxt "PartMenu"
 msgid "{} · row {}"
 msgstr "{} · Reihe {}"
@@ -2302,27 +2302,27 @@ msgctxt "ProjectPage"
 msgid "Track time"
 msgstr "Zeit erfassen"
 
-#: ui/app.slint:24
+#: ui/app.slint:25
 msgctxt "MainNavigation"
 msgid "Patterns"
 msgstr "Anleitungen"
 
-#: ui/app.slint:247
+#: ui/app.slint:248
 msgctxt "ProjectDialog"
 msgid "New pattern"
 msgstr "Neue Anleitung"
 
-#: ui/app.slint:322
+#: ui/app.slint:323
 msgctxt "ProjectDialog"
 msgid "From the library"
 msgstr "Aus der Bibliothek"
 
-#: ui/app.slint:338
+#: ui/app.slint:339
 msgctxt "ProjectDialog"
 msgid "PDF"
 msgstr "PDF"
 
-#: ui/app.slint:473
+#: ui/app.slint:475
 msgctxt "PartDialog"
 msgid ""
 "Delete “{}” from the pattern and its {} projects, with their row counters?"
@@ -2330,7 +2330,7 @@ msgstr ""
 "„{}“ aus der Anleitung und ihren {} Projekten löschen, mit den "
 "Reihenzählern?"
 
-#: ui/app.slint:502
+#: ui/app.slint:505
 msgctxt "PartDialog"
 msgid ""
 "The part belongs to the pattern: the change applies to all {} projects made "
@@ -2339,7 +2339,7 @@ msgstr ""
 "Das Teil gehört zur Anleitung: Die Änderung gilt für alle {} Projekte "
 "daraus."
 
-#: ui/app.slint:670
+#: ui/app.slint:673
 msgctxt "IncomingPdfSheet"
 msgid ""
 "Create a new project with “{}”, keep it in the pattern library for later, or"
@@ -2348,24 +2348,24 @@ msgstr ""
 "Starte ein neues Projekt mit „{}“, leg es für später in die Bibliothek oder "
 "füge es einem Projekt hinzu."
 
-#: ui/app.slint:671
+#: ui/app.slint:674
 msgctxt "IncomingPdfSheet"
 msgid ""
 "Create a new project with “{}”, or keep it in the pattern library for later."
 msgstr ""
 "Starte ein neues Projekt mit „{}“ oder leg es für später in die Bibliothek."
 
-#: ui/app.slint:678
+#: ui/app.slint:681
 msgctxt "IncomingPdfSheet"
 msgid "Save as pattern"
 msgstr "Als Anleitung speichern"
 
-#: ui/app.slint:690
+#: ui/app.slint:693
 msgctxt "IncomingPdfSheet"
 msgid "Replaces its PDF"
 msgstr "Ersetzt sein PDF"
 
-#: ui/pages/part.slint:31
+#: ui/pages/part.slint:32
 msgctxt "PartPage"
 msgid ""
 "Delete “{}” from the pattern and its {} projects, with their row counters?"
@@ -2683,7 +2683,7 @@ msgctxt "ProjectPage"
 msgid "Remove PDF"
 msgstr "PDF entfernen"
 
-#: ui/app.slint:328
+#: ui/app.slint:329
 msgctxt "ProjectDialog"
 msgid ""
 "Choose a pattern or add a new one there. Without one, the project gets an "
@@ -2734,3 +2734,122 @@ msgstr "Garn"
 msgctxt "MaterialsTabs"
 msgid "Hooks"
 msgstr "Nadeln"
+
+#: ui/reminders.slint:13
+msgctxt "ReminderText"
+msgid "Row {}"
+msgstr "Reihe {}"
+
+#: ui/reminders.slint:28
+msgctxt "ReminderBanner"
+msgid "Reminder: {}"
+msgstr "Erinnerung: {}"
+
+#: ui/reminders.slint:74
+msgctxt "ReminderBanner"
+msgid "Next row: {}"
+msgstr "Nächste Reihe: {}"
+
+#: ui/reminders.slint:75
+msgctxt "ReminderBanner"
+msgid "In {} rows: {}"
+msgstr "In {} Reihen: {}"
+
+#: ui/reminders.slint:158
+msgctxt "ReminderSection"
+msgid "Reminders"
+msgstr "Erinnerungen"
+
+#: ui/reminders.slint:161
+msgctxt "ReminderSection"
+msgid ""
+"Remind yourself at certain rows, e.g. to insert safety eyes or to increase "
+"every 6 rows."
+msgstr ""
+"Lass dich bei bestimmten Reihen erinnern, z. B. an die Sicherheitsaugen oder"
+" an Zunahmen alle 6 Reihen."
+
+#: ui/reminders.slint:219
+msgctxt "ReminderSection"
+msgid "Add reminder"
+msgstr "Erinnerung hinzufügen"
+
+#: ui/pages/pdf.slint:449
+msgctxt "PdfPage"
+msgid "Reminder due"
+msgstr "Erinnerung fällig"
+
+#: ui/reminders.slint:11
+msgctxt "ReminderText"
+msgid "Rows {}, every {} rows"
+msgstr "Reihen {}, alle {} Reihen"
+
+#: ui/reminders.slint:13
+msgctxt "ReminderText"
+msgid "Rows {}"
+msgstr "Reihen {}"
+
+#: ui/reminders.slint:91
+msgctxt "ReminderDialog"
+msgid "Edit reminder"
+msgstr "Erinnerung"
+
+#: ui/reminders.slint:91
+msgctxt "ReminderDialog"
+msgid "New reminder"
+msgstr "Neue Erinnerung"
+
+#: ui/reminders.slint:92
+msgctxt "ReminderDialog"
+msgid "Save"
+msgstr "Speichern"
+
+#: ui/reminders.slint:92
+msgctxt "ReminderDialog"
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: ui/reminders.slint:94
+msgctxt "ReminderDialog"
+msgid "Delete reminder"
+msgstr "Erinnerung löschen"
+
+#: ui/reminders.slint:123
+msgctxt "ReminderDialog"
+msgid "Delete this reminder?"
+msgstr "Diese Erinnerung löschen?"
+
+#: ui/reminders.slint:131
+msgctxt "ReminderDialog"
+msgid "Reminder"
+msgstr "Erinnerung"
+
+#: ui/reminders.slint:132
+msgctxt "ReminderDialog"
+msgid "Reminder, e.g. Insert safety eyes"
+msgstr "Erinnerung, z. B. Sicherheitsaugen einsetzen"
+
+#: ui/reminders.slint:138
+msgctxt "ReminderDialog"
+msgid "Rows"
+msgstr "Reihen"
+
+#: ui/reminders.slint:139
+msgctxt "ReminderDialog"
+msgid "Rows, e.g. 12 or 7-12 or 4-"
+msgstr "Reihen, z. B. 12 oder 7-12 oder 4-"
+
+#: ui/reminders.slint:140
+msgctxt "ReminderDialog"
+msgid "Rows like 12, 3, 8 or 7-12; 4- means from row 4 on"
+msgstr "Reihen wie 12, 3, 8 oder 7-12; 4- heißt ab Reihe 4"
+
+#: ui/reminders.slint:144
+msgctxt "ReminderDialog"
+msgid "Every … rows (optional)"
+msgstr "Alle … Reihen (optional)"
+
+#: ui/reminders.slint:145
+msgctxt "ReminderDialog"
+msgid "Every … rows, e.g. 6 (optional)"
+msgstr "Alle … Reihen, z. B. 6 (optional)"

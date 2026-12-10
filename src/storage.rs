@@ -997,8 +997,8 @@ mod tests {
     #[ignore = "writes a fixture for a release"]
     fn write_golden_backup() {
         use crate::model::{
-            Appearance, HookSpec, ProjectSort, Status, StatusFilter, YarnLineSpec, YarnSpec,
-            YarnUnit,
+            Appearance, HookSpec, ProjectSort, Reminder, Status, StatusFilter, YarnLineSpec,
+            YarnSpec, YarnUnit,
         };
         let out = std::env::var_os("GOLDEN_OUT").expect("GOLDEN_OUT");
         let dir = tempfile::tempdir().unwrap();
@@ -1018,6 +1018,10 @@ mod tests {
                     name: "Leg",
                     row_goal: Some(12),
                     quantity: 4,
+                    reminders: Some(&[
+                        Reminder::new("3-9", Some(3), "Increase").unwrap(),
+                        Reminder::new("12", None, "Stuff the leg").unwrap(),
+                    ]),
                 },
                 now,
             )

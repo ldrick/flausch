@@ -333,6 +333,16 @@ public class FlauschHelper {
         });
     }
 
+    /** A longer vibration when a row reminder is due, unless touch feedback is off in the system settings. */
+    public void reminderFeedback() {
+        mActivity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                mActivity.getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            }
+        });
+    }
+
     /** Dark status and navigation bar icons on a light background, light icons otherwise. */
     @SuppressWarnings("deprecation")
     public void setLightSystemBars(final boolean light) {

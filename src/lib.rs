@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use slint::{ComponentHandle, Image, Model, ModelRc, VecModel};
+use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 
 use model::{
     HookSpec, Library, PartSpec, PatternPdf, Pdf, Settings, YarnLineSpec, YarnSpec, YarnUnit,
@@ -95,6 +95,7 @@ pub fn start(app: &App, data_dir: PathBuf) -> Result<(), slint::PlatformError> {
         incoming: None,
         new_pdf: None,
         new_parts: Vec::new(),
+        reminders: Vec::new(),
         decimal_comma: false,
         last_back: None,
         from_drawer: None,
@@ -257,6 +258,17 @@ fn connect(app: &App) {
     store.on_query_changed(|| {
         with(|c| c.refresh());
     });
+    connect_parts(&store);
+    connect_pdf_and_settings(&store);
+    connect_patterns(&store);
+    connect_photos(&store);
+    connect_time(&store);
+    connect_materials(&store);
+}
+
+/// The pattern library.
+/// Parts, their reminders and the row counter.
+fn connect_parts(store: &Store) {
     store.on_select_part(|id| {
         with(|c| c.select_part(id as u64));
     });
@@ -271,6 +283,18 @@ fn connect(app: &App) {
     });
     store.on_edit_part(|part, form| {
         with(|c| c.edit_part(part as u64, &form));
+    });
+    store.on_edit_reminders(|part| {
+        with(|c| c.edit_reminders(part as u64));
+    });
+    store.on_add_reminder(|form| {
+        with(|c| c.add_reminder(&form));
+    });
+    store.on_edit_reminder(|index, form| {
+        with(|c| c.edit_reminder(index as usize, &form));
+    });
+    store.on_remove_reminder(|index| {
+        with(|c| c.remove_reminder(index as usize));
     });
     store.on_delete_part(|part| {
         with(|c| c.delete_part(part as u64));
@@ -287,14 +311,8 @@ fn connect(app: &App) {
     store.on_next_piece(|| {
         with(|c| c.count(Library::next_piece));
     });
-    connect_pdf_and_settings(&store);
-    connect_patterns(&store);
-    connect_photos(&store);
-    connect_time(&store);
-    connect_materials(&store);
 }
 
-/// The pattern library.
 fn connect_patterns(store: &Store) {
     store.on_pattern_query_changed(|| {
         with(|c| c.refresh());
@@ -428,6 +446,7 @@ fn connect_materials(store: &Store) {
     });
     store.on_us_hook_size(|text| us_size(parse_hook_size(&text)));
     store.on_valid_number(|kind, text| valid_number(kind, &text));
+    store.on_valid_rows(|text| model::parse_rows(&text).is_some());
     store.on_time_section(|text, minutes| time_section(&text, minutes).into());
 }
 
@@ -614,6 +633,8 @@ struct Controller {
     new_pdf: Option<(String, String)>,
     /// Parts added in the new project form.
     new_parts: Vec<PartForm>,
+    /// The reminders of the part dialog until it saves them.
+    reminders: Vec<model::Reminder>,
     /// The language writes decimals with a comma (German).
     decimal_comma: bool,
     last_back: Option<Instant>,
@@ -885,8 +906,13 @@ impl Controller {
         store.set_abbreviations(ModelRc::new(VecModel::from(items)));
     }
 
-    /// Closes the library over the new project form, or the new pattern form over that.
-    fn close_pattern_overlay(&mut self, store: &Store) -> bool {
+    /// Closes a sheet over another one: the reminder over the part dialog, the library over the new project form, or
+    /// the new pattern form over that.
+    fn close_overlay(&mut self, store: &Store) -> bool {
+        if store.get_reminder_open() {
+            store.set_reminder_open(false);
+            return true;
+        }
         if store.get_new_pattern_open() {
             store.set_new_pattern_open(false);
             self.discard_new_pdf();
@@ -913,7 +939,7 @@ impl Controller {
         }
         let app = self.app();
         let store = app.global::<Store>();
-        if self.close_pattern_overlay(&store) {
+        if self.close_overlay(&store) {
             self.last_back = Some(now);
             return true;
         }
@@ -1332,7 +1358,8 @@ impl Controller {
             self.library.set_pattern_pdf(id, Some(pdf), now);
         }
         for form in std::mem::take(&mut self.new_parts) {
-            self.library.add_pattern_part(id, &part_spec(&form), now);
+            self.library
+                .add_pattern_part(id, &part_spec(&form, &[]), now);
         }
         self.discard_new_project();
         self.save();
@@ -1858,7 +1885,7 @@ impl Controller {
             let Some(pattern) = self.pattern else { return };
             if self
                 .library
-                .add_pattern_part(pattern, &part_spec(form), now())
+                .add_pattern_part(pattern, &part_spec(form, &self.reminders), now())
                 .is_some()
             {
                 self.save();
@@ -1868,7 +1895,10 @@ impl Controller {
         }
         let Some(id) = self.current else { return };
         // Stay on the project screen; the new part becomes the one being worked on.
-        if let Some(part) = self.library.add_part(id, &part_spec(form), now()) {
+        if let Some(part) = self
+            .library
+            .add_part(id, &part_spec(form, &self.reminders), now())
+        {
             self.save();
             self.select_part(part);
         }
@@ -1881,13 +1911,80 @@ impl Controller {
         if self.screen() == Screen::Pattern {
             let Some(pattern) = self.pattern else { return };
             self.library
-                .edit_pattern_part(pattern, part, &part_spec(form), now());
+                .edit_pattern_part(pattern, part, &part_spec(form, &self.reminders), now());
         } else {
             let Some(id) = self.current else { return };
-            self.library.edit_part(id, part, &part_spec(form), now());
+            self.library
+                .edit_part(id, part, &part_spec(form, &self.reminders), now());
         }
         self.save();
         self.refresh();
+    }
+
+    /// Starts the reminders of the part dialog with those of a part (on the pattern page, of the pattern), or none
+    /// for a new part (id 0).
+    fn edit_reminders(&mut self, part: u64) {
+        let pattern = if self.screen() == Screen::Pattern {
+            self.pattern
+        } else {
+            self.current
+                .and_then(|id| self.library.get(id))
+                .map(|p| p.pattern)
+        };
+        self.app().global::<Store>().set_reminder_open(false);
+        self.reminders = pattern
+            .and_then(|id| self.library.pattern(id))
+            .and_then(|p| p.parts.iter().find(|p| p.id == part))
+            .map_or_else(Vec::new, |p| p.reminders.clone());
+        self.show_reminders();
+    }
+
+    fn add_reminder(&mut self, form: &ReminderForm) {
+        let reminder = model::Reminder::new(&form.rows, parse_number(&form.every), &form.text);
+        if let Some(reminder) = reminder.filter(|_| self.reminders.len() < model::MAX_REMINDERS) {
+            self.insert_reminder(reminder);
+        }
+    }
+
+    /// Changes a reminder of the dialog; it moves to the place of its new first row.
+    fn edit_reminder(&mut self, index: usize, form: &ReminderForm) {
+        let reminder = model::Reminder::new(&form.rows, parse_number(&form.every), &form.text);
+        if let Some(reminder) = reminder.filter(|_| index < self.reminders.len()) {
+            self.reminders.remove(index);
+            self.insert_reminder(reminder);
+        }
+    }
+
+    /// Sorted by the first row, after those with the same one.
+    fn insert_reminder(&mut self, reminder: model::Reminder) {
+        let at = self
+            .reminders
+            .partition_point(|r| r.first() <= reminder.first());
+        self.reminders.insert(at, reminder);
+        self.show_reminders();
+    }
+
+    fn remove_reminder(&mut self, index: usize) {
+        if index < self.reminders.len() {
+            self.reminders.remove(index);
+            self.show_reminders();
+        }
+    }
+
+    fn show_reminders(&self) {
+        let items: Vec<ReminderItem> = self
+            .reminders
+            .iter()
+            .map(|r| ReminderItem {
+                rows: r.rows.as_str().into(),
+                single: r.single(),
+                every: r.every.unwrap_or(0) as i32,
+                text: r.text.as_str().into(),
+            })
+            .collect();
+        self.app()
+            .global::<Store>()
+            .set_part_reminders(ModelRc::new(VecModel::from(items)));
     }
 
     fn delete_part(&mut self, part: u64) {
@@ -1917,7 +2014,20 @@ impl Controller {
         let Some((id, part)) = self.active_part().filter(|_| self.reading.is_none()) else {
             return;
         };
+        let row = |library: &Library| library.get(id)?.part(part).map(|p| p.row);
+        let before = row(&self.library);
         if op(&mut self.library, id, part, now()).is_some() {
+            // Reaching a row with a reminder vibrates (counting back to one doesn't).
+            let reached = self
+                .library
+                .get(id)
+                .and_then(|p| p.part(part))
+                .is_some_and(|p| {
+                    before.is_some_and(|b| p.row > b) && !p.due_reminders().is_empty()
+                });
+            if reached && self.settings.haptics {
+                platform::reminder_feedback();
+            }
             self.save();
             self.refresh();
         }
@@ -2854,14 +2964,17 @@ fn limits(decimal_comma: bool) -> Limits {
         short_name: model::SHORT_NAME as i32,
         color_code: model::CODE_LEN as i32,
         notes: model::NOTES_LEN as i32,
+        reminder: model::REMINDER_LEN as i32,
+        reminders: model::MAX_REMINDERS as i32,
     }
 }
 
-fn part_spec(form: &PartForm) -> PartSpec<'_> {
+fn part_spec<'a>(form: &'a PartForm, reminders: &'a [model::Reminder]) -> PartSpec<'a> {
     PartSpec {
         name: &form.name,
         row_goal: parse_number(&form.rows),
         quantity: parse_number(&form.quantity).unwrap_or(1),
+        reminders: Some(reminders),
     }
 }
 
@@ -3058,6 +3171,7 @@ fn pdf_name(title: &str) -> &str {
 
 fn part_item(part: &model::Part) -> PartItem {
     let piece = part.pieces_done + 1;
+    let next = part.upcoming_reminders();
     PartItem {
         id: part.id as i32,
         name: part.name.as_str().into(),
@@ -3072,6 +3186,22 @@ fn part_item(part: &model::Part) -> PartItem {
         piece: piece as i32,
         can_next_piece: part.can_start_next_piece(),
         at_last_row: part.row >= part.last_row(),
+        reminders: ModelRc::new(VecModel::from(
+            part.due_reminders()
+                .iter()
+                .map(|r| SharedString::from(r.text.as_str()))
+                .collect::<Vec<_>>(),
+        )),
+        next_reminder: next
+            .as_ref()
+            .map_or_else(String::new, |(_, rs)| {
+                rs.iter()
+                    .map(|r| r.text.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" · ")
+            })
+            .into(),
+        next_in: next.map_or(0, |(row, _)| (row - part.row) as i32),
     }
 }
 

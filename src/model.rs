@@ -26,6 +26,12 @@ pub const SHORT_NAME: usize = 40;
 pub const CODE_LEN: usize = 20;
 /// Characters of notes.
 pub const NOTES_LEN: usize = 5000;
+/// Characters of the text of a row reminder.
+pub const REMINDER_LEN: usize = 100;
+/// Row reminders per part.
+pub const MAX_REMINDERS: usize = 50;
+/// How many rows ahead the next reminder is announced.
+pub const REMINDER_AHEAD: u32 = 3;
 /// Hours of time tracked or planned for a project.
 pub const MAX_HOURS: u64 = 999;
 
@@ -105,12 +111,151 @@ impl Pdf {
     }
 }
 
-/// What the part dialog sets. A `quantity` of 0 counts as 1.
+/// What the part dialog sets. A `quantity` of 0 counts as 1; `reminders` of `None` keeps those the part has.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct PartSpec<'a> {
     pub name: &'a str,
     pub row_goal: Option<u32>,
     pub quantity: u32,
+    pub reminders: Option<&'a [Reminder]>,
+}
+
+/// A note at certain rows of a part, e.g. "insert safety eyes" at row 12 or "increase" every 6 rows from row 4. It
+/// is due when the counter shows one of its rows, in every piece of the part.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Reminder {
+    /// The rows as in a print dialog, written like `format_rows`: "12", "7-12", "3, 8, 15" or "4-" (from row 4 on).
+    /// Reminders without (from development builds) are dropped on load.
+    #[serde(default)]
+    pub rows: String,
+    /// Only every so many rows of each range, counted from its start: "4-" every 6 is 4, 10, 16 …
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub every: Option<u32>,
+    #[serde(default)]
+    pub text: String,
+}
+
+/// A range of rows; `None` as the end means no end.
+type RowRange = (u32, Option<u32>);
+
+/// Ranges at most.
+const MAX_ROW_RANGES: usize = 50;
+
+/// Reads rows as typed in a print dialog: numbers and ranges ("7-12", "4-" from row 4 on) separated by commas or
+/// semicolons, any spaces, "–" for "-". `None` if anything else is in it, a number is out of `1..=MAX_ROWS`, a range
+/// ends before it starts, or there is no row at all.
+pub fn parse_rows(text: &str) -> Option<Vec<RowRange>> {
+    let number = |text: &str| {
+        text.trim()
+            .parse::<u32>()
+            .ok()
+            .filter(|n| (1..=MAX_ROWS).contains(n))
+    };
+    let mut ranges = Vec::new();
+    for part in text
+        .split([',', ';'])
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+    {
+        let range = match part.split_once(['-', '–', '—']) {
+            None => {
+                let row = number(part)?;
+                (row, Some(row))
+            }
+            Some((from, to)) => {
+                let from = number(from)?;
+                let to = if to.trim().is_empty() {
+                    None
+                } else {
+                    Some(number(to)?).filter(|to| *to >= from)?.into()
+                };
+                (from, to)
+            }
+        };
+        ranges.push(range);
+    }
+    ranges.sort_unstable();
+    ranges.dedup();
+    (!ranges.is_empty() && ranges.len() <= MAX_ROW_RANGES).then_some(ranges)
+}
+
+/// Rows written the same way every time: "3, 7-12, 20-".
+fn format_rows(ranges: &[RowRange]) -> String {
+    ranges
+        .iter()
+        .map(|range| match range {
+            (from, Some(to)) if from == to => from.to_string(),
+            (from, Some(to)) => format!("{from}-{to}"),
+            (from, None) => format!("{from}-"),
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+impl Reminder {
+    /// A reminder within the limits, or `None` without a text or with rows `parse_rows` doesn't take.
+    pub fn new(rows: &str, every: Option<u32>, text: &str) -> Option<Self> {
+        let text = clean_name(text, REMINDER_LEN);
+        let ranges = parse_rows(rows)?;
+        if text.is_empty() {
+            return None;
+        }
+        Some(Self {
+            rows: format_rows(&ranges),
+            // Every row is the same as none.
+            every: every.filter(|n| *n > 1).map(|n| n.min(MAX_ROWS)),
+            text,
+        })
+    }
+
+    fn ranges(&self) -> Vec<RowRange> {
+        parse_rows(&self.rows).unwrap_or_default()
+    }
+
+    /// The first row, for sorting.
+    pub fn first(&self) -> u32 {
+        self.ranges().first().map_or(0, |r| r.0)
+    }
+
+    /// Only a single row, e.g. "12".
+    pub fn single(&self) -> bool {
+        matches!(self.ranges().as_slice(), [(from, Some(to))] if from == to)
+    }
+
+    /// Whether the counter showing `row` should remind of it.
+    pub fn due(&self, row: u32) -> bool {
+        let step = self.every.unwrap_or(1);
+        self.ranges().iter().any(|&(from, to)| {
+            row >= from && to.is_none_or(|to| row <= to) && (row - from).is_multiple_of(step)
+        })
+    }
+
+    /// The first row after `row` it is due at.
+    pub fn next(&self, row: u32) -> Option<u32> {
+        let step = self.every.unwrap_or(1);
+        self.ranges()
+            .iter()
+            .filter_map(|&(from, to)| {
+                let next = if row < from {
+                    from
+                } else {
+                    from + ((row - from) / step + 1) * step
+                };
+                (next <= to.unwrap_or(MAX_ROWS)).then_some(next)
+            })
+            .min()
+    }
+}
+
+/// The reminders of a part within the limits, sorted by their first row.
+fn clean_reminders(reminders: &[Reminder]) -> Vec<Reminder> {
+    let mut clean: Vec<Reminder> = reminders
+        .iter()
+        .filter_map(|r| Reminder::new(&r.rows, r.every, &r.text))
+        .take(MAX_REMINDERS)
+        .collect();
+    clean.sort_by_key(Reminder::first);
+    clean
 }
 
 impl<'a> PartSpec<'a> {
@@ -184,6 +329,8 @@ pub struct PatternPart {
     /// How many times the part is made, e.g. 4 legs.
     #[serde(default = "one", skip_serializing_if = "is_one")]
     pub quantity: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reminders: Vec<Reminder>,
 }
 
 impl PatternPart {
@@ -193,6 +340,7 @@ impl PatternPart {
             name: String::new(),
             row_goal: None,
             quantity: 1,
+            reminders: Vec::new(),
         };
         part.edit(spec);
         part
@@ -202,6 +350,9 @@ impl PatternPart {
         self.name = clean_name(spec.name, SHORT_NAME);
         self.row_goal = spec.row_goal.filter(|g| *g > 0).map(|g| g.min(MAX_ROWS));
         self.quantity = spec.quantity.clamp(1, MAX_PIECES);
+        if let Some(reminders) = spec.reminders {
+            self.reminders = clean_reminders(reminders);
+        }
     }
 
     fn spec(&self) -> PartSpec<'_> {
@@ -209,6 +360,7 @@ impl PatternPart {
             name: &self.name,
             row_goal: self.row_goal,
             quantity: self.quantity,
+            reminders: Some(&self.reminders),
         }
     }
 }
@@ -261,6 +413,9 @@ pub struct Part {
     /// Pieces finished so far; `row` counts the piece after them.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub pieces_done: u32,
+    /// Saved in the pattern.
+    #[serde(default, skip_serializing)]
+    pub reminders: Vec<Reminder>,
 }
 
 impl Part {
@@ -272,6 +427,7 @@ impl Part {
             row_goal: None,
             quantity: 1,
             pieces_done: 0,
+            reminders: Vec::new(),
         };
         part.edit(spec);
         part
@@ -283,6 +439,9 @@ impl Part {
         self.quantity = spec.quantity.clamp(1, MAX_PIECES);
         self.pieces_done = self.pieces_done.min(self.quantity - 1);
         self.row = self.row.min(self.last_row());
+        if let Some(reminders) = spec.reminders {
+            self.reminders = clean_reminders(reminders);
+        }
     }
 
     fn spec(&self) -> PartSpec<'_> {
@@ -290,7 +449,27 @@ impl Part {
             name: &self.name,
             row_goal: self.row_goal,
             quantity: self.quantity,
+            reminders: Some(&self.reminders),
         }
+    }
+
+    /// The reminders due at the current row.
+    pub fn due_reminders(&self) -> Vec<&Reminder> {
+        self.reminders.iter().filter(|r| r.due(self.row)).collect()
+    }
+
+    /// The next row with a reminder that isn't due now, at most `REMINDER_AHEAD` rows ahead and not past the
+    /// counter's end, and those reminders.
+    pub fn upcoming_reminders(&self) -> Option<(u32, Vec<&Reminder>)> {
+        let last = self.last_row().min(self.row + REMINDER_AHEAD);
+        // One due now is already shown, e.g. through a range like "6-8".
+        let ahead: Vec<&Reminder> = self.reminders.iter().filter(|r| !r.due(self.row)).collect();
+        let next = ahead
+            .iter()
+            .filter_map(|r| r.next(self.row))
+            .filter(|row| *row <= last)
+            .min()?;
+        Some((next, ahead.into_iter().filter(|r| r.due(next)).collect()))
     }
 
     /// The counter stops here: at the goal, or at `MAX_ROWS` without one.
@@ -1049,10 +1228,12 @@ impl Library {
         for pattern in &mut self.patterns {
             pattern.name = clean_name(&pattern.name, LONG_NAME);
             for part in &mut pattern.parts {
-                let name = part.name.clone();
+                let (name, reminders) = (part.name.clone(), part.reminders.clone());
                 part.edit(&PartSpec {
                     name: &name,
-                    ..part.spec()
+                    row_goal: part.row_goal,
+                    quantity: part.quantity,
+                    reminders: Some(&reminders),
                 });
             }
         }
@@ -3286,6 +3467,194 @@ mod tests {
         }
         lib.increment(id, free, 7);
         assert_eq!(lib.get(id).unwrap().progress(), (15, 30));
+    }
+
+    #[test]
+    fn rows_are_read_like_in_a_print_dialog() {
+        assert_eq!(parse_rows("12"), Some(vec![(12, Some(12))]));
+        assert_eq!(
+            parse_rows(" 20- ; 3,7 – 12, 3,"),
+            Some(vec![(3, Some(3)), (7, Some(12)), (20, None)])
+        );
+        for wrong in [
+            "", " , ", "0", "1000", "12-7", "a", "3-4-5", "-4", "1.5", "4 6",
+        ] {
+            assert_eq!(parse_rows(wrong), None, "{wrong:?}");
+        }
+        let many = (1..=51)
+            .map(|n| n.to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+        assert_eq!(parse_rows(&many), None, "too many ranges");
+    }
+
+    #[test]
+    fn reminders_are_due_at_their_rows() {
+        let rows = |r: &Reminder| (1..=30).filter(|row| r.due(*row)).collect::<Vec<_>>();
+        let once = Reminder::new("12", None, " Insert  eyes ").unwrap();
+        assert_eq!(
+            (once.rows.as_str(), once.text.as_str()),
+            ("12", "Insert eyes")
+        );
+        assert!(once.single());
+        assert_eq!(rows(&once), [12]);
+        assert_eq!(
+            (once.next(0), once.next(11), once.next(12)),
+            (Some(12), Some(12), None)
+        );
+
+        let list = Reminder::new("9 ,7-8, 25-", Some(1), "18 sc").unwrap();
+        assert_eq!((list.rows.as_str(), list.every), ("7-8, 9, 25-", None));
+        assert!(!list.single());
+        assert_eq!(rows(&list), [7, 8, 9, 25, 26, 27, 28, 29, 30]);
+        assert_eq!((list.next(9), list.next(30)), (Some(25), Some(31)));
+
+        let repeat = Reminder::new("4-", Some(6), "Increase").unwrap();
+        assert_eq!(rows(&repeat), [4, 10, 16, 22, 28]);
+        assert_eq!(
+            (repeat.next(3), repeat.next(4), repeat.next(9)),
+            (Some(4), Some(10), Some(10))
+        );
+        let until = Reminder::new("4-20, 25", Some(6), "Increase").unwrap();
+        assert_eq!(rows(&until), [4, 10, 16, 25]);
+        assert_eq!(until.next(16), Some(25));
+        assert_eq!(until.next(25), None);
+
+        // Within a range, only what isn't due now is announced.
+        let part = Part {
+            row: 6,
+            row_goal: Some(10),
+            reminders: vec![
+                Reminder::new("6-8", None, "Stripes").unwrap(),
+                Reminder::new("7", None, "Eyes").unwrap(),
+            ],
+            ..Part::new(1, &PartSpec::new("Kopf", None))
+        };
+        let upcoming = part.upcoming_reminders().unwrap();
+        assert_eq!(
+            (upcoming.0, upcoming.1[0].text.as_str(), upcoming.1.len()),
+            (7, "Eyes", 1)
+        );
+
+        assert_eq!(Reminder::new("12", None, " "), None, "no text");
+        assert_eq!(
+            Reminder::new("12-11", None, "x"),
+            None,
+            "ends before it starts"
+        );
+        let long = Reminder::new("5", Some(5000), &"x".repeat(200)).unwrap();
+        assert_eq!(long.every, Some(MAX_ROWS));
+        assert_eq!(long.text.chars().count(), REMINDER_LEN);
+    }
+
+    #[test]
+    fn reminders_of_development_builds_are_dropped() {
+        let mut lib = Library::default();
+        let id = lib.create("Hase", 1);
+        let reminders = [Reminder::new("2", None, "Eyes").unwrap()];
+        let spec = PartSpec {
+            reminders: Some(&reminders),
+            ..PartSpec::new("Kopf", None)
+        };
+        let head = lib.add_part(id, &spec, 2).unwrap();
+        let json = serde_json::to_string(&lib)
+            .unwrap()
+            .replace(r#""rows":"2""#, r#""row":2"#);
+        let mut lib: Library = serde_json::from_str(&json).unwrap();
+        lib.migrate();
+        assert_eq!(lib.get(id).unwrap().part(head).unwrap().reminders, []);
+    }
+
+    #[test]
+    fn reminders_belong_to_the_pattern_and_count_in_every_piece() {
+        let mut lib = Library::default();
+        let first = lib.create("Hase", 1);
+        let reminders = [
+            Reminder::new("4-", Some(2), "Increase").unwrap(),
+            Reminder::new("2", None, "Eyes").unwrap(),
+        ];
+        let spec = PartSpec {
+            quantity: 2,
+            reminders: Some(&reminders),
+            ..PartSpec::new("Ohr", Some(6))
+        };
+        let ear = lib.add_part(first, &spec, 2).unwrap();
+        let second = lib.make_again(first, 3).unwrap();
+        let part = |lib: &Library, id| lib.get(id).unwrap().part(ear).unwrap().clone();
+        assert_eq!(
+            part(&lib, second).reminders[0].text,
+            "Eyes",
+            "sorted by row"
+        );
+
+        let texts = |part: &Part| {
+            part.due_reminders()
+                .iter()
+                .map(|r| r.text.clone())
+                .collect::<Vec<_>>()
+        };
+        let upcoming = |part: &Part| {
+            part.upcoming_reminders()
+                .map(|(row, rs)| (row, rs.iter().map(|r| r.text.clone()).collect::<Vec<_>>()))
+        };
+        assert_eq!(
+            upcoming(&part(&lib, first)),
+            Some((2, vec!["Eyes".to_string()]))
+        );
+        lib.increment(first, ear, 4);
+        lib.increment(first, ear, 4);
+        assert_eq!(texts(&part(&lib, first)), ["Eyes"]);
+        assert_eq!(
+            upcoming(&part(&lib, first)),
+            Some((4, vec!["Increase".to_string()]))
+        );
+        lib.increment(first, ear, 4);
+        lib.increment(first, ear, 4);
+        assert_eq!(texts(&part(&lib, first)), ["Increase"]);
+        assert_eq!(
+            upcoming(&part(&lib, first)),
+            None,
+            "due now, so not announced again"
+        );
+        lib.increment(first, ear, 4);
+        lib.increment(first, ear, 4);
+        assert_eq!(upcoming(&part(&lib, first)), None, "not past the goal");
+        // The next piece starts over.
+        lib.next_piece(first, ear, 5);
+        assert_eq!(
+            upcoming(&part(&lib, first)),
+            Some((2, vec!["Eyes".to_string()]))
+        );
+        assert!(
+            texts(&part(&lib, second)).is_empty(),
+            "the other project counts on its own"
+        );
+
+        // Editing without reminders keeps them; an empty list removes them, in every project.
+        lib.edit_part(first, ear, &PartSpec::new("Ohr", Some(6)), 6);
+        assert_eq!(part(&lib, second).reminders.len(), 2);
+        let json = serde_json::to_string(&lib).unwrap();
+        assert_eq!(
+            json.matches("Increase").count(),
+            1,
+            "saved once, in the pattern"
+        );
+        let mut loaded: Library = serde_json::from_str(&json).unwrap();
+        loaded.migrate();
+        assert_eq!(
+            part(&loaded, second).reminders,
+            part(&lib, second).reminders
+        );
+        lib.edit_part(
+            first,
+            ear,
+            &PartSpec {
+                reminders: Some(&[]),
+                ..PartSpec::new("Ohr", Some(6))
+            },
+            7,
+        );
+        assert_eq!(part(&lib, second).reminders, []);
     }
 
     #[test]

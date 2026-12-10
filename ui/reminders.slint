@@ -1,0 +1,228 @@
+// Row reminders of a part: shown at the counter, edited in the part dialog.
+import { Theme } from "theme.slint";
+import { NumberKind, ReminderItem, Store } from "store.slint";
+import { ButtonKind, Card, DeleteQuestion, Field, Icon, NumberHint, PillButton, SectionTitle, Sheet, StateLayer } from "components.slint";
+import { MaterialStyleMetrics, MaterialTypography } from "@material";
+
+export global ReminderText {
+    // "Row 12", "Rows 3, 7-12" or "Rows 4-, every 6 rows".
+    public pure function rows(reminder: ReminderItem) -> string {
+        if reminder.every > 1 {
+            return @tr("Rows {}, every {} rows", reminder.rows, reminder.every);
+        }
+        return reminder.single ? @tr("Row {}", reminder.rows) : @tr("Rows {}", reminder.rows);
+    }
+}
+
+// What the counter reminds of: the reminders due at the current row, prominent, and the next ones a few rows ahead.
+// Empty without either.
+export component ReminderBanner inherits VerticalLayout {
+    in property <bool> compact;
+
+    spacing: MaterialStyleMetrics.spacing_8;
+
+    for reminder in Store.part.reminders: Rectangle {
+        background: Theme.accent-soft;
+        border-radius: MaterialStyleMetrics.border_radius_12;
+        accessible-role: text;
+        accessible-label: @tr("Reminder: {}", reminder);
+        // TalkBack reads it out once the counter reaches its row.
+        accessible-live-region: polite;
+
+        HorizontalLayout {
+            padding: root.compact ? MaterialStyleMetrics.padding_8 : MaterialStyleMetrics.padding_12;
+            padding-left: MaterialStyleMetrics.padding_16;
+            spacing: MaterialStyleMetrics.spacing_12;
+
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    source: @image-url("icons/bell-filled.svg");
+                    color: Theme.on-accent-soft;
+                }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: reminder;
+                color: Theme.on-accent-soft;
+                font-size: MaterialTypography.title_medium.font_size;
+                font-weight: MaterialTypography.title_medium.font_weight;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    if Store.part.next-in > 0: HorizontalLayout {
+        padding-left: MaterialStyleMetrics.padding_16;
+        padding-right: MaterialStyleMetrics.padding_16;
+        spacing: MaterialStyleMetrics.spacing_12;
+        accessible-role: text;
+        accessible-label: next.text;
+
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: @image-url("icons/bell.svg");
+                color: Theme.text-muted;
+                width: MaterialStyleMetrics.icon_size_18;
+                height: self.width;
+            }
+        }
+        next := Text {
+            horizontal-stretch: 1;
+            text: Store.part.next-in == 1 ? @tr("Next row: {}", Store.part.next-reminder)
+                : @tr("In {} rows: {}", Store.part.next-in, Store.part.next-reminder);
+            color: Theme.text-muted;
+            font-size: MaterialTypography.body_medium.font_size;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+// Adds a reminder to the part dialog or changes one (`Store.edited-reminder`, -1 for a new one), over that dialog.
+// Like the dialog's other changes, it is saved with the part.
+export component ReminderDialog inherits Sheet {
+    property <bool> editing: Store.edited-reminder >= 0;
+    property <bool> confirm-delete;
+    property <bool> valid: text.text != "" && text.valid && Store.valid-rows(rows.text) && every.valid;
+
+    title: root.editing ? @tr("Edit reminder") : @tr("New reminder");
+    confirm-text: root.editing ? @tr("Save") : @tr("Add");
+    confirm-enabled: root.valid;
+    delete-label: root.editing ? @tr("Delete reminder") : "";
+    cancel => { Store.reminder-open = false; }
+    confirm => { root.submit(); }
+    delete => { root.confirm-delete = true; }
+
+    function submit() {
+        if !root.valid {
+            return;
+        }
+        let form = { rows: rows.text, every: every.text, text: text.text };
+        if root.editing {
+            Store.edit-reminder(Store.edited-reminder, form);
+        } else {
+            Store.add-reminder(form);
+        }
+        Store.reminder-open = false;
+    }
+
+    init => {
+        if root.editing {
+            text.text = Store.part-reminders[Store.edited-reminder].text;
+            rows.text = Store.part-reminders[Store.edited-reminder].rows;
+            every.text = Store.part-reminders[Store.edited-reminder].every > 1 ? Store.part-reminders[Store.edited-reminder].every : "";
+        } else {
+            text.focus-input();
+        }
+    }
+
+    if root.confirm-delete: DeleteQuestion {
+        text: @tr("Delete this reminder?");
+        keep => { root.confirm-delete = false; }
+        delete => {
+            Store.remove-reminder(Store.edited-reminder);
+            Store.reminder-open = false;
+        }
+    }
+    text := Field {
+        label: @tr("Reminder");
+        placeholder: @tr("Reminder, e.g. Insert safety eyes");
+        max-length: Store.limits.reminder;
+        accepted => { rows.focus-input(); }
+    }
+    // Like the pages in a print dialog. Not a number field: the keyboard needs "," and "-".
+    rows := Field {
+        label: @tr("Rows");
+        placeholder: @tr("Rows, e.g. 12 or 7-12 or 4-");
+        error: self.text == "" || Store.valid-rows(self.text) ? "" : @tr("Rows like 12, 3, 8 or 7-12; 4- means from row 4 on");
+        accepted => { every.focus-input(); }
+    }
+    every := Field {
+        label: @tr("Every … rows (optional)");
+        placeholder: @tr("Every … rows, e.g. 6 (optional)");
+        input-type: InputType.number;
+        error: NumberHint.error(NumberKind.rows, self.text);
+        accepted => { root.submit(); }
+    }
+}
+
+// The reminders in the part dialog: a tap on one edits it in `ReminderDialog`, which also adds new ones. Nothing is
+// saved before the part dialog is.
+export component ReminderSection inherits VerticalLayout {
+    spacing: 16px;
+
+    SectionTitle {
+        text: @tr("Reminders");
+    }
+    if Store.part-reminders.length == 0: Text {
+        text: @tr("Remind yourself at certain rows, e.g. to insert safety eyes or to increase every 6 rows.");
+        color: Theme.text-muted;
+        font-size: MaterialTypography.body_medium.font_size;
+        wrap: word-wrap;
+    }
+    // A tap edits the reminder in a sheet, so the card has no chevron (that is for cards that open a page).
+    for reminder[index] in Store.part-reminders: Card {
+        height: max(64px, content.preferred-height);
+        accessible-role: button;
+        accessible-label: reminder.text;
+        accessible-description: ReminderText.rows(reminder);
+        accessible-action-default => { touch.clicked(); }
+
+        StateLayer {
+            border-radius: parent.border-radius;
+            pressed: touch.pressed;
+        }
+        content := HorizontalLayout {
+            padding-left: MaterialStyleMetrics.padding_16;
+            padding-right: MaterialStyleMetrics.padding_16;
+            padding-top: MaterialStyleMetrics.padding_8;
+            padding-bottom: MaterialStyleMetrics.padding_8;
+            spacing: MaterialStyleMetrics.spacing_16;
+
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    source: @image-url("icons/bell.svg");
+                    color: Theme.text-muted;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text {
+                    text: reminder.text;
+                    color: Theme.text;
+                    font-size: MaterialTypography.title_medium.font_size;
+                    font-weight: MaterialTypography.title_medium.font_weight;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: ReminderText.rows(reminder);
+                    color: Theme.text-muted;
+                    font-size: MaterialTypography.body_medium.font_size;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        touch := TouchArea {
+            clicked => {
+                Store.edited-reminder = index;
+                Store.reminder-open = true;
+            }
+        }
+    }
+    PillButton {
+        kind: ButtonKind.secondary;
+        text: @tr("Add reminder");
+        icon: @image-url("icons/plus.svg");
+        has-icon: true;
+        enabled: Store.part-reminders.length < Store.limits.reminders;
+        clicked => {
+            Store.edited-reminder = -1;
+            Store.reminder-open = true;
+        }
+    }
+}

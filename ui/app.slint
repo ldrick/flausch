@@ -6,6 +6,7 @@ import { Card, DeleteQuestion, Field, NumberHint, SectionTitle, Icon, IconButton
 import { ListPage } from "pages/list.slint";
 import { MaterialPicker, PatternCard, ProjectPage, TimeDialog, YarnGramsDialog } from "pages/project.slint";
 import { PartPage } from "pages/part.slint";
+import { ReminderDialog, ReminderSection } from "reminders.slint";
 import { PdfPage } from "pages/pdf.slint";
 import { PhotoPage, PhotosPage } from "pages/photo.slint";
 import { BackupPage, SettingsPage } from "pages/settings.slint";
@@ -466,6 +467,7 @@ component PartDialog inherits Sheet {
             goal.text = Store.edited.goal > 0 ? Store.edited.goal : "";
             quantity.text = Store.edited.quantity > 1 ? Store.edited.quantity : "";
         }
+        Store.edit-reminders(root.editing ? Store.edited.id : 0);
         name.focus-input();
     }
 
@@ -498,6 +500,7 @@ component PartDialog inherits Sheet {
         error: NumberHint.error(NumberKind.pieces, self.text);
         accepted => { root.submit(); }
     }
+    ReminderSection { }
     if root.projects > 1: Text {
         text: @tr("The part belongs to the pattern: the change applies to all {} projects made from it.", root.projects);
         color: Theme.text-muted;
@@ -861,6 +864,10 @@ export component App inherits MaterialWindow {
             if Store.dialog == DialogKind.rename-pattern: PatternNameDialog {
                 bottom-inset: root.safe-area-insets.bottom;
                 done => { root.close-dialog(); }
+            }
+            // Over the part dialog.
+            if Store.reminder-open && (Store.dialog == DialogKind.add-part || Store.dialog == DialogKind.edit-part): ReminderDialog {
+                bottom-inset: root.safe-area-insets.bottom;
             }
             // Over the new project form, and the form of a new pattern over that.
             if Store.pattern-picker-open: PatternPicker { }

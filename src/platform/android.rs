@@ -230,6 +230,17 @@ pub fn tap_feedback() {
     }
 }
 
+/// A longer vibration when a row reminder is due; follows the system's touch feedback setting.
+pub fn reminder_feedback() {
+    let result = with_helper(|env, helper| {
+        env.call_method(helper, jni_str!("reminderFeedback"), jni_sig!("()V"), &[])?;
+        Ok(())
+    });
+    if let Err(e) = result {
+        eprintln!("flausch: cannot vibrate: {e}");
+    }
+}
+
 /// False when Android's "Remove animations" (or an animator duration scale of 0) is on.
 pub fn animations_enabled() -> bool {
     with_helper(|env, helper| {

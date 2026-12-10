@@ -206,6 +206,112 @@ fn the_counter_stops_at_the_goal() {
     assert!(!store(&app).get_part().at_last_row);
 }
 
+/// The text of an element, e.g. a reminder at the counter.
+fn shown(app: &App, label: &str) -> bool {
+    find(app, AccessibleRole::Text, label).is_some()
+}
+
+#[test]
+fn reminders_show_at_their_rows() {
+    // The reminder sheet lies over the part dialog; both have these buttons.
+    let tap_top = |app: &App, label: &str| {
+        topmost(app, AccessibleRole::Button, label).invoke_accessible_default_action();
+        settle();
+    };
+    let (app, dir) = fresh();
+    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    create_project(&app, "Bunny");
+    tap(&app, "Add part");
+    type_into(&app, "Name", "Head");
+    type_into(&app, "Rows (optional)", "12");
+    tap(&app, "Add reminder");
+    assert!(store(&app).get_reminder_open());
+    type_into(&app, "Reminder", "Insert eyes");
+    // Rows as in a print dialog; a range has to end after it starts.
+    type_into(&app, "Rows", "3-2");
+    assert_eq!(
+        field_error(&app, "Rows"),
+        "Rows like 12, 3, 8 or 7-12; 4- means from row 4 on"
+    );
+    tap_top(&app, "Add");
+    assert!(store(&app).get_reminder_open(), "not taken");
+    type_into(&app, "Rows", "3");
+    tap_top(&app, "Add");
+    assert!(!store(&app).get_reminder_open());
+    assert_eq!(store(&app).get_dialog(), DialogKind::AddPart);
+    tap(&app, "Add reminder");
+    type_into(&app, "Reminder", "Increase");
+    type_into(&app, "Rows", "2-");
+    type_into(&app, "Every … rows (optional)", "4");
+    tap_top(&app, "Add");
+    assert_eq!(store(&app).get_part_reminders().row_count(), 2);
+    tap(&app, "Add");
+    assert_eq!(store(&app).get_dialog(), DialogKind::None);
+
+    tap(&app, "Head, row 0 of 12");
+    assert!(!shown(&app, "Reminder: Increase"));
+    tap(&app, "Next row");
+    assert!(shown(&app, "Next row: Increase"));
+    tap(&app, "Next row");
+    assert!(shown(&app, "Reminder: Increase"));
+    assert!(shown(&app, "Next row: Insert eyes"));
+    tap(&app, "Next row");
+    assert!(shown(&app, "Reminder: Insert eyes"));
+    assert!(!shown(&app, "Reminder: Increase"));
+    assert!(shown(&app, "In 3 rows: Increase"));
+    for _ in 0..3 {
+        tap(&app, "Next row");
+    }
+    assert!(shown(&app, "Reminder: Increase"), "every 4 rows from row 2");
+
+    // The part's form lists them; a tap edits one in its sheet, which also deletes it. Saved with the part.
+    tap(&app, "More options");
+    tap(&app, "Edit part");
+    assert_eq!(store(&app).get_part_reminders().row_count(), 2);
+    assert!(shown(&app, "Rows 2-, every 4 rows"));
+    tap(&app, "Insert eyes");
+    assert_eq!(
+        store(&app).get_edited_reminder(),
+        1,
+        "sorted by their first row"
+    );
+    type_into(&app, "Rows", "3, 9");
+    tap_top(&app, "Save");
+    assert!(shown(&app, "Rows 3, 9"));
+    tap(&app, "Increase");
+    tap(&app, "Delete reminder");
+    tap_top(&app, "Delete");
+    assert_eq!(store(&app).get_part_reminders().row_count(), 1);
+    // Back closes the reminder sheet first, then the part dialog without saving.
+    tap(&app, "Insert eyes");
+    go_back(&app);
+    assert!(!store(&app).get_reminder_open());
+    assert_eq!(store(&app).get_dialog(), DialogKind::EditPart);
+    go_back(&app);
+    tap(&app, "More options");
+    tap(&app, "Edit part");
+    assert_eq!(
+        store(&app).get_part_reminders().row_count(),
+        2,
+        "nothing changes without Save"
+    );
+    tap(&app, "Increase");
+    tap(&app, "Delete reminder");
+    tap_top(&app, "Delete");
+    tap(&app, "Save");
+    assert!(!shown(&app, "Reminder: Increase"));
+
+    // They belong to the pattern and are kept.
+    let app = launch(dir.path());
+    settle();
+    tap(&app, "Bunny");
+    tap(&app, "Head, row 6 of 12");
+    tap(&app, "Previous row");
+    tap(&app, "Previous row");
+    tap(&app, "Previous row");
+    assert!(shown(&app, "Reminder: Insert eyes"));
+}
+
 #[test]
 fn forms_keep_to_their_limits() {
     let (app, _dir) = fresh();
