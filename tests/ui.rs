@@ -107,9 +107,9 @@ fn go_back(app: &App) {
 /// Opens a main area from the navigation bar, or the glossary, settings and about from the drawer (☰).
 fn menu(app: &App, label: &str) {
     match label {
-        "Yarn stash" | "Crochet hooks" => {
+        "Yarn" | "Hooks" => {
             tap(app, "Materials");
-            materials(app, label);
+            tap(app, label);
         }
         "Abbreviations" => {
             tap(app, "Menu");
@@ -120,12 +120,6 @@ fn menu(app: &App, label: &str) {
             tap(app, label);
         }
     }
-}
-
-/// Switches materials to the yarn stash or the hooks through the ⋮ menu.
-fn materials(app: &App, label: &str) {
-    tap(app, "More options");
-    tap(app, label);
 }
 
 fn store(app: &App) -> Store<'_> {
@@ -243,7 +237,7 @@ fn forms_keep_to_their_limits() {
     assert_eq!(store(&app).get_parts().row_data(0).unwrap().quantity, 4);
 
     go_back(&app);
-    menu(&app, "Yarn stash");
+    menu(&app, "Yarn");
     tap(&app, "Add yarn");
     type_into(&app, "Grams per skein", "5000");
     assert_eq!(field_error(&app, "Grams per skein"), "From 1 to 1000");
@@ -1043,7 +1037,7 @@ fn the_yarn_stash_keeps_yarn_lines_and_colors() {
     assert!(!store(&app).get_drawer_open());
     assert_eq!(store(&app).get_screen(), Screen::List);
 
-    menu(&app, "Yarn stash");
+    menu(&app, "Yarn");
     assert_eq!(store(&app).get_screen(), Screen::Stash);
     assert!(!store(&app).get_menu_open());
     add_yarn(
@@ -1110,7 +1104,7 @@ fn the_yarn_stash_keeps_yarn_lines_and_colors() {
     app.window().set_size(slint::LogicalSize::new(412., 2000.));
     store(&app).invoke_set_language(Language::En);
     settle();
-    menu(&app, "Yarn stash");
+    menu(&app, "Yarn");
     tap(&app, "Schachenmayr Catania, 4 skeins");
     tap(&app, "Edit Black 112");
     assert_eq!(store(&app).get_dialog(), DialogKind::EditYarn);
@@ -1146,7 +1140,7 @@ fn the_yarn_stash_keeps_yarn_lines_and_colors() {
 fn the_yarn_stash_can_be_searched_and_filtered() {
     let (app, _dir) = fresh();
     app.window().set_size(slint::LogicalSize::new(412., 2000.));
-    menu(&app, "Yarn stash");
+    menu(&app, "Yarn");
     add_yarn(
         &app,
         &[
@@ -1219,7 +1213,7 @@ fn the_yarn_stash_can_be_searched_and_filtered() {
 #[test]
 fn crochet_hooks_get_their_us_size() {
     let (app, dir) = fresh();
-    menu(&app, "Crochet hooks");
+    menu(&app, "Hooks");
     assert_eq!(store(&app).get_screen(), Screen::Hooks);
     tap(&app, "Add hook");
     // A comma works, too, and the form shows the US size while typing.
@@ -1228,6 +1222,9 @@ fn crochet_hooks_get_their_us_size() {
     type_into(&app, "Brand", "Clover");
     type_into(&app, "Type", "Amour");
     tap(&app, "Add");
+    // A short list leaves the tabs at their height (they used to take a share of the free space).
+    let tab = find(&app, AccessibleRole::Tab, "Hooks").unwrap();
+    assert!(tab.size().height < 80.0, "{:?}", tab.size());
 
     tap(&app, "Add hook");
     for size in ["0", "0,4", "31", "3,555", "-3"] {
@@ -1313,7 +1310,7 @@ fn crochet_hooks_get_their_us_size() {
 fn projects_take_yarn_from_the_stash_and_use_hooks() {
     let (app, dir) = fresh();
     app.window().set_size(slint::LogicalSize::new(412., 2000.));
-    menu(&app, "Yarn stash");
+    menu(&app, "Yarn");
     add_yarn(
         &app,
         &[("Yarn", "Catania")],
@@ -1321,7 +1318,7 @@ fn projects_take_yarn_from_the_stash_and_use_hooks() {
     );
     go_back(&app);
     go_back(&app);
-    menu(&app, "Crochet hooks");
+    menu(&app, "Hooks");
     tap(&app, "Add hook");
     type_into(&app, "Size in mm", "3.5");
     tap(&app, "Add");
@@ -1370,7 +1367,7 @@ fn projects_take_yarn_from_the_stash_and_use_hooks() {
     app.window().set_size(slint::LogicalSize::new(412., 2000.));
     store(&app).invoke_set_language(Language::En);
     settle();
-    menu(&app, "Yarn stash");
+    menu(&app, "Yarn");
     tap(&app, "Catania, 3 skeins");
     let color = control(&app, "Edit Rosa").unwrap();
     assert_eq!(
@@ -1408,7 +1405,7 @@ fn yarn_is_counted_in_grams_and_used_up_yarn_is_tucked_away() {
     assert!(store(&app).get_yarn_in_grams());
     go_back(&app);
 
-    menu(&app, "Yarn stash");
+    menu(&app, "Yarn");
     add_yarn(
         &app,
         &[("Yarn", "Paris"), ("Grams per skein", "50")],
@@ -1444,7 +1441,7 @@ fn yarn_is_counted_in_grams_and_used_up_yarn_is_tucked_away() {
     go_back(&app);
 
     // Nothing left: the yarn moves into the collapsed "Used up" section.
-    menu(&app, "Yarn stash");
+    menu(&app, "Yarn");
     assert_eq!(store(&app).get_yarn_lines().row_count(), 0);
     assert_eq!(store(&app).get_used_up_lines().row_count(), 1);
     assert!(!exists(&app, "Paris, 0 g"));
@@ -1484,16 +1481,12 @@ fn the_navigation_bar_and_the_drawer() {
     for (tab, screen) in [
         ("Patterns", Screen::Patterns),
         ("Materials", Screen::Stash),
-        ("Crochet hooks", Screen::Hooks),
-        ("Yarn stash", Screen::Stash),
-        ("Crochet hooks", Screen::Hooks),
+        ("Hooks", Screen::Hooks),
+        ("Yarn", Screen::Stash),
+        ("Hooks", Screen::Hooks),
         ("Projects", Screen::List),
     ] {
-        if tab.contains(' ') {
-            materials(&app, tab);
-        } else {
-            tap(&app, tab);
-        }
+        tap(&app, tab);
         assert_eq!(store(&app).get_screen(), screen);
         assert!(exists(&app, "Menu"), "no Back on a main area");
     }
@@ -1634,24 +1627,16 @@ fn the_navigation_bar_marks_the_open_tab() {
     assert_eq!(store(&app).get_screen(), Screen::Stash);
     assert_eq!(selected("Materials"), Some(true));
     assert_eq!(selected("Projects"), Some(false));
-    // The ⋮ menu checks the current list of materials.
-    let checked = |label| {
-        find(&app, AccessibleRole::Button, label)
-            .unwrap()
-            .accessible_checked()
-    };
-    tap(&app, "More options");
-    assert_eq!(checked("Yarn stash"), Some(true));
-    assert_eq!(checked("Crochet hooks"), Some(false));
-    tap(&app, "Crochet hooks");
+    // Tabs below the top bar switch between the yarn stash and the hooks, without a ⋮ menu.
+    assert!(!exists(&app, "More options"));
+    assert_eq!(selected("Yarn"), Some(true));
+    assert_eq!(selected("Hooks"), Some(false));
+    tap(&app, "Hooks");
     assert_eq!(store(&app).get_screen(), Screen::Hooks);
-    assert!(!store(&app).get_menu_open());
     assert_eq!(selected("Materials"), Some(true));
-    tap(&app, "More options");
-    assert_eq!(checked("Crochet hooks"), Some(true));
-    assert_eq!(checked("Yarn stash"), Some(false));
-    go_back(&app);
-    assert!(!store(&app).get_menu_open());
+    assert_eq!(selected("Hooks"), Some(true));
+    assert_eq!(selected("Yarn"), Some(false));
+    assert!(!exists(&app, "More options"));
     tap(&app, "Projects");
     assert_eq!(store(&app).get_screen(), Screen::List);
     assert_eq!(selected("Projects"), Some(true));

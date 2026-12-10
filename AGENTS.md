@@ -161,7 +161,8 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   No row on it scrolls sideways: a horizontal `Flickable` in a vertical one capped the width of the whole page. The main areas are three tabs of our own Material 3 `NavBar` (`components.slint`,
   `MainNavigation` in `app.slint`; the selected tab gets a pill growing in and a filled icon that moves once,
   `NavMotion`): Projects, Patterns (the library) and Materials, which shows the yarn stash or the hooks, switched
-  in its ⋮ menu (`MaterialsMenu`; the navigation bar opens the one used last, `Store.materials-tab`). Keep it at three to four tabs. They are shown only on their top level
+  by Material tabs below its top bar (`MaterialsTabs`, Slint Material's `TabBar`; the navigation bar opens the one
+  used last, `Store.materials-tab`). Keep it at three to four tabs. They are shown only on their top level
   (`Store.top-level`, `Controller::top_level`; `Store.open-tab` → `Controller::open_tab` sets `nav` to the list
   plus that tab, so Back from a tab goes to the projects; the projects tab again closes an open folder). Their top
   bar (`MainTopBar` in `components.slint`, like Ente Auth) has ☰ on the left, the title in the middle, the page's
@@ -387,7 +388,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   `slint-tr-extractor` (`cargo install slint-tr-extractor`):
 
   ```sh
-  find ui -name '*.slint' | xargs slint-tr-extractor -o /tmp/flausch.pot
+  find ui -name '*.slint' -not -path 'ui/material/*' | xargs slint-tr-extractor -o /tmp/flausch.pot
   msgmerge -U lang/de/LC_MESSAGES/flausch.po /tmp/flausch.pot   # then translate the new or fuzzy entries
   ```
 
