@@ -26,6 +26,9 @@ export struct Limits {
     short-name: int,
     color-code: int,
     notes: int,
+    // Characters of a reminder, and reminders per part.
+    reminder: int,
+    reminders: int,
 }
 
 // One release in the changelog.
@@ -109,6 +112,27 @@ export struct PartItem {
     can-next-piece: bool,
     // The counter stops here: at the goal, or at the limit without one.
     at-last-row: bool,
+    // The texts of the reminders due at the current row.
+    reminders: [string],
+    // The next reminders, a few rows ahead (joined), and in how many rows; 0 means none.
+    next-reminder: string,
+    next-in: int,
+}
+
+// A reminder at certain rows of a part: the rows as in a print dialog ("3, 7-12, 20-"), `single` if only one, and
+// only every so many rows of each range (0 means every row).
+export struct ReminderItem {
+    rows: string,
+    single: bool,
+    every: int,
+    text: string,
+}
+
+// The fields of a new reminder in the part dialog, as typed.
+export struct ReminderForm {
+    rows: string,
+    every: string,
+    text: string,
 }
 
 // The fields of the part dialog, as typed; empty optional fields mean none.
@@ -408,6 +432,10 @@ export global Store {
     in property <[PartForm]> new-parts;
     // The part the edit and delete dialogs act on; set before opening them.
     in-out property <PartItem> edited;
+    in property <[ReminderItem]> part-reminders;
+    // The reminder sheet over the part dialog, for the reminder at this index of `part-reminders` (-1 for a new one).
+    in-out property <bool> reminder-open;
+    in-out property <int> edited-reminder: -1;
     in property <Screen> screen: Screen.list;
     // The screen is one of the main areas (projects, patterns, and yarn or hooks under materials) opened from the
     // navigation bar, not a page further in: it shows the navigation bar and the menu button.
@@ -564,8 +592,14 @@ export global Store {
     callback continue-project(int);
     // On the pattern page, the part callbacks act on the pattern; elsewhere on the pattern of the current project.
     // Either way they change every project made from it.
+    // The part dialog edits the reminders in `part-reminders` (from `edit-reminders`, with the part's id or 0 for a
+    // new part); add-part and edit-part save them.
     callback add-part(PartForm);
     callback edit-part(int, PartForm);
+    callback edit-reminders(int);
+    callback add-reminder(ReminderForm);
+    callback edit-reminder(int, ReminderForm);
+    callback remove-reminder(int);
     callback delete-part(int);
 
     // Adds a yarn line, or opens the one with this brand and name, on its page.
@@ -605,6 +639,8 @@ export global Store {
     callback set-project-hook(int, bool);
     // Whether a number field takes what is typed (within `limits`).
     pure callback valid-number(NumberKind, string) -> bool;
+    // Rows as in a print dialog, e.g. "12", "7-12", "3, 8, 15" or "4-".
+    pure callback valid-rows(string) -> bool;
     // What a section of a time field shows for what is typed (minutes or hours): digits only, at most 59 minutes
     // ("7" → "07") or 999 hours; a digit beyond a full section starts it over.
     pure callback time-section(string, bool) -> string;

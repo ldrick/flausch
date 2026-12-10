@@ -132,7 +132,15 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   `Store.pdf-reading`, nothing of it is saved), the parts (the part callbacks act on the pattern while it is
   shown), the projects made from it with their newest photo, and an `ExtendedFab` "Start project"; its ⋮ menu
   renames it, removes the PDF and deletes it. A shared PDF can also become a new pattern ("Save as pattern").
-  Each part has its own row counter and an optional row goal. `active_part` is the part opened last; the counter in the PDF view
+  Each part has its own row counter and an optional row goal, and row reminders (`Reminder` in
+  `PatternPart::reminders`, copied into `Part` like the name: a text and rows as in a print dialog, "12", "7-12",
+  "3, 8, 15" or "4-" for "from row 4 on", read by `model::parse_rows`; optionally only every N rows of each range). A reminder is due when the counter shows one of its rows (the counter counts finished rows), in every piece;
+  `ReminderBanner` (`ui/reminders.slint`) shows it above the counter on the part screen and in the large counter of
+  the PDF view (the small pill only gets a dot), with the next one up to `REMINDER_AHEAD` rows ahead ("In 3 rows: …"; not one due now, e.g. within "6-8").
+  Reaching one vibrates (`platform::reminder_feedback`, if haptics are on). The part form lists them in a draft
+  (`Store.part-reminders`, `Controller::reminders`, from `edit-reminders`) that its Save hands over; a tap on one or
+  "Add reminder" opens `ReminderDialog`, a sheet over the part form (`Store.reminder-open`, `Store.edited-reminder`;
+  Back closes it first) that also deletes it. `active_part` is the part opened last; the counter in the PDF view
   counts it (switchable there, and expandable to a large counter: `Store.counter-expanded`, Back collapses it;
   below the page in portrait, beside it in landscape),
   and the project list shows it. Adding a part makes it active but stays on the project screen. The "New project" form sets name, status (planned by default, like every new project),

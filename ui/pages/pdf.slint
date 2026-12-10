@@ -2,6 +2,7 @@ import { Theme } from "../theme.slint";
 import { Store, DialogKind, ProjectStatus, Screen } from "../store.slint";
 import { FloatingPill, Icon, IconButton, MenuChip, MenuItem, StateLayer, TimerChip, TopBar, TopMenu } from "../components.slint";
 import { CounterButtons, NextPieceButton, ResetQuestion, RowCount } from "../counter.slint";
+import { ReminderBanner } from "../reminders.slint";
 import { CircularProgressIndicator, MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
 // The parts to count, as a menu at the part chip (Back closes it, like a dialog). Opens upwards, as the chips
@@ -72,6 +73,10 @@ component LargeCounter inherits Rectangle {
         }
 
         if Store.dialog == DialogKind.reset: ResetQuestion { }
+
+        ReminderBanner {
+            compact: true;
+        }
 
         if root.side: Rectangle {
             vertical-stretch: 1;
@@ -441,6 +446,7 @@ export component PdfPage inherits Rectangle {
                         border-radius: MaterialStyleMetrics.border_radius_12;
                         accessible-role: button;
                         accessible-label: @tr("Enlarge counter");
+                        accessible-description: Store.part.reminders.length > 0 ? @tr("Reminder due") : "";
                         accessible-action-default => { Store.counter-expanded = true; }
 
                         StateLayer {
@@ -472,12 +478,26 @@ export component PdfPage inherits Rectangle {
                                     }
                                 }
                             }
-                            Text {
-                                text: @tr("Row {}", Store.part.row);
-                                color: Theme.text;
-                                font-size: MaterialTypography.title_medium.font_size;
-                                font-weight: MaterialTypography.title_medium.font_weight;
-                                horizontal-alignment: center;
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: MaterialStyleMetrics.spacing_4;
+                                Text {
+                                    text: @tr("Row {}", Store.part.row);
+                                    color: Theme.text;
+                                    font-size: MaterialTypography.title_medium.font_size;
+                                    font-weight: MaterialTypography.title_medium.font_weight;
+                                    horizontal-alignment: center;
+                                }
+                                // A reminder is due: the large counter shows it.
+                                if Store.part.reminders.length > 0: VerticalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        width: 8px;
+                                        height: self.width;
+                                        border-radius: self.width / 2;
+                                        background: MaterialPalette.primary;
+                                    }
+                                }
                             }
                         }
                         expand-touch := TouchArea {

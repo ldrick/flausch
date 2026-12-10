@@ -28,6 +28,8 @@ pub fn set_dark_theme(_dark: bool) {}
 
 pub fn tap_feedback() {}
 
+pub fn reminder_feedback() {}
+
 /// Animations are on unless `FLAUSCH_NO_ANIMATIONS` is set (to try how the app behaves without them).
 pub fn animations_enabled() -> bool {
     std::env::var_os("FLAUSCH_NO_ANIMATIONS").is_none()

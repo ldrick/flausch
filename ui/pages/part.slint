@@ -4,6 +4,7 @@ import { Card, DeleteQuestion, IconButton, MenuItem, TimerChip, TopBar, TopMenu 
 import { CounterButtons, NextPieceButton, ResetQuestion, RowCount } from "../counter.slint";
 import { MaterialStyleMetrics } from "@material";
 import { PatternCard } from "project.slint";
+import { ReminderBanner } from "../reminders.slint";
 
 // The row counter of a part. Editing and deleting it are in the ⋮ menu, like on every page.
 export component PartPage inherits Rectangle {
@@ -50,6 +51,7 @@ export component PartPage inherits Rectangle {
                 alignment: end;
                 TimerChip { }
             }
+            ReminderBanner { }
             Card {
                 vertical-stretch: 1;
                 min-height: 220px;
