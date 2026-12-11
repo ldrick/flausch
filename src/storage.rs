@@ -813,7 +813,7 @@ mod tests {
             .find(|p| p.name == "Granny square blanket")
             .unwrap();
         assert_eq!(blanket.parts[0].name, "Square");
-        assert!(library.projects_of(blanket.id).is_empty());
+        assert_eq!(library.projects_of(blanket.id).len(), 0);
 
         let (head, leg) = (&bunny.parts[0], &bunny.parts[1]);
         assert_eq!((head.name.as_str(), head.row), ("Head", 9));
@@ -1033,6 +1033,15 @@ mod tests {
         pdf.set_line(0, 0.4);
     }
 
+    /// `part` is read on page 2, a place of its own in the PDF; then `active` is the active part again.
+    fn add_golden_place(lib: &mut Library, project: u64, part: u64, active: u64) {
+        lib.activate_part(project, part);
+        let pdf = lib.get_mut(project).unwrap().pdf.as_mut().unwrap();
+        pdf.set_view(1, 2.0, 0.25, 0.5);
+        pdf.set_line(1, 0.6);
+        lib.activate_part(project, active);
+    }
+
     /// The pattern of `project` is made a second time, and the library has a pattern without a project.
     fn add_golden_patterns(lib: &mut Library, project: u64, part: u64, now: u64) {
         let pattern = lib.get(project).unwrap().pattern;
@@ -1093,12 +1102,7 @@ mod tests {
         lib.set_time(bunny, Some(1800), Some(36_000), now);
         lib.start_timer(bunny, now - 600);
         add_golden_pdf(&storage, &mut lib, bunny);
-        // The legs are read on page 2: a place of their own in the PDF.
-        lib.activate_part(bunny, leg);
-        let pdf = lib.get_mut(bunny).unwrap().pdf.as_mut().unwrap();
-        pdf.set_view(1, 2.0, 0.25, 0.5);
-        pdf.set_line(1, 0.6);
-        lib.activate_part(bunny, head);
+        add_golden_place(&mut lib, bunny, leg, head);
         add_golden_photos(&storage, &mut lib, bunny, now);
         add_golden_patterns(&mut lib, bunny, leg, now);
 
