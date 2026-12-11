@@ -3,6 +3,22 @@
 All notable changes to Flausch. The format follows [Keep a Changelog](https://keepachangelog.com), versions
 follow [Semantic Versioning](https://semver.org). This file is written by `tools/release.py`.
 
+## [2.1.0](https://github.com/ldrick/flausch/releases/tag/v2.1.0) - 2026-12-11
+
+### Features
+
+- Remember the place in the PDF per part ([#115](https://github.com/ldrick/flausch/pull/115))
+- I18n ([#114](https://github.com/ldrick/flausch/pull/114))
+- Row reminders for parts ([#113](https://github.com/ldrick/flausch/pull/113))
+- Tabs for yarn and hooks ([#111](https://github.com/ldrick/flausch/pull/111))
+- Simpler navigation bar with a materials tab ([#109](https://github.com/ldrick/flausch/pull/109))
+- Pattern library and make a pattern again ([#107](https://github.com/ldrick/flausch/pull/107))
+- Time tracking per project ([#90](https://github.com/ldrick/flausch/pull/90))
+
+### Bug fixes
+
+- Limits for shared files, picked files and backups ([#95](https://github.com/ldrick/flausch/pull/95))
+
 ## [2.0.0](https://github.com/ldrick/flausch/releases/tag/v2.0.0) - 2026-12-05
 
 ### Features

@@ -1,0 +1,7 @@
+• Pattern library: keep patterns with their PDF and parts, start projects from them or make one again
+• Row reminders for parts, e.g. "increase every 3 rows"
+• Time tracking per project with a stopwatch
+• Each part remembers its place in the pattern
+• Navigation bar with Projects, Patterns and Materials (yarn and hooks)
+• Weights and lengths also in ounces and yards, numbers in your region's format
+• Shared files, photos and backups are checked more carefully
