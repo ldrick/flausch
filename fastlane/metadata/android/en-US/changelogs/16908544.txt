@@ -1,0 +1,8 @@
+• Remember the place in the PDF per part
+• I18n
+• Row reminders for parts
+• Tabs for yarn and hooks
+• Simpler navigation bar with a materials tab
+• Pattern library and make a pattern again
+• Limits for shared files, picked files and backups
+• Time tracking per project
