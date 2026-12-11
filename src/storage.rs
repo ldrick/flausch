@@ -786,7 +786,62 @@ mod tests {
             if name == "v2.0.0.zip" {
                 check_v2_0_0(&backup);
             }
+            if name == "v2.1.0.zip" {
+                check_v2_1_0(&backup);
+            }
         }
+    }
+
+    /// What 2.1.0 added: the pattern library (shared patterns, one without a project), row reminders, time
+    /// tracking, the place in the PDF per part, the measure and the pattern sort.
+    fn check_v2_1_0(backup: &Backup) {
+        use crate::model::{Measure, PatternSort};
+        let library = &backup.library;
+        let bunny = &library.projects[0];
+        let pattern = library.pattern_of(bunny.id).unwrap();
+        assert_eq!(pattern.name, "Bunny");
+        assert_eq!(pattern.pdf.as_ref().unwrap().title, "Bunny pattern.pdf");
+        let names: Vec<&str> = library
+            .projects_of(pattern.id)
+            .iter()
+            .map(|p| p.name.as_str())
+            .collect();
+        assert_eq!(names, ["Bunny for Mia", "Amigurumi bunny"]);
+        let blanket = library
+            .patterns
+            .iter()
+            .find(|p| p.name == "Granny square blanket")
+            .unwrap();
+        assert_eq!(blanket.parts[0].name, "Square");
+        assert_eq!(library.projects_of(blanket.id).len(), 0);
+
+        let (head, leg) = (&bunny.parts[0], &bunny.parts[1]);
+        assert_eq!((head.name.as_str(), head.row), ("Head", 9));
+        let reminders: Vec<(&str, &str)> = leg
+            .reminders
+            .iter()
+            .map(|r| (r.rows.as_str(), r.text.as_str()))
+            .collect();
+        assert_eq!(reminders, [("3-9", "Increase"), ("12", "Stuff the leg")]);
+        assert_eq!(leg.reminders[0].every, Some(3));
+
+        let pdf = bunny.pdf.as_ref().unwrap();
+        assert_eq!((pdf.page, pdf.line(0), pdf.line(1)), (0, Some(0.4), None));
+        let place = leg.place.as_ref().unwrap();
+        assert_eq!(
+            (place.page, place.zoom, place.scroll_x, place.scroll_y),
+            (1, 2.0, 0.25, 0.5)
+        );
+        assert_eq!(place.lines.get(&1), Some(&0.6));
+        assert!(head.place.is_some());
+
+        assert!(bunny.track_time);
+        assert_eq!((bunny.time, bunny.time_goal), (1800, Some(36_000)));
+        assert!(bunny.timer.is_some());
+
+        let settings = backup.settings.as_ref().unwrap();
+        assert_eq!(settings.measure, Some(Measure::Imperial));
+        assert_eq!(settings.pattern_sort, PatternSort::Name);
     }
 
     /// What 2.0.0 added: folders, photos, yarn lines with their colors, hooks, yarn and hooks per
@@ -978,6 +1033,15 @@ mod tests {
         pdf.set_line(0, 0.4);
     }
 
+    /// `part` is read on page 2, a place of its own in the PDF; then `active` is the active part again.
+    fn add_golden_place(lib: &mut Library, project: u64, part: u64, active: u64) {
+        lib.activate_part(project, part);
+        let pdf = lib.get_mut(project).unwrap().pdf.as_mut().unwrap();
+        pdf.set_view(1, 2.0, 0.25, 0.5);
+        pdf.set_line(1, 0.6);
+        lib.activate_part(project, active);
+    }
+
     /// The pattern of `project` is made a second time, and the library has a pattern without a project.
     fn add_golden_patterns(lib: &mut Library, project: u64, part: u64, now: u64) {
         let pattern = lib.get(project).unwrap().pattern;
@@ -997,8 +1061,8 @@ mod tests {
     #[ignore = "writes a fixture for a release"]
     fn write_golden_backup() {
         use crate::model::{
-            Appearance, HookSpec, ProjectSort, Reminder, Status, StatusFilter, YarnLineSpec,
-            YarnSpec, YarnUnit,
+            Appearance, HookSpec, Measure, PatternSort, ProjectSort, Reminder, Status,
+            StatusFilter, YarnLineSpec, YarnSpec, YarnUnit,
         };
         let out = std::env::var_os("GOLDEN_OUT").expect("GOLDEN_OUT");
         let dir = tempfile::tempdir().unwrap();
@@ -1038,6 +1102,7 @@ mod tests {
         lib.set_time(bunny, Some(1800), Some(36_000), now);
         lib.start_timer(bunny, now - 600);
         add_golden_pdf(&storage, &mut lib, bunny);
+        add_golden_place(&mut lib, bunny, leg, head);
         add_golden_photos(&storage, &mut lib, bunny, now);
         add_golden_patterns(&mut lib, bunny, leg, now);
 
@@ -1094,6 +1159,8 @@ mod tests {
             yarn_unit: YarnUnit::Grams,
             project_filter: StatusFilter::All,
             project_sort: ProjectSort::Name,
+            measure: Some(Measure::Imperial),
+            pattern_sort: PatternSort::Name,
             ..Settings::default()
         };
         storage.export(&lib, &settings, Path::new(&out)).unwrap();
