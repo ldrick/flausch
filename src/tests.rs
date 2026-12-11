@@ -529,6 +529,51 @@ fn the_pdf_view_is_saved_after_a_pause() {
 }
 
 #[test]
+fn each_part_keeps_its_place_in_the_pdf() {
+    let h = Harness::new();
+    let (id, head) = project_with_part();
+    import(id, 1, PATTERN);
+    ctl(|c| {
+        c.open_pdf();
+        c.pdf_view_changed(1, 2.0, 0.25, 0.5, 400.0);
+        c.pdf_line_shown(true, 0.3);
+        c.add_part(&form("Leg", ""));
+    });
+    let leg = ctl(|c| c.active_part().unwrap().1);
+    let pdf = ctl(|c| c.current_pdf().cloned().unwrap());
+    assert_eq!(
+        (pdf.page, pdf.zoom),
+        (1, 2.0),
+        "a new part starts where the PDF is"
+    );
+
+    ctl(|c| {
+        c.select_part(leg);
+        c.pdf_view_changed(0, 1.0, 0.0, 0.0, 400.0);
+        c.pdf_line_moved(0.8);
+        c.select_part(head);
+    });
+    let view = h.store().get_pdf();
+    assert_eq!((view.page, view.zoom, view.jump), (1, 2.0, 1));
+    assert_eq!((view.scroll_x, view.scroll_y), (0.25, 0.5));
+    assert!(view.loading, "the page of the head is rendered");
+    assert!((view.line - 0.3).abs() < 1e-6);
+
+    ctl(|c| c.select_part(leg));
+    let view = h.store().get_pdf();
+    assert_eq!((view.page, view.zoom, view.jump), (0, 1.0, 2));
+    assert!((view.line - 0.8).abs() < 1e-6);
+
+    // Opening the PDF from a part goes to its place; the places are saved.
+    ctl(|c| c.open_part(head));
+    let view = h.store().get_pdf();
+    assert_eq!((view.page, view.zoom), (1, 2.0));
+    let saved = h.saved();
+    let project = saved.get(id).unwrap();
+    assert_eq!(project.part(leg).unwrap().place.as_ref().unwrap().page, 0);
+}
+
+#[test]
 fn the_reading_line_follows_the_page() {
     let h = Harness::new();
     let (id, _) = project_with_part();

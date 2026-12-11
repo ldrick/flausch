@@ -174,6 +174,13 @@ export component PdfPage inherits Rectangle {
         return root.page-height > 0 ? clamp((flick.height / 2 - root.page-top) / root.page-height, 0, 1) : 0.5;
     }
 
+    // Scrolls to the saved position and reports it, so it is kept even if the view isn't moved.
+    function restore-scroll() {
+        flick.content-x = -Store.pdf.scroll-x * max(0, flick.content-width - flick.width);
+        flick.content-y = -Store.pdf.scroll-y * max(0, flick.content-height - flick.height);
+        root.report();
+    }
+
     init => {
         report();
     }
@@ -189,11 +196,22 @@ export component PdfPage inherits Rectangle {
     changed serial => {
         if !root.restored {
             root.restored = true;
-            flick.content-x = -Store.pdf.scroll-x * max(0, flick.content-width - flick.width);
-            flick.content-y = -Store.pdf.scroll-y * max(0, flick.content-height - flick.height);
+            root.restore-scroll();
         }
     }
     property <int> serial: Store.pdf.serial;
+    // Another part was picked: go to its place, once its page is there if it is another one.
+    changed jump => {
+        root.zoom = Store.pdf.zoom;
+        root.slide = 0;
+        root.turning = 0;
+        if Store.pdf.loading {
+            root.restored = false;
+        } else {
+            root.restore-scroll();
+        }
+    }
+    property <int> jump: Store.pdf.jump;
 
     // Reading the pattern from the library has no counter.
     property <bool> counting: !Store.pdf-reading;
@@ -271,6 +289,12 @@ export component PdfPage inherits Rectangle {
                             flicked => { root.report(); }
                             // Also when the large counter opens beside the page in landscape.
                             changed width => { root.report(); }
+                            // When the large counter opens below it, the scroll range changes.
+                            changed height => {
+                                if root.restored {
+                                    root.report();
+                                }
+                            }
 
                             page := Rectangle {
                                 // Follows the finger while swiping.

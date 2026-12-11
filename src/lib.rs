@@ -1935,12 +1935,16 @@ impl Controller {
         }
     }
 
-    /// Makes `part` the active part without leaving the current screen, e.g. in the PDF view.
+    /// Makes `part` the active part without leaving the current screen; the PDF view goes to its place.
     fn select_part(&mut self, part: u64) {
         let Some(id) = self.current else { return };
+        let switched = self.active_part() != Some((id, part));
         if self.library.activate_part(id, part) {
             self.save();
             self.refresh();
+            if switched && self.screen() == Screen::Pdf && self.reading.is_none() {
+                self.jump_pdf();
+            }
         }
     }
 
@@ -2650,6 +2654,7 @@ impl Controller {
             line_visible: pdf.show_line,
             line_saved: pdf.line(pdf.page).is_some(),
             line: pdf.line(pdf.page).unwrap_or(0.5),
+            jump: 0,
         });
         // The page view reports its size when it appears, which triggers the first render.
         self.navigate(Screen::Pdf);
@@ -2705,6 +2710,33 @@ impl Controller {
             page,
             width,
         });
+    }
+
+    /// Moves the open PDF view to the place saved in the PDF.
+    fn jump_pdf(&mut self) {
+        let Some(pdf) = self.current_pdf().cloned() else {
+            return;
+        };
+        let app = self.app();
+        let store = app.global::<Store>();
+        let mut view = store.get_pdf();
+        view.zoom = pdf.zoom;
+        view.scroll_x = pdf.scroll_x;
+        view.scroll_y = pdf.scroll_y;
+        view.jump += 1;
+        if view.page != pdf.page as i32 {
+            view.page = pdf.page as i32;
+            view.loading = true;
+        }
+        set_line_view(&mut view, &pdf);
+        store.set_pdf(view);
+        self.pdf_view_changed(
+            pdf.page as i32,
+            pdf.zoom,
+            pdf.scroll_x,
+            pdf.scroll_y,
+            self.pdf.view_width,
+        );
     }
 
     /// Shows or hides the reading line. A page without a saved line gets it at `center`.
