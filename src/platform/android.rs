@@ -12,6 +12,7 @@ use jni::{Env, EnvUnowned, JavaVM, NativeMethod, jni_sig, jni_str};
 use slint::android::AndroidApp;
 
 use super::{DocumentKind, PageImage, PickResult};
+use crate::units::Numbers;
 
 const DEX: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/classes.dex"));
 const HELPER_CLASS: &str = "io.github.ldrick.flausch.FlauschHelper";
@@ -249,6 +250,41 @@ pub fn animations_enabled() -> bool {
     })
     .inspect_err(|e| eprintln!("flausch: cannot read the animation setting: {e}"))
     .unwrap_or(true)
+}
+
+/// Whether the system's format locale measures in US units (ounces, yards), as ICU sees it.
+pub fn uses_us_units() -> bool {
+    with_helper(|env, helper| {
+        env.call_method(helper, jni_str!("usesUsUnits"), jni_sig!("()Z"), &[])?
+            .z()
+    })
+    .inspect_err(|e| eprintln!("flausch: cannot read the measurement system: {e}"))
+    .unwrap_or(false)
+}
+
+/// How the system's format locale writes numbers (e.g. "1.234,5" for English with region Germany).
+pub fn numbers(_language: &str) -> Numbers {
+    let samples = with_helper(|env, helper| {
+        let text = env
+            .call_method(
+                helper,
+                jni_str!("numberFormat"),
+                jni_sig!("()Ljava/lang/String;"),
+                &[],
+            )?
+            .l()?;
+        env.cast_local::<JString>(text)?.try_to_string(env)
+    })
+    .inspect_err(|e| eprintln!("flausch: cannot read the number format: {e}"))
+    .unwrap_or_default();
+    let lines: Vec<&str> = samples.split('\n').collect();
+    let first = |i: usize| lines.get(i).and_then(|l| l.chars().next()).unwrap_or(' ');
+    match lines[..] {
+        [_, _, four, five, percent] => {
+            Numbers::from_samples(first(0), first(1), four, five, percent)
+        }
+        _ => Numbers::ENGLISH,
+    }
 }
 
 /// Lets the volume keys count rows instead of changing the volume (`crate::volume_key`).

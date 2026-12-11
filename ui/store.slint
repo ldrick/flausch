@@ -14,9 +14,9 @@ export struct Limits {
     rows: int,
     pieces: int,
     skeins: int,
-    // Grams and meters per skein.
-    weight: int,
-    length: int,
+    // Grams and meters per skein, or ounces and yards (`Store.imperial`), as shown.
+    weight: string,
+    length: string,
     // Hook sizes in millimeters as shown, e.g. "0,5" and "30".
     hook-min: string,
     hook-max: string,
@@ -163,7 +163,7 @@ export struct YarnLineForm {
     brand: string,
     name: string,
     fiber: string,
-    // Grams and meters per skein.
+    // Grams and meters per skein, or ounces and yards (`Store.imperial`).
     weight: string,
     length: string,
     // The hook sizes in millimeters, e.g. "2,5" to "4"; one of them for a single size.
@@ -192,11 +192,14 @@ export struct YarnAmount {
     unit: int,
     // Skeins with at most one decimal, e.g. "1,4".
     skeins: string,
+    // The amount as it is typed in: the weight (when shown by weight) or skeins, without grouping, e.g. "4950".
+    typed: string,
     // Exactly one skein, for the plural.
     one: bool,
-    // 0 without grams per skein.
-    grams: int,
-    // Shown in grams: counting in grams (setting) and grams per skein known.
+    // The weight as shown, in grams or ounces (`Store.imperial`), e.g. "4,950" or "5,3"; empty without
+    // grams per skein.
+    grams: string,
+    // Shown by weight: counting in grams (setting) and grams per skein known.
     in-grams: bool,
 }
 
@@ -223,14 +226,14 @@ export struct YarnLineItem {
     // Brand and name; empty for leftovers.
     title: string,
     form: YarnLineForm,
-    // Grams and meters per skein; 0 if unknown.
-    weight: int,
-    length: int,
+    // Grams and meters per skein, or ounces and yards, as shown; empty if unknown.
+    weight: string,
+    length: string,
     // The hook sizes, e.g. "2,5–4 mm"; empty if unknown.
     hooks: string,
-    // All of its colors in the stash, e.g. "4,5" skeins, and grams if the weight is known.
+    // All of its colors in the stash, e.g. "4,5" skeins, and the weight if it is known (as shown).
     skeins: string,
-    grams: int,
+    grams: string,
     // Shown in grams (setting, and the weight is known).
     in-grams: bool,
     // In the stash list, the colors with something left (matching the search); on the page of
@@ -460,9 +463,10 @@ export global Store {
     in property <[string]> suggestions;
     // The yarn line on its page (`open-yarn-line`).
     in property <YarnLineItem> current-yarn-line;
-    // Skeins in the stash (e.g. "4,5"), and the grams of those whose weight is known.
+    // Skeins in the stash (e.g. "4,5"), and the weight of those whose weight is known (as shown; empty
+    // without).
     in property <string> yarn-skeins;
-    in property <int> yarn-grams;
+    in property <string> yarn-grams;
     // The color the edit form acts on; set before opening it.
     in-out property <YarnItem> edited-yarn;
     // The hooks from the smallest, matching `hook-query`.
@@ -501,6 +505,8 @@ export global Store {
     in property <bool> haptics: true;
     // Yarn is counted in grams instead of skeins (yarns with grams per skein only).
     in property <bool> yarn-in-grams;
+    // Yarn weights and lengths are shown and typed in ounces and yards instead of grams and meters.
+    in property <bool> imperial;
     // A backup is being written, chosen or restored.
     in property <bool> backup-busy;
     // Number of projects in the backup the restore dialog asks about.
@@ -633,8 +639,10 @@ export global Store {
     callback set-project-yarn-text(int, string);
     // Whether such an amount can be typed for a yarn with these units per skein, in grams or skeins.
     pure callback valid-yarn-amount(string, int, bool) -> bool;
-    // An amount as shown: grams, or skeins like "1,5" (units, units per skein, in grams).
+    // An amount as shown: the weight (grams or ounces), or skeins like "1,5" (units, units per skein, by weight).
     pure callback amount-text(int, int, bool) -> string;
+    // A percentage as the format of the region writes it, e.g. "45%" or "45 %".
+    pure callback percent(int) -> string;
     // Adds a hook to the current project (true) or takes it off.
     callback set-project-hook(int, bool);
     // Whether a number field takes what is typed (within `limits`).
@@ -688,6 +696,7 @@ export global Store {
     // A tab or a counter button was touched: vibrates briefly if `haptics` is on.
     callback tap-feedback();
     callback set-yarn-in-grams(bool);
+    callback set-imperial(bool);
     callback export-backup();
     // Lets the user choose a backup, then opens the restore dialog.
     callback import-backup();

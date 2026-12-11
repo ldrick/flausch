@@ -73,6 +73,8 @@ tests/ui.rs           UI tests: drive the app through accessibility labels; fixt
   changes.rs          changelog (☰ → Changelog): the F-Droid changelogs embedded by build.rs, version codes
   a11y.rs             Android only: TalkBack bridge (walks the Slint element tree, sends virtual views to Java)
   pdf.rs              render workers: viewer pages (newest request only) and PNG covers of page 1
+  units.rs            number format (separators, percent) and yarn weights and lengths as shown and typed:
+                      grams/meters or ounces/yards – no slint
   photo.rs            project photos: import (upright JPEG, at most 2048 px, no metadata), thumbnails, viewer loader
   platform/mod.rs     picks android.rs or desktop.rs via cfg
   platform/android.rs JNI: loads the dex built from android/java, picker, PdfRenderer, keep-screen-on, bar colors
@@ -229,7 +231,17 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   decimal ("1,4", `format_skeins`), or grams. `Settings::yarn_unit` (Settings → Yarn) picks how to count, so the
   two never mix on a screen: in skeins with −/+ (one skein) or in grams with ✕ (only yarns with grams per skein); a
   tap on the amount types it in either way (`YarnGramsDialog`, in grams also right after picking a yarn). The color
-  form takes decimal skeins and keeps the exact amount if they are saved unchanged (`skeins_to_units`). Deleting a
+  form takes decimal skeins and keeps the exact amount if they are saved unchanged (`skeins_to_units`). Weights and
+  lengths are shown and typed in grams and meters or in ounces (one decimal) and yards (`Settings::measure`, Settings →
+  Yarn; `Store.imperial`; unset, it follows the system: `platform::uses_us_units`, on Android the measurement
+  system of the regional preferences (a `-u-ms-` extension of the format locale), else ICU by region, so English with
+  region Germany is metric; "en-US" on the desktop). Numbers on screen (`units::Numbers`: decimal and
+  grouping separator, where grouping starts, the percent sign; `Store.percent`) follow the app's language if one
+  is picked there, else the system's format locale (`platform::numbers`, ICU samples on Android: "1.234,5" and
+  "45 %" for English with region Germany). Fields are filled without grouping (`YarnAmount.typed`, the forms), so
+  what is typed back parses. There are no prices in the app. The data stays metric: Rust converts (`units.rs`, `Units`) and sends the numbers
+  as strings (`YarnAmount.grams`, `YarnLineItem.weight`), Slint adds the unit (`Units` in `components.slint`); a
+  value saved unchanged keeps its exact metric amount (`Units::weight_or`). Tests pin it to metric. Deleting a
   project keeps the stash as it is (an unfinished one frees its yarn, a finished one used it). Deleting a yarn (line or color) or hook takes it off the
   projects, and `migrate` drops links to missing ones. The line page shows the projects that use a color and what is planned; lines
   with nothing left sit in a collapsed section (`Store.used-up-lines`), and only colors with something free are offered to

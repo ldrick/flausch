@@ -1,7 +1,7 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, HookItem, PartItem, ProjectStatus, ProjectYarnItem, TimeForm, YarnAmount, YarnItem } from "../store.slint";
 import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
-import { Card, DeleteQuestion, Divider, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MenuChip, MenuItem, ProgressBar, RepeatButton, SectionHeader, Sheet, StateLayer, SwatchDot, TimeField, TopBar, TopMenu } from "../components.slint";
+import { Card, DeleteQuestion, Divider, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MenuChip, MenuItem, ProgressBar, RepeatButton, SectionHeader, Sheet, StateLayer, SwatchDot, TimeField, TopBar, TopMenu, Units } from "../components.slint";
 import { PhotoTile } from "photo.slint";
 import { RoundButton } from "../counter.slint";
 import { HookText } from "hooks.slint";
@@ -175,9 +175,9 @@ global Materials {
         return yarn.title != "" ? yarn.title : yarn.color;
     }
 
-    // "1,4 skeins" or "80 g".
+    // "1,4 skeins", "80 g" or "2,8 oz".
     public pure function amount(a: YarnAmount) -> string {
-        return a.in-grams ? @tr("{} g", a.grams) : @tr("{} skein" | "{} skeins" % (a.one ? 1 : 2), a.skeins);
+        return a.in-grams ? Units.weight(a.grams) : @tr("{} skein" | "{} skeins" % (a.one ? 1 : 2), a.skeins);
     }
 
     // The color (unless it is the title) and what is free in the stash.
@@ -294,7 +294,7 @@ component ProjectYarnCard inherits Rectangle {
                 padding-right: MaterialStyleMetrics.padding_6;
                 Text {
                 text: (root.pending >= 0 ? Store.amount-text(root.pending, root.used.unit, false)
-                    : root.used.in-grams ? root.used.grams : root.used.skeins) + (root.used.in-grams ? " g" : "");
+                    : root.used.in-grams ? root.used.grams : root.used.skeins) + (root.used.in-grams ? Units.weight-suffix() : "");
                 color: Theme.text;
                 font-size: MaterialTypography.title_medium.font_size;
                 font-weight: MaterialTypography.title_medium.font_weight;
@@ -356,17 +356,17 @@ export component YarnGramsDialog inherits Sheet {
 
     init => {
         if root.item.used.units > 0 {
-            amount.text = root.in-grams ? root.item.used.grams : root.item.used.skeins;
+            amount.text = root.item.used.typed;
         }
         amount.focus-input();
     }
 
     amount := Field {
-        label: root.in-grams ? @tr("Grams used") : @tr("Skeins used");
-        placeholder: root.in-grams ? @tr("Grams used") : @tr("Skeins used, e.g. 1.5");
-        input-type: root.in-grams ? InputType.number : InputType.decimal;
+        label: !root.in-grams ? @tr("Skeins used") : Store.imperial ? @tr("Ounces used") : @tr("Grams used");
+        placeholder: !root.in-grams ? @tr("Skeins used, e.g. 1.5") : Store.imperial ? @tr("Ounces used") : @tr("Grams used");
+        input-type: root.in-grams && !Store.imperial ? InputType.number : InputType.decimal;
         error: amount.text.is-empty || root.valid ? ""
-            : root.in-grams ? @tr("Up to {} g", Store.limits.skeins * root.item.used.unit)
+            : root.in-grams ? @tr("Up to {}", Units.weight(Store.amount-text(Store.limits.skeins * root.item.used.unit, root.item.used.unit, true)))
             : @tr("Up to {} skeins, e.g. 2.5", Store.limits.skeins);
         accepted => { root.submit(); }
     }
@@ -694,7 +694,7 @@ component ProjectHeader inherits Card {
             if Store.current.rows-total > 0: VerticalLayout {
                 spacing: MaterialStyleMetrics.spacing_6;
                 Text {
-                    text: @tr("{}%", Math.floor(Store.current.rows-done * 100 / Store.current.rows-total));
+                    text: Store.percent(Math.floor(Store.current.rows-done * 100 / Store.current.rows-total));
                     color: Theme.text-muted;
                     font-size: MaterialTypography.body_medium.font_size;
                 }

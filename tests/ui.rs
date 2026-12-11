@@ -25,6 +25,8 @@ fn fresh() -> (App, tempfile::TempDir) {
     let dir = tempfile::tempdir().unwrap();
     let app = launch(dir.path());
     app.global::<Store>().invoke_set_language(Language::En);
+    // Grams and meters, whatever the locale of the machine.
+    app.global::<Store>().invoke_set_imperial(false);
     settle();
     (app, dir)
 }
@@ -346,7 +348,7 @@ fn forms_keep_to_their_limits() {
     menu(&app, "Yarn");
     tap(&app, "Add yarn");
     type_into(&app, "Grams per skein", "5000");
-    assert_eq!(field_error(&app, "Grams per skein"), "From 1 to 1000");
+    assert_eq!(field_error(&app, "Grams per skein"), "From 1 to 1,000");
     type_into(&app, "Hook from (mm)", "50");
     assert_eq!(field_error(&app, "Hook from (mm)"), "From 0.5 to 30 mm");
     tap(&app, "Add");
@@ -1203,7 +1205,7 @@ fn the_yarn_stash_keeps_yarn_lines_and_colors() {
     go_back(&app);
     assert!(exists(&app, "Other yarn, 1 skein"));
     assert_eq!(store(&app).get_yarn_skeins(), "5");
-    assert_eq!(store(&app).get_yarn_grams(), 200);
+    assert_eq!(store(&app).get_yarn_grams(), "200");
 
     // Kept after a restart, and edited.
     let app = launch(dir.path());
@@ -1534,16 +1536,20 @@ fn yarn_is_counted_in_grams_and_used_up_yarn_is_tucked_away() {
             .row_data(0)
             .map(|y| y.used.grams)
     };
-    assert_eq!(used(&app), Some(80));
-    assert_eq!(store(&app).get_yarn_grams(), 120, "only planned");
+    assert_eq!(used(&app).as_deref(), Some("80"));
+    assert_eq!(store(&app).get_yarn_grams(), "120", "only planned");
     // Weighed again: all of it.
     tap(&app, "Change amount used");
     type_into(&app, "Grams used", "500");
     tap(&app, "Save");
-    assert_eq!(used(&app), Some(120), "no more than the stash had");
+    assert_eq!(
+        used(&app).as_deref(),
+        Some("120"),
+        "no more than the stash had"
+    );
     // Finished: it is used up.
     set_status(&app, "Finished");
-    assert_eq!(store(&app).get_yarn_grams(), 0);
+    assert_eq!(store(&app).get_yarn_grams(), "", "nothing left to weigh");
     go_back(&app);
 
     // Nothing left: the yarn moves into the collapsed "Used up" section.
@@ -1561,7 +1567,7 @@ fn yarn_is_counted_in_grams_and_used_up_yarn_is_tucked_away() {
     tap(&app, "Hat (Finished)");
     tap(&app, "Take off the project");
     assert_eq!(used(&app), None);
-    assert_eq!(store(&app).get_yarn_grams(), 120);
+    assert_eq!(store(&app).get_yarn_grams(), "120");
 
     // Counting in skeins again: −/+ instead.
     store(&app).invoke_set_yarn_in_grams(false);
@@ -1579,6 +1585,53 @@ fn yarn_is_counted_in_grams_and_used_up_yarn_is_tucked_away() {
         "1"
     );
     assert!(exists(&app, "Take one more skein"));
+}
+
+#[test]
+fn yarn_in_ounces_and_yards() {
+    let (app, _dir) = fresh();
+    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    menu(&app, "Settings");
+    tap(&app, "Grams");
+    tap(&app, "oz & yd");
+    assert!(store(&app).get_imperial());
+    go_back(&app);
+
+    // A US label: "7 oz / 198 g · 364 yds / 333 m".
+    menu(&app, "Yarn");
+    add_yarn(
+        &app,
+        &[
+            ("Yarn", "Paris"),
+            ("Ounces per skein", "7"),
+            ("Yards per skein", "364"),
+        ],
+        &[("Color", "Black"), ("Skeins", "2")],
+    );
+    let line = store(&app).get_current_yarn_line();
+    assert_eq!((line.weight.as_str(), line.length.as_str()), ("7", "364"));
+    go_back(&app);
+    assert!(exists(&app, "Paris, 14 oz"));
+    assert_eq!(store(&app).get_yarn_grams(), "14");
+
+    // Metric again: the same yarn in grams and meters, stored exactly as typed.
+    store(&app).invoke_set_imperial(false);
+    settle();
+    let line = store(&app).get_yarn_lines().row_data(0).unwrap();
+    assert_eq!((line.weight.as_str(), line.length.as_str()), ("198", "333"));
+    assert_eq!(store(&app).get_yarn_grams(), "396");
+    go_back(&app);
+
+    // Ounces used, typed with a decimal.
+    store(&app).invoke_set_imperial(true);
+    settle();
+    create_project(&app, "Hat");
+    tap(&app, "Add yarn or hook");
+    tap(&app, "Paris · Black · 14 oz free");
+    type_into(&app, "Ounces used", "3.5");
+    tap(&app, "Save");
+    let used = store(&app).get_current_yarns().row_data(0).unwrap().used;
+    assert_eq!((used.units, used.grams.as_str()), (99, "3.5"));
 }
 
 #[test]
