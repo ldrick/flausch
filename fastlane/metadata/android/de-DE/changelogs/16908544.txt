@@ -1,9 +1,7 @@
-TODO: translate
-• Remember the place in the PDF per part
-• I18n
-• Row reminders for parts
-• Tabs for yarn and hooks
-• Simpler navigation bar with a materials tab
-• Pattern library and make a pattern again
-• Limits for shared files, picked files and backups
-• Time tracking per project
+• Anleitungen als Bibliothek: mit PDF und Teilen aufheben, Projekte daraus starten oder noch mal häkeln
+• Erinnerungen für Reihen, z. B. „alle 3 Reihen zunehmen“
+• Zeiterfassung je Projekt mit Stoppuhr
+• Jeder Teil merkt sich seine Stelle in der Anleitung
+• Navigationsleiste mit Projekten, Anleitungen und Material (Garn und Nadeln)
+• Gewichte und Längen auch in Unzen und Yards, Zahlen im Format deiner Region
+• Geteilte Dateien, Fotos und Datensicherungen werden genauer geprüft
