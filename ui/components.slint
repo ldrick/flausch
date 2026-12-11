@@ -200,9 +200,31 @@ export global NumberHint {
         if kind == NumberKind.hook-size {
             return @tr("From {} to {} mm", Store.limits.hook-min, Store.limits.hook-max);
         }
+        if kind == NumberKind.weight && Store.imperial {
+            return @tr("From 0.1 to {}", Store.limits.weight);
+        }
         return @tr("From 1 to {}", kind == NumberKind.rows ? Store.limits.rows
             : kind == NumberKind.pieces ? Store.limits.pieces
             : kind == NumberKind.weight ? Store.limits.weight : Store.limits.length);
+    }
+}
+
+// Yarn weights and lengths with their unit: grams and meters, or ounces and yards (`Store.imperial`). The
+// numbers come from Rust, already converted.
+export global Units {
+    // "50 g" or "1,8 oz".
+    public pure function weight(n: string) -> string {
+        return Store.imperial ? @tr("{} oz", n) : @tr("{} g", n);
+    }
+
+    // "125 m" or "137 yd".
+    public pure function length(n: string) -> string {
+        return Store.imperial ? @tr("{} yd", n) : @tr("{} m", n);
+    }
+
+    // The unit after a number, " g" or " oz".
+    public pure function weight-suffix() -> string {
+        return Store.imperial ? " oz" : " g";
     }
 }
 

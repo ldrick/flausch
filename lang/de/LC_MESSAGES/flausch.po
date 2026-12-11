@@ -8,236 +8,237 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:248
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:248
 msgctxt "ProjectDialog"
 msgid "New project"
 msgstr "Neues Projekt"
 
-#: ui/app.slint:294
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:294
 msgctxt "ProjectDialog"
 msgid "Name"
 msgstr "Name"
 
-#: ui/app.slint:249
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:249
 msgctxt "ProjectDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/app.slint:249
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:249
 msgctxt "ProjectDialog"
 msgid "Create"
 msgstr "Anlegen"
 
-#: ui/app.slint:901
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:901
 msgctxt "App"
 msgid "This file could not be opened as a PDF."
 msgstr "Diese Datei konnte nicht als PDF geöffnet werden."
 
-#: ui/app.slint:902
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:902
 msgctxt "App"
 msgid "The page could not be displayed."
 msgstr "Die Seite konnte nicht angezeigt werden."
 
-#: ui/app.slint:914
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:914
 msgctxt "App"
 msgid "The PDF could not be imported."
 msgstr "Das PDF konnte nicht importiert werden."
 
-#: ui/components.slint:821
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:843
 msgctxt "TopBar"
 msgid "Back"
 msgstr "Zurück"
 
-#: ui/pages/list.slint:564
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:564
 msgctxt "ListPage"
 msgid "No projects yet"
 msgstr "Noch keine Projekte"
 
-#: ui/pages/list.slint:571
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:571
 msgctxt "ListPage"
 msgid "Create a project to count your rows and keep your pattern at hand."
 msgstr ""
 "Leg ein Projekt an, um Reihen zu zählen und deine Anleitung griffbereit zu "
 "haben."
 
-#: ui/pages/list.slint:623
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:623
 msgctxt "ListPage"
 msgid "New project"
 msgstr "Neues Projekt"
 
-#: ui/pages/pdf.slint:580
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:580
 msgctxt "PdfPage"
 msgid "Zoom out"
 msgstr "Verkleinern"
 
-#: ui/pages/pdf.slint:574
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:574
 msgctxt "PdfPage"
 msgid "Zoom in"
 msgstr "Vergrößern"
 
-#: ui/pages/pdf.slint:289
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:289
 msgctxt "PdfPage"
 msgid "Page {} of {}"
 msgstr "Seite {} von {}"
 
-#: ui/pages/pdf.slint:323
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:323
 msgctxt "PdfPage"
 msgid "Loading…"
 msgstr "Wird geladen…"
 
-#: ui/pages/pdf.slint:393
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:393
 msgctxt "PdfPage"
 msgid "Previous page"
 msgstr "Vorherige Seite"
 
-#: ui/pages/pdf.slint:408
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:408
 msgctxt "PdfPage"
 msgid "Next page"
 msgstr "Nächste Seite"
 
-#: ui/pages/pdf.slint:437
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:437
 msgctxt "PdfPage"
 msgid "Previous row"
 msgstr "Vorherige Reihe"
 
-#: ui/pages/pdf.slint:485
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:485
 msgctxt "PdfPage"
 msgid "Row {}"
 msgstr "Reihe {}"
 
-#: ui/pages/pdf.slint:511
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:511
 msgctxt "PdfPage"
 msgid "Next row"
 msgstr "Nächste Reihe"
 
-#: ui/pages/project.slint:1096
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:1096
 msgctxt "ProjectPage"
 msgid "Delete project"
 msgstr "Projekt löschen"
 
-#: ui/pages/settings.slint:164
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:164
 msgctxt "SettingsPage"
 msgid "Settings"
 msgstr "Einstellungen"
 
-#: ui/pages/settings.slint:180
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:180
 msgctxt "SettingsPage"
 msgid "Language"
 msgstr "Sprache"
 
-#: ui/pages/settings.slint:182 ui/pages/settings.slint:192
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:182
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:182
 msgctxt "SettingsPage"
 msgid "System"
 msgstr "System"
 
-#: ui/pages/settings.slint:190
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:190
 msgctxt "SettingsPage"
 msgid "Appearance"
 msgstr "Erscheinungsbild"
 
-#: ui/pages/settings.slint:192
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:192
 msgctxt "SettingsPage"
 msgid "Light"
 msgstr "Hell"
 
-#: ui/pages/settings.slint:192
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:192
 msgctxt "SettingsPage"
 msgid "Dark"
 msgstr "Dunkel"
 
-#: ui/pages/settings.slint:208
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:208
 msgctxt "SettingsPage"
 msgid "Counting"
 msgstr "Zählen"
 
-#: ui/pages/settings.slint:211
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:211
 msgctxt "SettingsPage"
 msgid "Keep screen on"
 msgstr "Bildschirm bleibt an"
 
-#: ui/pages/settings.slint:212
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:212
 msgctxt "SettingsPage"
 msgid "While a project or pattern is open"
 msgstr "Solange ein Projekt oder eine Anleitung geöffnet ist"
 
-#: ui/pages/part.slint:78
+#: /home/ldrick/Documents/development/flausch/ui/pages/part.slint:78
 msgctxt "PartPage"
 msgid "Edit part"
 msgstr "Teil bearbeiten"
 
-#: ui/pages/part.slint:87
+#: /home/ldrick/Documents/development/flausch/ui/pages/part.slint:87
 msgctxt "PartPage"
 msgid "Delete part"
 msgstr "Teil löschen"
 
-#: ui/pages/list.slint:92
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:92
 msgctxt "ProjectCard"
 msgid "No parts yet"
 msgstr "Noch keine Teile"
 
-#: ui/pages/list.slint:92
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:92
 msgctxt "ProjectCard"
 msgid "{n} part"
 msgid_plural "{n} parts"
 msgstr[0] "{n} Teil"
 msgstr[1] "{n} Teile"
 
-#: ui/pages/list.slint:93
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:93
 msgctxt "ProjectCard"
 msgid "{} · row {} of {}"
 msgstr "{} · Reihe {} von {}"
 
-#: ui/pages/list.slint:94
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:94
 msgctxt "ProjectCard"
 msgid "{} · row {}"
 msgstr "{} · Reihe {}"
 
-#: ui/pages/project.slint:17
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:17
 msgctxt "PatternCard"
 msgid "Open pattern"
 msgstr "Anleitung öffnen"
 
-#: ui/pages/project.slint:72
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:72
 msgctxt "PatternCard"
 msgid "Pattern"
 msgstr "Anleitung"
 
-#: ui/pages/project.slint:88
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:88
 msgctxt "PatternCard"
 msgid "Remove pattern"
 msgstr "Anleitung entfernen"
 
-#: ui/pages/project.slint:104
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:104
 msgctxt "PartCard"
 msgid "{}, row {} of {}"
 msgstr "{}, Reihe {} von {}"
 
-#: ui/pages/project.slint:104
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:104
 msgctxt "PartCard"
 msgid "{}, row {}"
 msgstr "{}, Reihe {}"
 
-#: ui/pages/project.slint:146
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:146
 msgctxt "PartCard"
 msgid "Row {} of {}"
 msgstr "Reihe {} von {}"
 
-#: ui/pages/project.slint:146
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:146
 msgctxt "PartCard"
 msgid "Row {}"
 msgstr "Reihe {}"
 
-#: ui/pages/project.slint:1046
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:1046
 msgctxt "ProjectPage"
 msgid "Rename project"
 msgstr "Projekt umbenennen"
 
-#: ui/pages/project.slint:905
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:905
 msgctxt "ProjectPage"
 msgid "Parts"
 msgstr "Teile"
 
-#: ui/pages/project.slint:917
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:917
 msgctxt "ProjectPage"
 msgid ""
 "Add the parts of your project, e.g. head, body and legs. Each part counts "
@@ -246,202 +247,198 @@ msgstr ""
 "Füge die Teile deines Projekts hinzu, z. B. Kopf, Körper und Beine. Jedes "
 "Teil zählt seine eigenen Reihen."
 
-#: ui/pages/project.slint:911
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:911
 msgctxt "ProjectPage"
 msgid "Add part"
 msgstr "Teil hinzufügen"
 
-#: ui/app.slint:248
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:248
 msgctxt "ProjectDialog"
 msgid "Rename project"
 msgstr "Projekt umbenennen"
 
-#: ui/app.slint:295
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:295
 msgctxt "ProjectDialog"
 msgid "Name, e.g. Bunny"
 msgstr "Name, z. B. Hase"
 
-#: ui/app.slint:436
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:436
 msgctxt "PartDialog"
 msgid "Edit part"
 msgstr "Teil bearbeiten"
 
-#: ui/app.slint:436
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:436
 msgctxt "PartDialog"
 msgid "New part"
 msgstr "Neues Teil"
 
-#: ui/app.slint:484
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:484
 msgctxt "PartDialog"
 msgid "Name"
 msgstr "Name"
 
-#: ui/app.slint:485
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:485
 msgctxt "PartDialog"
 msgid "Name, e.g. Head"
 msgstr "Name, z. B. Kopf"
 
-#: ui/app.slint:490 ui/app.slint:491
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:490
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:490
 msgctxt "PartDialog"
 msgid "Rows (optional)"
 msgstr "Reihen (optional)"
 
-#: ui/app.slint:437
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:437
 msgctxt "PartDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/app.slint:437
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:437
 msgctxt "PartDialog"
 msgid "Add"
 msgstr "Hinzufügen"
 
-#: ui/pages/list.slint:201
-msgctxt "ProjectCard"
-msgid "{}%"
-msgstr "{} %"
-
-#: ui/pages/list.slint:417
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:417
 msgctxt "ListPage"
 msgid "Search projects"
 msgstr "Projekte suchen"
 
-#: ui/pages/list.slint:540
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:540
 msgctxt "ListPage"
 msgid "No matching projects"
 msgstr "Keine passenden Projekte"
 
-#: ui/pages/pdf.slint:57
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:57
 msgctxt "LargeCounter"
 msgid "Choose part"
 msgstr "Teil wählen"
 
-#: ui/pages/pdf.slint:423
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:423
 msgctxt "PdfPage"
 msgid "Choose part"
 msgstr "Teil wählen"
 
-#: ui/pages/list.slint:225
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:225
 msgctxt "ProjectCard"
 msgid "Continue {}"
 msgstr "{} fortsetzen"
 
-#: ui/pages/pdf.slint:448
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:448
 msgctxt "PdfPage"
 msgid "Enlarge counter"
 msgstr "Zähler vergrößern"
 
-#: ui/pages/pdf.slint:70
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:70
 msgctxt "LargeCounter"
 msgid "Shrink counter"
 msgstr "Zähler verkleinern"
 
-#: ui/counter.slint:59
+#: /home/ldrick/Documents/development/flausch/ui/counter.slint:59
 msgctxt "RowCount"
 msgid "Row"
 msgstr "Reihe"
 
-#: ui/counter.slint:72
+#: /home/ldrick/Documents/development/flausch/ui/counter.slint:72
 msgctxt "RowCount"
 msgid "Row {}"
 msgstr "Reihe {}"
 
-#: ui/counter.slint:80
+#: /home/ldrick/Documents/development/flausch/ui/counter.slint:80
 msgctxt "RowCount"
 msgid "of {}"
 msgstr "von {}"
 
-#: ui/counter.slint:116
+#: /home/ldrick/Documents/development/flausch/ui/counter.slint:116
 msgctxt "CounterButtons"
 msgid "Previous row"
 msgstr "Vorherige Reihe"
 
-#: ui/counter.slint:125
+#: /home/ldrick/Documents/development/flausch/ui/counter.slint:125
 msgctxt "CounterButtons"
 msgid "Next row"
 msgstr "Nächste Reihe"
 
-#: ui/counter.slint:134
+#: /home/ldrick/Documents/development/flausch/ui/counter.slint:134
 msgctxt "CounterButtons"
 msgid "Reset counter"
 msgstr "Zähler zurücksetzen"
 
-#: ui/pages/pdf.slint:218
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:218
 msgctxt "PdfPage"
 msgid "Hide reading line"
 msgstr "Leselinie ausblenden"
 
-#: ui/pages/pdf.slint:218
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:218
 msgctxt "PdfPage"
 msgid "Show reading line"
 msgstr "Leselinie einblenden"
 
-#: ui/pages/pdf.slint:343
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:343
 msgctxt "PdfPage"
 msgid "Reading line"
 msgstr "Leselinie"
 
-#: ui/pages/settings.slint:238
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:248
 msgctxt "SettingsPage"
 msgid "Pattern"
 msgstr "Anleitung"
 
-#: ui/pages/settings.slint:241
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:251
 msgctxt "SettingsPage"
 msgid "Reading line color"
 msgstr "Farbe der Leselinie"
 
-#: ui/pages/settings.slint:245
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:255
 msgctxt "SettingsPage"
 msgid "Magenta"
 msgstr "Magenta"
 
-#: ui/pages/settings.slint:246
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:256
 msgctxt "SettingsPage"
 msgid "Red"
 msgstr "Rot"
 
-#: ui/pages/settings.slint:247
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:257
 msgctxt "SettingsPage"
 msgid "Orange"
 msgstr "Orange"
 
-#: ui/pages/settings.slint:248
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:258
 msgctxt "SettingsPage"
 msgid "Blue"
 msgstr "Blau"
 
-#: ui/pages/settings.slint:249
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:259
 msgctxt "SettingsPage"
 msgid "Green"
 msgstr "Grün"
 
-#: ui/pages/settings.slint:261
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:271
 msgctxt "SettingsPage"
 msgid "Data"
 msgstr "Daten"
 
-#: ui/app.slint:903
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:903
 msgctxt "App"
 msgid "Backup saved."
 msgstr "Sicherung gespeichert."
 
-#: ui/app.slint:904
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:904
 msgctxt "App"
 msgid "The backup could not be saved."
 msgstr "Die Sicherung konnte nicht gespeichert werden."
 
-#: ui/app.slint:905
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:905
 msgctxt "App"
 msgid "The file could not be read."
 msgstr "Die Datei konnte nicht gelesen werden."
 
-#: ui/app.slint:906
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:906
 msgctxt "App"
 msgid "This file is not a Flausch backup."
 msgstr "Diese Datei ist keine Flausch-Sicherung."
 
-#: ui/app.slint:907
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:907
 msgctxt "App"
 msgid ""
 "This backup is from a newer version of Flausch. Please update the app first."
@@ -449,220 +446,221 @@ msgstr ""
 "Diese Sicherung stammt aus einer neueren Flausch-Version. Bitte aktualisiere"
 " zuerst die App."
 
-#: ui/app.slint:908
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:908
 msgctxt "App"
 msgid "Backup restored."
 msgstr "Sicherung wiederhergestellt."
 
-#: ui/app.slint:909
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:909
 msgctxt "App"
 msgid "The backup could not be restored. Your data is unchanged."
 msgstr ""
 "Die Sicherung konnte nicht wiederhergestellt werden. Deine Daten sind "
 "unverändert."
 
-#: ui/pages/list.slint:84
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:84
 msgctxt "ProjectCard"
 msgid "{} ({})"
 msgstr "{} ({})"
 
-#: ui/pages/list.slint:89
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:89
 msgctxt "ProjectCard"
 msgid "Planned"
 msgstr "Geplant"
 
-#: ui/pages/list.slint:90
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:90
 msgctxt "ProjectCard"
 msgid "Paused"
 msgstr "Pausiert"
 
-#: ui/pages/list.slint:91
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:91
 msgctxt "ProjectCard"
 msgid "Finished"
 msgstr "Fertig"
 
-#: ui/pages/settings.slint:217
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:217
 msgctxt "SettingsPage"
 msgid "Count with volume keys"
 msgstr "Mit Lautstärketasten zählen"
 
-#: ui/pages/settings.slint:218
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:218
 msgctxt "SettingsPage"
 msgid "Volume up counts a row, volume down goes back"
 msgstr "Lauter zählt eine Reihe, leiser geht zurück"
 
-#: ui/pages/project.slint:981
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:981
 msgctxt "ProjectPage"
 msgid "Notes"
 msgstr "Notizen"
 
-#: ui/pages/project.slint:988
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:988
 msgctxt "ProjectPage"
 msgid "Add notes"
 msgstr "Notizen hinzufügen"
 
-#: ui/pages/project.slint:999
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:999
 msgctxt "ProjectPage"
 msgid "Edit notes"
 msgstr "Notizen bearbeiten"
 
-#: ui/app.slint:515 ui/app.slint:536
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:515
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:515
 msgctxt "NotesDialog"
 msgid "Notes"
 msgstr "Notizen"
 
-#: ui/app.slint:537
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:537
 msgctxt "NotesDialog"
 msgid "Yarn, hook size, changes…"
 msgstr "Garn, Nadelstärke, Änderungen…"
 
-#: ui/app.slint:516
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:516
 msgctxt "NotesDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/app.slint:497
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:497
 msgctxt "PartDialog"
 msgid "How many (optional)"
 msgstr "Wie oft (optional)"
 
-#: ui/app.slint:498
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:498
 msgctxt "PartDialog"
 msgid "How many, e.g. 4 legs"
 msgstr "Wie oft, z. B. 4 Beine"
 
-#: ui/counter.slint:143
+#: /home/ldrick/Documents/development/flausch/ui/counter.slint:143
 msgctxt "NextPieceButton"
 msgid "Next piece ({}/{})"
 msgstr "Nächstes Stück ({}/{})"
 
-#: ui/pages/project.slint:160
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:160
 msgctxt "PartCard"
 msgid "Edit {}"
 msgstr "{} bearbeiten"
 
-#: ui/app.slint:439
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:439
 msgctxt "PartDialog"
 msgid "Delete part"
 msgstr "Teil löschen"
 
-#: ui/pages/list.slint:430
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:430
 msgctxt "ListPage"
 msgid "All"
 msgstr "Alle"
 
-#: ui/pages/list.slint:431
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:431
 msgctxt "ListPage"
 msgid "In progress"
 msgstr "In Arbeit"
 
-#: ui/pages/list.slint:432
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:432
 msgctxt "ListPage"
 msgid "Planned"
 msgstr "Geplant"
 
-#: ui/pages/list.slint:433
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:433
 msgctxt "ListPage"
 msgid "Paused"
 msgstr "Pausiert"
 
-#: ui/pages/list.slint:434
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:434
 msgctxt "ListPage"
 msgid "Finished"
 msgstr "Fertig"
 
-#: ui/pages/list.slint:521
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:521
 msgctxt "ListPage"
 msgid "Hide finished projects ({})"
 msgstr "Fertige Projekte ausblenden ({})"
 
-#: ui/pages/list.slint:520
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:520
 msgctxt "ListPage"
 msgid "Show finished projects ({})"
 msgstr "Fertige Projekte einblenden ({})"
 
-#: ui/pages/list.slint:519
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:519
 msgctxt "ListPage"
 msgid "Finished ({})"
 msgstr "Fertig ({})"
 
-#: ui/pages/list.slint:542
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:542
 msgctxt "ListPage"
 msgid "No projects with this status"
 msgstr "Keine Projekte mit diesem Status"
 
 #. For the search, in ProjectStatus order.
-#: ui/store.slint:396
+#: /home/ldrick/Documents/development/flausch/ui/store.slint:399
 msgctxt "Store"
 msgid "Planned"
 msgstr "Geplant"
 
 #. For the search, in ProjectStatus order.
-#: ui/store.slint:396
+#: /home/ldrick/Documents/development/flausch/ui/store.slint:399
 msgctxt "Store"
 msgid "In progress"
 msgstr "In Arbeit"
 
 #. For the search, in ProjectStatus order.
-#: ui/store.slint:396
+#: /home/ldrick/Documents/development/flausch/ui/store.slint:399
 msgctxt "Store"
 msgid "Paused"
 msgstr "Pausiert"
 
 #. For the search, in ProjectStatus order.
-#: ui/store.slint:396
+#: /home/ldrick/Documents/development/flausch/ui/store.slint:399
 msgctxt "Store"
 msgid "Finished"
 msgstr "Fertig"
 
-#: ui/pages/about.slint:40
+#: /home/ldrick/Documents/development/flausch/ui/pages/about.slint:40
 msgctxt "AboutPage"
 msgid "About Flausch"
 msgstr "Über Flausch"
 
-#: ui/pages/about.slint:86
+#: /home/ldrick/Documents/development/flausch/ui/pages/about.slint:86
 msgctxt "AboutPage"
 msgid ""
 "A crochet companion. Flausch is German for fluff and sounds like “fl”, then "
 "“ow” as in “now”, then “sh”."
 msgstr "Dein Häkelbegleiter. Flausch kommt von flauschig."
 
-#: ui/pages/about.slint:124
+#: /home/ldrick/Documents/development/flausch/ui/pages/about.slint:124
 msgctxt "ChangelogPage"
 msgid "Changelog"
 msgstr "Versionsverlauf"
 
-#: ui/pages/about.slint:147
+#: /home/ldrick/Documents/development/flausch/ui/pages/about.slint:147
 msgctxt "ChangelogPage"
 msgid "Version {}"
 msgstr "Version {}"
 
-#: ui/pages/about.slint:184
+#: /home/ldrick/Documents/development/flausch/ui/pages/about.slint:184
 msgctxt "DonatePage"
 msgid "Donate"
 msgstr "Spenden"
 
-#: ui/pages/about.slint:227
+#: /home/ldrick/Documents/development/flausch/ui/pages/about.slint:227
 msgctxt "DonatePage"
 msgid "Opens the page in your browser."
 msgstr "Öffnet die Seite in deinem Browser."
 
-#: ui/pages/about.slint:12
+#: /home/ldrick/Documents/development/flausch/ui/pages/about.slint:12
 msgctxt "MadeWithLove"
 msgid "Made with love in the Black Forest"
 msgstr "Mit Liebe aus dem Schwarzwald"
 
-#: ui/pages/about.slint:15
+#: /home/ldrick/Documents/development/flausch/ui/pages/about.slint:15
 msgctxt "MadeWithLove"
 msgid "Made with"
 msgstr "Mit"
 
-#: ui/pages/about.slint:30
+#: /home/ldrick/Documents/development/flausch/ui/pages/about.slint:30
 msgctxt "MadeWithLove"
 msgid "in the Black Forest"
 msgstr "aus dem Schwarzwald"
 
-#: ui/pages/about.slint:212
+#: /home/ldrick/Documents/development/flausch/ui/pages/about.slint:212
 msgctxt "DonatePage"
 msgid ""
 "I develop Flausch on my own, in my spare time, free and without ads or "
@@ -673,28 +671,29 @@ msgstr ""
 "oder Tracking. Wenn dir die App bei deinen Projekten hilft, freue ich mich, "
 "wenn du mir einen Kaffee spendierst. Danke!"
 
-#: ui/pages/list.slint:640 ui/pages/list.slint:668
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:640
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:640
 msgctxt "ListPage"
 msgid "Sort"
 msgstr "Sortieren"
 
 #. Labels of the TalkBack actions on project cards.
-#: ui/store.slint:565
+#: /home/ldrick/Documents/development/flausch/ui/store.slint:571
 msgctxt "Store"
 msgid "Move up"
 msgstr "Nach oben verschieben"
 
-#: ui/store.slint:566
+#: /home/ldrick/Documents/development/flausch/ui/store.slint:572
 msgctxt "Store"
 msgid "Move down"
 msgstr "Nach unten verschieben"
 
-#: ui/pages/about.slint:94
+#: /home/ldrick/Documents/development/flausch/ui/pages/about.slint:94
 msgctxt "AboutPage"
 msgid "Logo font: Montez by Astigmatic, Apache License 2.0"
 msgstr "Logo-Schrift: Montez von Astigmatic, Apache-Lizenz 2.0"
 
-#: ui/pages/about.slint:100
+#: /home/ldrick/Documents/development/flausch/ui/pages/about.slint:100
 msgctxt "AboutPage"
 msgid ""
 "Icons: Material Symbols by Google, Apache License 2.0, and Tabler Icons, MIT"
@@ -703,168 +702,172 @@ msgstr ""
 "Icons: Material Symbols von Google, Apache-Lizenz 2.0, und Tabler Icons, "
 "MIT-Lizenz"
 
-#: ui/pages/settings.slint:200
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:200
 msgctxt "SettingsPage"
 msgid "Vibrate on tap"
 msgstr "Beim Tippen vibrieren"
 
-#: ui/pages/settings.slint:201
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:201
 msgctxt "SettingsPage"
 msgid "Navigation bar and row counter"
 msgstr "Navigationsleiste und Reihenzähler"
 
-#: ui/app.slint:343
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:343
 msgctxt "ProjectDialog"
 msgid "Add PDF pattern"
 msgstr "PDF-Anleitung hinzufügen"
 
-#: ui/app.slint:309
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:309
 msgctxt "ProjectDialog"
 msgid "Finished"
 msgstr "Fertig"
 
-#: ui/app.slint:309
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:309
 msgctxt "ProjectDialog"
 msgid "In progress"
 msgstr "In Arbeit"
 
-#: ui/app.slint:414 ui/app.slint:420
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:414
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:414
 msgctxt "ProjectDialog"
 msgid "Notes"
 msgstr "Notizen"
 
-#: ui/app.slint:318
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:318
 msgctxt "ProjectDialog"
 msgid "Pattern"
 msgstr "Anleitung"
 
-#: ui/app.slint:309
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:309
 msgctxt "ProjectDialog"
 msgid "Paused"
 msgstr "Pausiert"
 
-#: ui/app.slint:309
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:309
 msgctxt "ProjectDialog"
 msgid "Planned"
 msgstr "Geplant"
 
-#: ui/app.slint:305
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:305
 msgctxt "ProjectDialog"
 msgid "Status"
 msgstr "Status"
 
-#: ui/app.slint:421
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:421
 msgctxt "ProjectDialog"
 msgid "Yarn, hook size, changes…"
 msgstr "Garn, Nadelstärke, Änderungen…"
 
-#: ui/app.slint:209
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:209
 msgctxt "NewParts"
 msgid "Remove {}"
 msgstr "{} entfernen"
 
-#: ui/app.slint:199
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:199
 msgctxt "NewParts"
 msgid "{n} row"
 msgid_plural "{n} rows"
 msgstr[0] "{n} Reihe"
 msgstr[1] "{n} Reihen"
 
-#: ui/app.slint:199
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:199
 msgctxt "NewParts"
 msgid "{n} row, {} times"
 msgid_plural "{n} rows, {} times"
 msgstr[0] "{n} Reihe, {}-mal"
 msgstr[1] "{n} Reihen, {}-mal"
 
-#: ui/app.slint:199
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:199
 msgctxt "NewParts"
 msgid "{} times"
 msgstr "{}-mal"
 
-#: ui/app.slint:358 ui/app.slint:399
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:358
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:358
 msgctxt "ProjectDialog"
 msgid "Add part"
 msgstr "Teil hinzufügen"
 
-#: ui/app.slint:387 ui/app.slint:388
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:387
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:387
 msgctxt "ProjectDialog"
 msgid "How many"
 msgstr "Anzahl"
 
-#: ui/app.slint:367
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:367
 msgctxt "ProjectDialog"
 msgid "Part"
 msgstr "Teil"
 
-#: ui/app.slint:370
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:370
 msgctxt "ProjectDialog"
 msgid "Part, e.g. Head"
 msgstr "Teil, z. B. Kopf"
 
-#: ui/app.slint:352
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:352
 msgctxt "ProjectDialog"
 msgid "Parts"
 msgstr "Teile"
 
-#: ui/app.slint:379 ui/app.slint:380
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:379
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:379
 msgctxt "ProjectDialog"
 msgid "Rows"
 msgstr "Reihen"
 
-#: ui/app.slint:545
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:545
 msgctxt "FolderDialog"
 msgid "Rename folder"
 msgstr "Ordner umbenennen"
 
-#: ui/app.slint:545
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:545
 msgctxt "FolderDialog"
 msgid "New folder"
 msgstr "Neuer Ordner"
 
-#: ui/app.slint:546
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:546
 msgctxt "FolderDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/app.slint:546
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:546
 msgctxt "FolderDialog"
 msgid "Create"
 msgstr "Erstellen"
 
-#: ui/app.slint:571
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:571
 msgctxt "FolderDialog"
 msgid "Name"
 msgstr "Name"
 
-#: ui/app.slint:572
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:572
 msgctxt "FolderDialog"
 msgid "Name, e.g. Gifts"
 msgstr "Name, z. B. Geschenke"
 
-#: ui/app.slint:577
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:577
 msgctxt "FolderDialog"
 msgid "Deleting the folder keeps its projects. They go back to the main list."
 msgstr ""
 "Beim Löschen des Ordners bleiben seine Projekte erhalten. Sie kommen zurück "
 "in die Hauptliste."
 
-#: ui/app.slint:640
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:640
 msgctxt "FolderPicker"
 msgid "Move to folder"
 msgstr "In Ordner verschieben"
 
-#: ui/app.slint:647
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:647
 msgctxt "FolderPicker"
 msgid "No folder"
 msgstr "Kein Ordner"
 
-#: ui/app.slint:910
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:910
 msgctxt "App"
 msgid "Folder deleted. Its projects are back in the main list."
 msgstr "Ordner gelöscht. Seine Projekte sind zurück in der Hauptliste."
 
-#: ui/app.slint:913
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:913
 msgctxt "App"
 msgid ""
 "Your data comes from a newer version of Flausch. A copy was kept. Please "
@@ -873,43 +876,43 @@ msgstr ""
 "Deine Daten stammen aus einer neueren Version von Flausch. Eine Kopie wurde "
 "aufbewahrt. Bitte aktualisiere die App."
 
-#: ui/pages/list.slint:16
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:16
 msgctxt "FolderCard"
 msgid "Folder {}, {n} project"
 msgid_plural "Folder {}, {n} projects"
 msgstr[0] "Ordner {}, {n} Projekt"
 msgstr[1] "Ordner {}, {n} Projekte"
 
-#: ui/pages/list.slint:47
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:47
 msgctxt "FolderCard"
 msgid "{n} project"
 msgid_plural "{n} projects"
 msgstr[0] "{n} Projekt"
 msgstr[1] "{n} Projekte"
 
-#: ui/pages/list.slint:632
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:632
 msgctxt "ListPage"
 msgid "Rename folder"
 msgstr "Ordner umbenennen"
 
-#: ui/pages/list.slint:660
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:660
 msgctxt "ListPage"
 msgid "New folder"
 msgstr "Neuer Ordner"
 
-#: ui/pages/project.slint:1064
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:1064
 msgctxt "ProjectPage"
 msgid "Move to folder"
 msgstr "In Ordner verschieben"
 
-#: ui/app.slint:578
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:578
 msgctxt "FolderDialog"
 msgid "To fill it, hold a project on the list and drop it on the folder."
 msgstr ""
 "Halte ein Projekt in der Liste gedrückt und zieh es auf den Ordner, um ihn "
 "zu füllen."
 
-#: ui/pages/list.slint:541
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:541
 msgctxt "ListPage"
 msgid ""
 "No projects in this folder yet. Create one here, or drop a project on the "
@@ -918,22 +921,22 @@ msgstr ""
 "Noch keine Projekte in diesem Ordner. Erstelle hier eines oder zieh ein "
 "Projekt in der Hauptliste auf den Ordner."
 
-#: ui/pages/project.slint:1064
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:1064
 msgctxt "ProjectPage"
 msgid "In folder {}"
 msgstr "Im Ordner {}"
 
-#: ui/pages/list.slint:608
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:608
 msgctxt "ListPage"
 msgid "Main list"
 msgstr "Hauptliste"
 
-#: ui/pages/abbreviations.slint:47
+#: /home/ldrick/Documents/development/flausch/ui/pages/abbreviations.slint:47
 msgctxt "AbbreviationsPage"
 msgid "Search abbreviations"
 msgstr "Abkürzungen suchen"
 
-#: ui/pages/abbreviations.slint:60
+#: /home/ldrick/Documents/development/flausch/ui/pages/abbreviations.slint:60
 msgctxt "AbbreviationsPage"
 msgid ""
 "UK terms are one stitch taller: a UK dc is a US sc. Pink UK terms mean "
@@ -943,77 +946,77 @@ msgstr ""
 " bedeuten in einer US-Anleitung etwas anderes. Deutsche Abkürzungen "
 "unterscheiden sich je nach Designer."
 
-#: ui/pages/abbreviations.slint:93
+#: /home/ldrick/Documents/development/flausch/ui/pages/abbreviations.slint:93
 msgctxt "AbbreviationsPage"
 msgid "No matching abbreviations"
 msgstr "Keine passenden Abkürzungen"
 
-#: ui/pages/abbreviations.slint:73
+#: /home/ldrick/Documents/development/flausch/ui/pages/abbreviations.slint:73
 msgctxt "AbbreviationsPage"
 msgid "German"
 msgstr "Deutsch"
 
-#: ui/pages/pdf.slint:227
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:227
 msgctxt "PdfPage"
 msgid "More options"
 msgstr "Weitere Optionen"
 
-#: ui/pages/stash.slint:266
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:266
 msgctxt "StashPage"
 msgid "No yarn yet"
 msgstr "Noch kein Garn"
 
-#: ui/pages/stash.slint:287
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:287
 msgctxt "StashPage"
 msgid "Add yarn"
 msgstr "Garn hinzufügen"
 
-#: ui/pages/stash.slint:803
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:803
 msgctxt "YarnDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/pages/stash.slint:803
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:803
 msgctxt "YarnDialog"
 msgid "Add"
 msgstr "Hinzufügen"
 
-#: ui/pages/stash.slint:855
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:855
 msgctxt "YarnDialog"
 msgid "Color"
 msgstr "Farbe"
 
-#: ui/pages/stash.slint:870
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:870
 msgctxt "YarnDialog"
 msgid "Skeins"
 msgstr "Knäuel"
 
-#: ui/pages/hooks.slint:9
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:9
 msgctxt "HookText"
 msgid "US {} (steel)"
 msgstr "US {} (Stahl)"
 
-#: ui/pages/hooks.slint:9
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:9
 msgctxt "HookText"
 msgid "US {}"
 msgstr "US {}"
 
-#: ui/pages/hooks.slint:22
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:22
 msgctxt "HookCard"
 msgid "{} mm"
 msgstr "{} mm"
 
-#: ui/pages/hooks.slint:59
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:59
 msgctxt "HookCard"
 msgid "mm"
 msgstr "mm"
 
-#: ui/pages/hooks.slint:160
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:160
 msgctxt "HooksPage"
 msgid "No hooks yet"
 msgstr "Noch keine Häkelnadeln"
 
-#: ui/pages/hooks.slint:167
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:167
 msgctxt "HooksPage"
 msgid ""
 "Note your crochet hooks with their size, brand and type. The US size is "
@@ -1022,97 +1025,97 @@ msgstr ""
 "Notiere deine Häkelnadeln mit Stärke, Marke und Art. Die US-Größe kommt von "
 "selbst dazu."
 
-#: ui/pages/hooks.slint:181
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:181
 msgctxt "HooksPage"
 msgid "Add hook"
 msgstr "Häkelnadel hinzufügen"
 
-#: ui/pages/hooks.slint:197
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:197
 msgctxt "HookDialog"
 msgid "Edit hook"
 msgstr "Nadel bearbeiten"
 
-#: ui/pages/hooks.slint:197
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:197
 msgctxt "HookDialog"
 msgid "New hook"
 msgstr "Neue Häkelnadel"
 
-#: ui/pages/hooks.slint:198
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:198
 msgctxt "HookDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/pages/hooks.slint:198
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:198
 msgctxt "HookDialog"
 msgid "Add"
 msgstr "Hinzufügen"
 
-#: ui/pages/hooks.slint:200
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:200
 msgctxt "HookDialog"
 msgid "Delete hook"
 msgstr "Häkelnadel löschen"
 
-#: ui/pages/hooks.slint:233
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:233
 msgctxt "HookDialog"
 msgid "Delete this hook?"
 msgstr "Diese Häkelnadel löschen?"
 
-#: ui/pages/hooks.slint:242
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:242
 msgctxt "HookDialog"
 msgid "Size in mm"
 msgstr "Stärke in mm"
 
-#: ui/pages/hooks.slint:243
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:243
 msgctxt "HookDialog"
 msgid "Size in mm, e.g. 3.5"
 msgstr "Stärke in mm, z. B. 3,5"
 
-#: ui/pages/hooks.slint:250
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:250
 msgctxt "HookDialog"
 msgid "No US size"
 msgstr "Keine US-Größe"
 
-#: ui/pages/hooks.slint:258
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:258
 msgctxt "HookDialog"
 msgid "Brand"
 msgstr "Marke"
 
-#: ui/pages/hooks.slint:259
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:259
 msgctxt "HookDialog"
 msgid "Brand, e.g. Clover"
 msgstr "Marke, z. B. Clover"
 
-#: ui/pages/hooks.slint:281
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:281
 msgctxt "HookDialog"
 msgid "Type"
 msgstr "Art"
 
-#: ui/pages/hooks.slint:282
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:282
 msgctxt "HookDialog"
 msgid "Type, e.g. ergonomic or Tunisian"
 msgstr "Art, z. B. ergonomisch oder tunesisch"
 
-#: ui/pages/settings.slint:177
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:177
 msgctxt "SettingsPage"
 msgid "General"
 msgstr "Allgemein"
 
-#: ui/pages/settings.slint:265
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:275
 msgctxt "SettingsPage"
 msgid "Backup"
 msgstr "Datensicherung"
 
-#: ui/pages/settings.slint:266
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:276
 msgctxt "SettingsPage"
 msgid "ZIP file"
 msgstr "ZIP-Datei"
 
-#: ui/pages/settings.slint:290
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:300
 msgctxt "BackupPage"
 msgid "Backup"
 msgstr "Datensicherung"
 
-#: ui/pages/settings.slint:311
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:321
 msgctxt "BackupPage"
 msgid ""
 "Save projects, row counters, patterns, yarns and hooks as a ZIP file, for "
@@ -1121,220 +1124,196 @@ msgstr ""
 "Projekte, Reihenzähler, Anleitungen, Garne und Häkelnadeln als ZIP-Datei "
 "sichern, zum Beispiel vor einem Handywechsel."
 
-#: ui/pages/settings.slint:320
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:330
 msgctxt "BackupPage"
 msgid "Export"
 msgstr "Exportieren"
 
-#: ui/pages/settings.slint:328
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:338
 msgctxt "BackupPage"
 msgid "Import"
 msgstr "Importieren"
 
-#: ui/pages/project.slint:190
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:190
 msgctxt "Materials"
 msgid "{} mm"
 msgstr "{} mm"
 
-#: ui/pages/project.slint:261
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:261
 msgctxt "ProjectYarnCard"
 msgid "Put one skein back"
 msgstr "Ein Knäuel zurücklegen"
 
-#: ui/pages/project.slint:261 ui/pages/project.slint:320
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:261
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:261
 msgctxt "ProjectYarnCard"
 msgid "Take off the project"
 msgstr "Aus dem Projekt nehmen"
 
-#: ui/pages/project.slint:310
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:310
 msgctxt "ProjectYarnCard"
 msgid "Take one more skein"
 msgstr "Noch ein Knäuel nehmen"
 
-#: ui/pages/project.slint:445
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:445
 msgctxt "ProjectHookCard"
 msgid "Take hook off the project"
 msgstr "Häkelnadel aus dem Projekt nehmen"
 
-#: ui/pages/project.slint:512
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:512
 msgctxt "MaterialPicker"
 msgid "Add yarn or hook"
 msgstr "Garn oder Nadel hinzufügen"
 
-#: ui/pages/project.slint:522
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:522
 msgctxt "MaterialPicker"
 msgid "Yarn stash"
 msgstr "Garnvorrat"
 
-#: ui/pages/project.slint:544
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:544
 msgctxt "MaterialPicker"
 msgid "Crochet hooks"
 msgstr "Häkelnadeln"
 
-#: ui/pages/project.slint:946
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:946
 msgctxt "ProjectPage"
 msgid "Yarn & hooks"
 msgstr "Garn & Nadeln"
 
-#: ui/pages/project.slint:952
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:952
 msgctxt "ProjectPage"
 msgid "Add yarn or hook"
 msgstr "Garn oder Nadel hinzufügen"
 
-#: ui/pages/stash.slint:222
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:222
 msgctxt "StashPage"
 msgid "Hide used up yarns ({})"
 msgstr "Aufgebrauchte Garne ausblenden ({})"
 
-#: ui/pages/stash.slint:221
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:221
 msgctxt "StashPage"
 msgid "Show used up yarns ({})"
 msgstr "Aufgebrauchte Garne zeigen ({})"
 
-#: ui/pages/stash.slint:220
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:220
 msgctxt "StashPage"
 msgid "Used up ({})"
 msgstr "Aufgebraucht ({})"
 
-#: ui/pages/project.slint:343
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:343
 msgctxt "YarnGramsDialog"
 msgid "Yarn used"
 msgstr "Garnverbrauch"
 
-#: ui/pages/project.slint:344
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:344
 msgctxt "YarnGramsDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/pages/project.slint:365 ui/pages/project.slint:366
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:365
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:365
 msgctxt "YarnGramsDialog"
 msgid "Grams used"
 msgstr "Gramm verbraucht"
 
-#: ui/pages/settings.slint:225
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:225
 msgctxt "SettingsPage"
 msgid "Yarn"
 msgstr "Garn"
 
-#: ui/pages/settings.slint:228
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:229
 msgctxt "SettingsPage"
 msgid "Count yarn in"
 msgstr "Garn zählen in"
 
-#: ui/pages/settings.slint:230
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:233
 msgctxt "SettingsPage"
 msgid "Skeins"
 msgstr "Knäuel"
 
-#: ui/pages/settings.slint:230
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:233
 msgctxt "SettingsPage"
 msgid "Grams"
 msgstr "Gramm"
 
-#: ui/pages/stash.slint:211
-msgctxt "StashPage"
-msgid "{} skein, {} g in total"
-msgid_plural "{} skeins, {} g in total"
-msgstr[0] "{} Knäuel, {} g insgesamt"
-msgstr[1] "{} Knäuel, {} g insgesamt"
-
-#: ui/pages/stash.slint:212
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:212
 msgctxt "StashPage"
 msgid "{} skein in total"
 msgid_plural "{} skeins in total"
 msgstr[0] "{} Knäuel insgesamt"
 msgstr[1] "{} Knäuel insgesamt"
 
-#: ui/pages/project.slint:180
-msgctxt "Materials"
-msgid "{} g"
-msgstr "{} g"
-
-#: ui/pages/project.slint:180
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:180
 msgctxt "Materials"
 msgid "{} skein"
 msgid_plural "{} skeins"
 msgstr[0] "{} Knäuel"
 msgstr[1] "{} Knäuel"
 
-#: ui/pages/project.slint:274
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:274
 msgctxt "ProjectYarnCard"
 msgid "Change amount used"
 msgstr "Verbrauch ändern"
 
-#: ui/pages/project.slint:365
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:365
 msgctxt "YarnGramsDialog"
 msgid "Skeins used"
 msgstr "Knäuel verbraucht"
 
-#: ui/pages/project.slint:366
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:366
 msgctxt "YarnGramsDialog"
 msgid "Skeins used, e.g. 1.5"
 msgstr "Knäuel verbraucht, z. B. 1,5"
 
-#: ui/components.slint:624
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:646
 msgctxt "Suggestions"
 msgid "Use {}"
 msgstr "{} übernehmen"
 
-#: ui/pages/stash.slint:14
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:14
 msgctxt "YarnText"
 msgid "Other yarn"
 msgstr "Ohne Angabe"
 
-#: ui/pages/stash.slint:19
-msgctxt "YarnText"
-msgid "{} g / {} m"
-msgstr "{} g / {} m"
-
-#: ui/pages/stash.slint:20 ui/pages/stash.slint:31 ui/pages/stash.slint:42
-msgctxt "YarnText"
-msgid "{} g"
-msgstr "{} g"
-
-#: ui/pages/stash.slint:21
-msgctxt "YarnText"
-msgid "{} m"
-msgstr "{} m"
-
-#: ui/pages/stash.slint:32 ui/pages/stash.slint:43
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:32
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:32
 msgctxt "YarnText"
 msgid "{} skein"
 msgid_plural "{} skeins"
 msgstr[0] "{} Knäuel"
 msgstr[1] "{} Knäuel"
 
-#: ui/pages/stash.slint:101
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:101
 msgctxt "YarnLineCard"
 msgid "No colors yet"
 msgstr "Noch keine Farben"
 
-#: ui/pages/stash.slint:133
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:133
 msgctxt "YarnLineCard"
 msgid "and {} more"
 msgstr "und {} weitere"
 
-#: ui/pages/stash.slint:159
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:159
 msgctxt "StashPage"
 msgid "Search yarn"
 msgstr "Garn suchen"
 
-#: ui/pages/stash.slint:182
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:182
 msgctxt "StashPage"
 msgid "All"
 msgstr "Alle"
 
-#: ui/pages/stash.slint:241
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:241
 msgctxt "StashPage"
 msgid "No matching yarn"
 msgstr "Kein passendes Garn"
 
-#: ui/pages/hooks.slint:135
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:135
 msgctxt "HooksPage"
 msgid "No matching hooks"
 msgstr "Keine passenden Nadeln"
 
-#: ui/pages/stash.slint:273
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:273
 msgctxt "StashPage"
 msgid ""
 "Note your yarn once with brand, fiber and skein size, then its colors and "
@@ -1343,37 +1322,37 @@ msgstr ""
 "Trag dein Garn einmal mit Marke, Material und Lauflänge ein, dann seine "
 "Farben und wie viele Knäuel du von jeder hast."
 
-#: ui/pages/stash.slint:306
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:306
 msgctxt "ColorRow"
 msgid "Used in {}"
 msgstr "Verwendet in {}"
 
-#: ui/pages/stash.slint:320
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:320
 msgctxt "ColorRow"
 msgid "Edit {}"
 msgstr "{} bearbeiten"
 
-#: ui/pages/stash.slint:381
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:381
 msgctxt "ColorRow"
 msgid "One skein less of {}"
 msgstr "Ein Knäuel weniger von {}"
 
-#: ui/pages/stash.slint:401
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:401
 msgctxt "ColorRow"
 msgid "One skein more of {}"
 msgstr "Ein Knäuel mehr von {}"
 
-#: ui/pages/stash.slint:534
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:534
 msgctxt "YarnLinePage"
 msgid "Edit yarn"
 msgstr "Garn bearbeiten"
 
-#: ui/pages/stash.slint:506
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:506
 msgctxt "YarnLinePage"
 msgid "{} in total"
 msgstr "{} insgesamt"
 
-#: ui/pages/stash.slint:509
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:509
 msgctxt "YarnLinePage"
 msgid ""
 "Add the colors you have of this yarn, e.g. Black 112, and how many skeins of"
@@ -1382,396 +1361,393 @@ msgstr ""
 "Füge die Farben hinzu, die du von diesem Garn hast, z. B. Schwarz 112, und "
 "wie viele Knäuel von jeder."
 
-#: ui/pages/stash.slint:526
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:526
 msgctxt "YarnLinePage"
 msgid "Add color"
 msgstr "Farbe hinzufügen"
 
-#: ui/components.slint:1676
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1698
 msgctxt "DeleteQuestion"
 msgid "Keep"
 msgstr "Behalten"
 
-#: ui/components.slint:1654
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1676
 msgctxt "DeleteQuestion"
 msgid "Delete"
 msgstr "Löschen"
 
-#: ui/pages/stash.slint:559
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:559
 msgctxt "YarnLineDialog"
 msgid "Edit yarn"
 msgstr "Garn bearbeiten"
 
-#: ui/pages/stash.slint:559
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:559
 msgctxt "YarnLineDialog"
 msgid "New yarn"
 msgstr "Neues Garn"
 
-#: ui/pages/stash.slint:560
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:560
 msgctxt "YarnLineDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/pages/stash.slint:560
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:560
 msgctxt "YarnLineDialog"
 msgid "Add"
 msgstr "Hinzufügen"
 
-#: ui/pages/stash.slint:605
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:605
 msgctxt "YarnLineDialog"
 msgid "Brand"
 msgstr "Marke"
 
-#: ui/pages/stash.slint:606
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:606
 msgctxt "YarnLineDialog"
 msgid "Brand, e.g. Drops"
 msgstr "Marke, z. B. Drops"
 
-#: ui/pages/stash.slint:628
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:628
 msgctxt "YarnLineDialog"
 msgid "Yarn"
 msgstr "Garn"
 
-#: ui/pages/stash.slint:629
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:629
 msgctxt "YarnLineDialog"
 msgid "Yarn, e.g. Paris"
 msgstr "Garn, z. B. Paris"
 
-#: ui/pages/stash.slint:634
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:634
 msgctxt "YarnLineDialog"
 msgid "Fiber"
 msgstr "Material"
 
-#: ui/pages/stash.slint:635
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:635
 msgctxt "YarnLineDialog"
 msgid "Fiber, e.g. 100% cotton"
 msgstr "Material, z. B. 100 % Baumwolle"
 
-#: ui/pages/stash.slint:642
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:642
 msgctxt "YarnLineDialog"
 msgid "Grams per skein"
 msgstr "Gramm pro Knäuel"
 
-#: ui/pages/stash.slint:643
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:643
 msgctxt "YarnLineDialog"
 msgid "g per skein"
 msgstr "g pro Knäuel"
 
-#: ui/pages/stash.slint:649
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:649
 msgctxt "YarnLineDialog"
 msgid "Meters per skein"
 msgstr "Meter pro Knäuel"
 
-#: ui/pages/stash.slint:650
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:650
 msgctxt "YarnLineDialog"
 msgid "m per skein"
 msgstr "m pro Knäuel"
 
-#: ui/pages/stash.slint:681
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:681
 msgctxt "YarnLineDialog"
 msgid ""
 "Without brand and name, the colors go to “Other yarn”, e.g. for leftovers."
 msgstr ""
 "Ohne Marke und Namen landen die Farben unter „Ohne Angabe“, z. B. für Reste."
 
-#: ui/pages/stash.slint:738
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:738
 msgctxt "SwatchPicker"
 msgid "White"
 msgstr "Weiß"
 
-#: ui/pages/stash.slint:738
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:738
 msgctxt "SwatchPicker"
 msgid "Cream"
 msgstr "Creme"
 
-#: ui/pages/stash.slint:738
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:738
 msgctxt "SwatchPicker"
 msgid "Beige"
 msgstr "Beige"
 
-#: ui/pages/stash.slint:738
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:738
 msgctxt "SwatchPicker"
 msgid "Camel"
 msgstr "Camel"
 
-#: ui/pages/stash.slint:738
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:738
 msgctxt "SwatchPicker"
 msgid "Brown"
 msgstr "Braun"
 
-#: ui/pages/stash.slint:738
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:738
 msgctxt "SwatchPicker"
 msgid "Black"
 msgstr "Schwarz"
 
-#: ui/pages/stash.slint:739
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:739
 msgctxt "SwatchPicker"
 msgid "Light gray"
 msgstr "Hellgrau"
 
-#: ui/pages/stash.slint:739
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:739
 msgctxt "SwatchPicker"
 msgid "Gray"
 msgstr "Grau"
 
-#: ui/pages/stash.slint:739
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:739
 msgctxt "SwatchPicker"
 msgid "Yellow"
 msgstr "Gelb"
 
-#: ui/pages/stash.slint:739
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:739
 msgctxt "SwatchPicker"
 msgid "Mustard"
 msgstr "Senf"
 
-#: ui/pages/stash.slint:739
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:739
 msgctxt "SwatchPicker"
 msgid "Orange"
 msgstr "Orange"
 
-#: ui/pages/stash.slint:739
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:739
 msgctxt "SwatchPicker"
 msgid "Coral"
 msgstr "Koralle"
 
-#: ui/pages/stash.slint:740
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:740
 msgctxt "SwatchPicker"
 msgid "Red"
 msgstr "Rot"
 
-#: ui/pages/stash.slint:740
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:740
 msgctxt "SwatchPicker"
 msgid "Burgundy"
 msgstr "Bordeaux"
 
-#: ui/pages/stash.slint:740
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:740
 msgctxt "SwatchPicker"
 msgid "Light pink"
 msgstr "Rosa"
 
-#: ui/pages/stash.slint:740
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:740
 msgctxt "SwatchPicker"
 msgid "Pink"
 msgstr "Pink"
 
-#: ui/pages/stash.slint:740
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:740
 msgctxt "SwatchPicker"
 msgid "Lilac"
 msgstr "Flieder"
 
-#: ui/pages/stash.slint:740
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:740
 msgctxt "SwatchPicker"
 msgid "Purple"
 msgstr "Lila"
 
-#: ui/pages/stash.slint:741
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:741
 msgctxt "SwatchPicker"
 msgid "Light blue"
 msgstr "Hellblau"
 
-#: ui/pages/stash.slint:741
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:741
 msgctxt "SwatchPicker"
 msgid "Blue"
 msgstr "Blau"
 
-#: ui/pages/stash.slint:741
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:741
 msgctxt "SwatchPicker"
 msgid "Navy"
 msgstr "Marine"
 
-#: ui/pages/stash.slint:741
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:741
 msgctxt "SwatchPicker"
 msgid "Turquoise"
 msgstr "Türkis"
 
-#: ui/pages/stash.slint:741
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:741
 msgctxt "SwatchPicker"
 msgid "Green"
 msgstr "Grün"
 
-#: ui/pages/stash.slint:741
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:741
 msgctxt "SwatchPicker"
 msgid "Olive"
 msgstr "Oliv"
 
-#: ui/pages/stash.slint:753
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:753
 msgctxt "SwatchPicker"
 msgid "No color"
 msgstr "Keine Farbe"
 
-#: ui/pages/stash.slint:802
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:802
 msgctxt "YarnDialog"
 msgid "Edit color"
 msgstr "Farbe bearbeiten"
 
-#: ui/pages/stash.slint:802
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:802
 msgctxt "YarnDialog"
 msgid "New color"
 msgstr "Neue Farbe"
 
-#: ui/pages/stash.slint:805
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:805
 msgctxt "YarnDialog"
 msgid "Delete color"
 msgstr "Farbe löschen"
 
-#: ui/pages/stash.slint:843
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:843
 msgctxt "YarnDialog"
 msgid "Delete this color from the stash?"
 msgstr "Diese Farbe aus dem Vorrat löschen?"
 
-#: ui/pages/stash.slint:856
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:856
 msgctxt "YarnDialog"
 msgid "Color, e.g. Black"
 msgstr "Farbe, z. B. Schwarz"
 
-#: ui/pages/stash.slint:862
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:862
 msgctxt "YarnDialog"
 msgid "Color no."
 msgstr "Farbnr."
 
-#: ui/pages/stash.slint:863
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:863
 msgctxt "YarnDialog"
 msgid "No."
 msgstr "Nr."
 
-#: ui/pages/stash.slint:871
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:871
 msgctxt "YarnDialog"
 msgid "Skeins, e.g. 2.5"
 msgstr "Knäuel, z. B. 2,5"
 
-#: ui/pages/stash.slint:22
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:22
 msgctxt "YarnText"
 msgid "Hook {}"
 msgstr "Nadel {}"
 
-#: ui/pages/stash.slint:660 ui/pages/stash.slint:661
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:660
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:660
 msgctxt "YarnLineDialog"
 msgid "Hook from (mm)"
 msgstr "Nadel von (mm)"
 
-#: ui/pages/stash.slint:667 ui/pages/stash.slint:668
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:667
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:667
 msgctxt "YarnLineDialog"
 msgid "Hook to (mm)"
 msgstr "Nadel bis (mm)"
 
-#: ui/pages/stash.slint:677
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:677
 msgctxt "YarnLineDialog"
 msgid "Notes"
 msgstr "Notizen"
 
-#: ui/pages/stash.slint:678
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:678
 msgctxt "YarnLineDialog"
 msgid "Notes, e.g. washable at 40 °C"
 msgstr "Notizen, z. B. waschbar bei 40 °C"
 
-#: ui/pages/stash.slint:879
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:879
 msgctxt "YarnDialog"
 msgid "Notes"
 msgstr "Notizen"
 
-#: ui/pages/stash.slint:880
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:880
 msgctxt "YarnDialog"
 msgid "Notes, e.g. my favorite for skin"
 msgstr "Notizen, z. B. nehme ich gern als Hautfarbe"
 
-#: ui/pages/settings.slint:155
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:155
 msgctxt "PageBar"
 msgid "Back"
 msgstr "Zurück"
 
-#: ui/app.slint:24
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:24
 msgctxt "MainNavigation"
 msgid "Projects"
 msgstr "Projekte"
 
-#: ui/app.slint:26
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:26
 msgctxt "MainNavigation"
 msgid "Materials"
 msgstr "Material"
 
-#: ui/app.slint:139
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:139
 msgctxt "Drawer"
 msgid "Settings"
 msgstr "Einstellungen"
 
-#: ui/pages/hooks.slint:97
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:97
 msgctxt "HooksPage"
 msgid "Search hooks"
 msgstr "Nadeln suchen"
 
-#: ui/components.slint:1445
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1467
 msgctxt "MainTopBar"
 msgid "Menu"
 msgstr "Menü"
 
-#: ui/components.slint:1471
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1493
 msgctxt "MainTopBar"
 msgid "More options"
 msgstr "Weitere Optionen"
 
-#: ui/components.slint:1450
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1472
 msgctxt "MainTopBar"
 msgid "Back"
 msgstr "Zurück"
 
-#: ui/components.slint:1463
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1485
 msgctxt "MainTopBar"
 msgid "Search"
 msgstr "Suchen"
 
-#: ui/components.slint:1353
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1375
 msgctxt "SearchPill"
 msgid "Close search"
 msgstr "Suche schließen"
 
-#: ui/components.slint:1362
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1384
 msgctxt "SearchPill"
 msgid "Search"
 msgstr "Suchen"
 
-#: ui/components.slint:1372
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1394
 msgctxt "SearchPill"
 msgid "Clear search"
 msgstr "Suche leeren"
 
-#: ui/app.slint:134
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:134
 msgctxt "Drawer"
 msgid "Glossary"
 msgstr "Glossar"
 
-#: ui/pages/abbreviations.slint:46
+#: /home/ldrick/Documents/development/flausch/ui/pages/abbreviations.slint:46
 msgctxt "AbbreviationsPage"
 msgid "Glossary"
 msgstr "Glossar"
 
-#: ui/pages/pdf.slint:566
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:566
 msgctxt "PdfPage"
 msgid "Glossary"
 msgstr "Glossar"
 
-#: ui/pages/list.slint:416
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:416
 msgctxt "ListPage"
 msgid "Projects"
 msgstr "Projekte"
 
-#: ui/pages/stash.slint:37
-msgctxt "YarnText"
-msgid "{} g planned"
-msgstr "{} g verplant"
-
-#: ui/pages/stash.slint:38
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:38
 msgctxt "YarnText"
 msgid "{} skein planned"
 msgid_plural "{} skeins planned"
 msgstr[0] "{} Knäuel verplant"
 msgstr[1] "{} Knäuel verplant"
 
-#: ui/pages/project.slint:185
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:185
 msgctxt "Materials"
 msgid "{} free"
 msgstr "{} frei"
 
-#: ui/pages/project.slint:374
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:374
 msgctxt "YarnGramsDialog"
 msgid ""
 "{} more free in the stash. Tip: weigh what is left and subtract it from what"
@@ -1780,222 +1756,217 @@ msgstr ""
 "Noch {} frei im Vorrat. Tipp: Wiege, was übrig ist, und zieh es vom "
 "Anfangsgewicht ab."
 
-#: ui/pages/project.slint:375
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:375
 msgctxt "YarnGramsDialog"
 msgid "{} more free in the stash."
 msgstr "Noch {} frei im Vorrat."
 
-#: ui/app.slint:153
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:153
 msgctxt "Drawer"
 msgid "About Flausch"
 msgstr "Über Flausch"
 
-#: ui/app.slint:154
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:154
 msgctxt "Drawer"
 msgid "Changelog"
 msgstr "Versionsverlauf"
 
-#: ui/app.slint:155
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:155
 msgctxt "Drawer"
 msgid "Donate"
 msgstr "Spenden"
 
-#: ui/app.slint:163
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:163
 msgctxt "Drawer"
 msgid "Website"
 msgstr "Website"
 
-#: ui/components.slint:431
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:453
 msgctxt "TextArea"
 msgid "Clear {}"
 msgstr "{} leeren"
 
-#: ui/app.slint:47
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:47
 msgctxt "DrawerItem"
 msgid "Opens in the browser"
 msgstr "Öffnet sich im Browser"
 
-#: ui/app.slint:911
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:911
 msgctxt "App"
 msgid "This file could not be opened as a photo."
 msgstr "Diese Datei konnte nicht als Foto geöffnet werden."
 
-#: ui/app.slint:912
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:912
 msgctxt "App"
 msgid "The photo could not be added."
 msgstr "Das Foto konnte nicht hinzugefügt werden."
 
-#: ui/pages/photo.slint:161
+#: /home/ldrick/Documents/development/flausch/ui/pages/photo.slint:161
 msgctxt "PhotoPage"
 msgid "More options"
 msgstr "Weitere Optionen"
 
-#: ui/pages/photo.slint:215
+#: /home/ldrick/Documents/development/flausch/ui/pages/photo.slint:215
 msgctxt "PhotoPage"
 msgid "Photo {} of {}"
 msgstr "Foto {} von {}"
 
-#: ui/pages/photo.slint:251
+#: /home/ldrick/Documents/development/flausch/ui/pages/photo.slint:251
 msgctxt "PhotoPage"
 msgid "Previous photo"
 msgstr "Vorheriges Foto"
 
-#: ui/pages/photo.slint:266
+#: /home/ldrick/Documents/development/flausch/ui/pages/photo.slint:266
 msgctxt "PhotoPage"
 msgid "Next photo"
 msgstr "Nächstes Foto"
 
-#: ui/pages/photo.slint:276
+#: /home/ldrick/Documents/development/flausch/ui/pages/photo.slint:276
 msgctxt "PhotoPage"
 msgid "Delete this photo?"
 msgstr "Dieses Foto löschen?"
 
-#: ui/pages/photo.slint:290
+#: /home/ldrick/Documents/development/flausch/ui/pages/photo.slint:290
 msgctxt "PhotoPage"
 msgid "Zoom in"
 msgstr "Vergrößern"
 
-#: ui/pages/photo.slint:296
+#: /home/ldrick/Documents/development/flausch/ui/pages/photo.slint:296
 msgctxt "PhotoPage"
 msgid "Zoom out"
 msgstr "Verkleinern"
 
-#: ui/pages/photo.slint:302
+#: /home/ldrick/Documents/development/flausch/ui/pages/photo.slint:302
 msgctxt "PhotoPage"
 msgid "Delete photo"
 msgstr "Foto löschen"
 
-#: ui/pages/project.slint:878
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:878
 msgctxt "ProjectPage"
 msgid "Photos"
 msgstr "Fotos"
 
-#: ui/pages/project.slint:898
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:898
 msgctxt "ProjectPage"
 msgid "Keep your progress and the finished piece."
 msgstr "Halte deinen Fortschritt und das fertige Stück fest."
 
-#: ui/pages/project.slint:884
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:884
 msgctxt "ProjectPage"
 msgid "Take photo"
 msgstr "Foto aufnehmen"
 
-#: ui/pages/project.slint:892
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:892
 msgctxt "ProjectPage"
 msgid "Choose photo"
 msgstr "Foto auswählen"
 
-#: ui/pages/photo.slint:19
+#: /home/ldrick/Documents/development/flausch/ui/pages/photo.slint:19
 msgctxt "PhotoTile"
 msgid "Photo {} of {}"
 msgstr "Foto {} von {}"
 
-#: ui/pages/photo.slint:50
+#: /home/ldrick/Documents/development/flausch/ui/pages/photo.slint:50
 msgctxt "PhotosPage"
 msgid "Photos"
 msgstr "Fotos"
 
-#: ui/pages/photo.slint:57
+#: /home/ldrick/Documents/development/flausch/ui/pages/photo.slint:57
 msgctxt "PhotosPage"
 msgid "Take photo"
 msgstr "Foto aufnehmen"
 
-#: ui/pages/photo.slint:65
+#: /home/ldrick/Documents/development/flausch/ui/pages/photo.slint:65
 msgctxt "PhotosPage"
 msgid "Choose photo"
 msgstr "Foto auswählen"
 
-#: ui/pages/project.slint:579
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:579
 msgctxt "PhotoRow"
 msgid "All {} photos"
 msgstr "Alle {} Fotos"
 
-#: ui/pages/project.slint:587
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:587
 msgctxt "PhotoRow"
 msgid "+{}"
 msgstr "+{}"
 
-#: ui/pages/project.slint:603
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:603
 msgctxt "StatusChip"
 msgid "Status: {}"
 msgstr "Status: {}"
 
-#: ui/pages/project.slint:635
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:635
 msgctxt "ProjectHeader"
 msgid "Open pattern"
 msgstr "Anleitung öffnen"
 
-#: ui/pages/project.slint:635
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:635
 msgctxt "ProjectHeader"
 msgid "Add PDF pattern"
 msgstr "PDF-Anleitung hinzufügen"
 
-#: ui/pages/project.slint:659
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:659
 msgctxt "ProjectHeader"
 msgid "Pattern"
 msgstr "Anleitung"
 
-#: ui/pages/project.slint:795
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:795
 msgctxt "ProjectPage"
 msgid "More options"
 msgstr "Weitere Optionen"
 
-#: ui/pages/project.slint:1032
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:1032
 msgctxt "ProjectPage"
 msgid "Continue: {}"
 msgstr "Weiter: {}"
 
-#: ui/pages/project.slint:1032
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:1032
 msgctxt "ProjectPage"
 msgid "Continue"
 msgstr "Weiter"
 
-#: ui/pages/project.slint:958
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:958
 msgctxt "ProjectPage"
 msgid "Plan yarn from your stash and the hooks you use."
 msgstr "Plane Garn aus deinem Vorrat und die Nadeln, die du verwendest."
 
-#: ui/pages/project.slint:994
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:994
 msgctxt "ProjectPage"
 msgid "Changes to the pattern, sizes, things to remember."
 msgstr "Änderungen an der Anleitung, Größen, was du dir merken willst."
 
-#: ui/pages/project.slint:697
-msgctxt "ProjectHeader"
-msgid "{}%"
-msgstr "{} %"
-
-#: ui/pages/list.slint:185
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:185
 msgctxt "ProjectCard"
 msgid "{} · {}"
 msgstr "{} · {}"
 
-#: ui/pages/list.slint:304
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:304
 msgctxt "ProjectList"
 msgid "In progress"
 msgstr "In Arbeit"
 
-#: ui/pages/list.slint:305
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:305
 msgctxt "ProjectList"
 msgid "Finished"
 msgstr "Fertig"
 
-#: ui/pages/list.slint:306
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:306
 msgctxt "ProjectList"
 msgid "Planned & paused"
 msgstr "Geplant & pausiert"
 
-#: ui/pages/list.slint:393
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:393
 msgctxt "ListPage"
 msgid "More options"
 msgstr "Weitere Optionen"
 
-#: ui/pages/list.slint:403
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:403
 msgctxt "ListPage"
 msgid "Delete the folder “{}”?"
 msgstr "Den Ordner „{}“ löschen?"
 
-#: ui/pages/list.slint:404
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:404
 msgctxt "ListPage"
 msgid "Delete the folder “{}”? Its project goes back to the main list."
 msgid_plural ""
@@ -2005,74 +1976,74 @@ msgstr[0] ""
 msgstr[1] ""
 "Den Ordner „{}“ löschen? Seine {n} Projekte kommen zurück in die Hauptliste."
 
-#: ui/pages/list.slint:648
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:648
 msgctxt "ListPage"
 msgid "Delete folder"
 msgstr "Ordner löschen"
 
-#: ui/pages/abbreviations.slint:135
+#: /home/ldrick/Documents/development/flausch/ui/pages/abbreviations.slint:135
 msgctxt "AbbreviationsPage"
 msgid "The UK term means something else in a US pattern."
 msgstr "Der UK-Begriff bedeutet in einer US-Anleitung etwas anderes."
 
-#: ui/app.slint:476
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:476
 msgctxt "PartDialog"
 msgid "Delete “{}” and its row counter?"
 msgstr "„{}“ und seinen Reihenzähler löschen?"
 
-#: ui/pages/part.slint:23
+#: /home/ldrick/Documents/development/flausch/ui/pages/part.slint:23
 msgctxt "PartPage"
 msgid "More options"
 msgstr "Weitere Optionen"
 
-#: ui/pages/part.slint:33
+#: /home/ldrick/Documents/development/flausch/ui/pages/part.slint:33
 msgctxt "PartPage"
 msgid "Delete “{}” and its row counter?"
 msgstr "„{}“ und seinen Reihenzähler löschen?"
 
-#: ui/pages/stash.slint:439
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:439
 msgctxt "YarnLinePage"
 msgid "More options"
 msgstr "Weitere Optionen"
 
-#: ui/pages/stash.slint:450
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:450
 msgctxt "YarnLinePage"
 msgid "Delete this yarn and its {n} color from the stash?"
 msgid_plural "Delete this yarn and its {n} colors from the stash?"
 msgstr[0] "Dieses Garn und seine {n} Farbe aus dem Vorrat löschen?"
 msgstr[1] "Dieses Garn und seine {n} Farben aus dem Vorrat löschen?"
 
-#: ui/pages/stash.slint:451
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:451
 msgctxt "YarnLinePage"
 msgid "Delete this yarn from the stash?"
 msgstr "Dieses Garn aus dem Vorrat löschen?"
 
-#: ui/pages/stash.slint:542
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:542
 msgctxt "YarnLinePage"
 msgid "Delete yarn"
 msgstr "Garn löschen"
 
-#: ui/pages/stash.slint:484
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:484
 msgctxt "YarnLinePage"
 msgid "Edit notes"
 msgstr "Notizen bearbeiten"
 
-#: ui/app.slint:667
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:667
 msgctxt "IncomingPdfSheet"
 msgid "Open PDF"
 msgstr "PDF öffnen"
 
-#: ui/app.slint:668
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:668
 msgctxt "IncomingPdfSheet"
 msgid "New project"
 msgstr "Neues Projekt"
 
-#: ui/app.slint:687
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:687
 msgctxt "IncomingPdfSheet"
 msgid "Add to a project"
 msgstr "Zu einem Projekt hinzufügen"
 
-#: ui/counter.slint:149
+#: /home/ldrick/Documents/development/flausch/ui/counter.slint:149
 msgctxt "ResetQuestion"
 msgid ""
 "Reset the row counter of “{}” to 0, starting again with the first piece?"
@@ -2080,59 +2051,59 @@ msgstr ""
 "Den Reihenzähler von „{}“ auf 0 setzen und wieder mit dem ersten Teil "
 "beginnen?"
 
-#: ui/counter.slint:150
+#: /home/ldrick/Documents/development/flausch/ui/counter.slint:150
 msgctxt "ResetQuestion"
 msgid "Reset the row counter of “{}” to 0?"
 msgstr "Den Reihenzähler von „{}“ auf 0 setzen?"
 
-#: ui/counter.slint:151
+#: /home/ldrick/Documents/development/flausch/ui/counter.slint:151
 msgctxt "ResetQuestion"
 msgid "Reset"
 msgstr "Zurücksetzen"
 
-#: ui/pages/list.slint:681
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:681
 msgctxt "ListPage"
 msgid "Last used"
 msgstr "Zuletzt benutzt"
 
-#: ui/pages/list.slint:682
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:682
 msgctxt "ListPage"
 msgid "Name"
 msgstr "Name"
 
-#: ui/pages/list.slint:683
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:683
 msgctxt "ListPage"
 msgid "Newest"
 msgstr "Neueste"
 
-#: ui/pages/list.slint:684
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:684
 msgctxt "ListPage"
 msgid "Progress"
 msgstr "Fortschritt"
 
-#: ui/pages/list.slint:685
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:685
 msgctxt "ListPage"
 msgid "Custom"
 msgstr "Eigene"
 
-#: ui/pages/list.slint:700
+#: /home/ldrick/Documents/development/flausch/ui/pages/list.slint:700
 msgctxt "ListPage"
 msgid "Hold a project to move it, or drop it on a folder."
 msgstr ""
 "Halte ein Projekt gedrückt, um es zu verschieben oder auf einen Ordner zu "
 "ziehen."
 
-#: ui/pages/pdf.slint:16
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:16
 msgctxt "PartMenu"
 msgid "{} · row {} of {}"
 msgstr "{} · Reihe {} von {}"
 
-#: ui/pages/pdf.slint:16
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:16
 msgctxt "PartMenu"
 msgid "{} · row {}"
 msgstr "{} · Reihe {}"
 
-#: ui/pages/project.slint:516
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:516
 msgctxt "MaterialPicker"
 msgid ""
 "Nothing left to add. New yarn goes into the Yarn tab, new hooks into the "
@@ -2141,12 +2112,12 @@ msgstr ""
 "Nichts mehr zum Hinzufügen. Neues Garn kommt in den Tab Garn, neue Nadeln in"
 " den Tab Nadeln."
 
-#: ui/pages/project.slint:811
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:811
 msgctxt "ProjectPage"
 msgid "Remove"
 msgstr "Entfernen"
 
-#: ui/pages/settings.slint:302
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:312
 msgctxt "BackupPage"
 msgid ""
 "The backup contains {n} project. It replaces all projects and settings on "
@@ -2161,168 +2132,163 @@ msgstr[1] ""
 "Die Sicherung enthält {n} Projekte. Sie ersetzt alle Projekte und "
 "Einstellungen auf diesem Gerät. Das kann nicht rückgängig gemacht werden."
 
-#: ui/pages/settings.slint:303
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:313
 msgctxt "BackupPage"
 msgid "Restore"
 msgstr "Wiederherstellen"
 
-#: ui/components.slint:198
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:198
 msgctxt "NumberHint"
 msgid "Up to {} skeins, e.g. 2.5"
 msgstr "Höchstens {} Knäuel, z. B. 2,5"
 
-#: ui/components.slint:201
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:201
 msgctxt "NumberHint"
 msgid "From {} to {} mm"
 msgstr "Von {} bis {} mm"
 
-#: ui/components.slint:203
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:206
 msgctxt "NumberHint"
 msgid "From 1 to {}"
 msgstr "Von 1 bis {}"
 
-#: ui/pages/project.slint:369
-msgctxt "YarnGramsDialog"
-msgid "Up to {} g"
-msgstr "Höchstens {} g"
-
-#: ui/pages/project.slint:370
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:370
 msgctxt "YarnGramsDialog"
 msgid "Up to {} skeins, e.g. 2.5"
 msgstr "Höchstens {} Knäuel, z. B. 2,5"
 
-#: ui/components.slint:1113
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1135
 msgctxt "TimerChip"
 msgid "Stop timer, {} h"
 msgstr "Zeit stoppen, {} h"
 
-#: ui/components.slint:1113
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1135
 msgctxt "TimerChip"
 msgid "Start timer, {} h"
 msgstr "Zeit starten, {} h"
 
-#: ui/pages/project.slint:388
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:388
 msgctxt "TimeDialog"
 msgid "Time"
 msgstr "Zeit"
 
-#: ui/pages/project.slint:389
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:389
 msgctxt "TimeDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/pages/project.slint:860
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:860
 msgctxt "ProjectPage"
 msgid "Edit time"
 msgstr "Zeit bearbeiten"
 
-#: ui/pages/project.slint:415
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:415
 msgctxt "TimeDialog"
 msgid "Time crocheted"
 msgstr "Gehäkelte Zeit"
 
-#: ui/pages/project.slint:733
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:733
 msgctxt "TimeCard"
 msgid "of {} h"
 msgstr "von {} h"
 
-#: ui/pages/project.slint:747
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:747
 msgctxt "TimeCard"
 msgid "Reset time"
 msgstr "Zeit zurücksetzen"
 
-#: ui/pages/project.slint:758
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:758
 msgctxt "TimeCard"
 msgid "Stop timer"
 msgstr "Zeit stoppen"
 
-#: ui/pages/project.slint:758
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:758
 msgctxt "TimeCard"
 msgid "Start timer"
 msgstr "Zeit starten"
 
-#: ui/pages/project.slint:854
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:854
 msgctxt "ProjectPage"
 msgid "Time"
 msgstr "Zeit"
 
-#: ui/pages/project.slint:868
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:868
 msgctxt "ProjectPage"
 msgid "Reset"
 msgstr "Zurücksetzen"
 
-#: ui/pages/project.slint:419
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:419
 msgctxt "TimeDialog"
 msgid "Planned time (optional)"
 msgstr "Geplante Zeit (optional)"
 
-#: ui/pages/project.slint:730
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:730
 msgctxt "TimeCard"
 msgid "{} of {} h"
 msgstr "{} von {} h"
 
-#: ui/pages/project.slint:730
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:730
 msgctxt "TimeCard"
 msgid "{} h"
 msgstr "{} h"
 
-#: ui/pages/project.slint:867
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:867
 msgctxt "ProjectPage"
 msgid "Reset the time of the project to 0:00? The planned time stays."
 msgstr ""
 "Die Zeit des Projekts auf 0:00 zurücksetzen? Die geplante Zeit bleibt."
 
-#: ui/components.slint:1179
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1201
 msgctxt "TimeSection"
 msgid "mm"
 msgstr "mm"
 
-#: ui/components.slint:1179
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1201
 msgctxt "TimeSection"
 msgid "hh"
 msgstr "hh"
 
-#: ui/components.slint:1253
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1275
 msgctxt "TimeField"
 msgid "{}, hours"
 msgstr "{}, Stunden"
 
-#: ui/components.slint:1268
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:1290
 msgctxt "TimeField"
 msgid "{}, minutes"
 msgstr "{}, Minuten"
 
-#: ui/pages/project.slint:1055
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:1055
 msgctxt "ProjectPage"
 msgid "Stop tracking time"
 msgstr "Zeit nicht mehr erfassen"
 
-#: ui/pages/project.slint:1055
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:1055
 msgctxt "ProjectPage"
 msgid "Track time"
 msgstr "Zeit erfassen"
 
-#: ui/app.slint:25
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:25
 msgctxt "MainNavigation"
 msgid "Patterns"
 msgstr "Anleitungen"
 
-#: ui/app.slint:248
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:248
 msgctxt "ProjectDialog"
 msgid "New pattern"
 msgstr "Neue Anleitung"
 
-#: ui/app.slint:323
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:323
 msgctxt "ProjectDialog"
 msgid "From the library"
 msgstr "Aus der Bibliothek"
 
-#: ui/app.slint:339
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:339
 msgctxt "ProjectDialog"
 msgid "PDF"
 msgstr "PDF"
 
-#: ui/app.slint:475
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:475
 msgctxt "PartDialog"
 msgid ""
 "Delete “{}” from the pattern and its {} projects, with their row counters?"
@@ -2330,7 +2296,7 @@ msgstr ""
 "„{}“ aus der Anleitung und ihren {} Projekten löschen, mit den "
 "Reihenzählern?"
 
-#: ui/app.slint:505
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:505
 msgctxt "PartDialog"
 msgid ""
 "The part belongs to the pattern: the change applies to all {} projects made "
@@ -2339,7 +2305,7 @@ msgstr ""
 "Das Teil gehört zur Anleitung: Die Änderung gilt für alle {} Projekte "
 "daraus."
 
-#: ui/app.slint:673
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:673
 msgctxt "IncomingPdfSheet"
 msgid ""
 "Create a new project with “{}”, keep it in the pattern library for later, or"
@@ -2348,24 +2314,24 @@ msgstr ""
 "Starte ein neues Projekt mit „{}“, leg es für später in die Bibliothek oder "
 "füge es einem Projekt hinzu."
 
-#: ui/app.slint:674
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:674
 msgctxt "IncomingPdfSheet"
 msgid ""
 "Create a new project with “{}”, or keep it in the pattern library for later."
 msgstr ""
 "Starte ein neues Projekt mit „{}“ oder leg es für später in die Bibliothek."
 
-#: ui/app.slint:681
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:681
 msgctxt "IncomingPdfSheet"
 msgid "Save as pattern"
 msgstr "Als Anleitung speichern"
 
-#: ui/app.slint:693
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:693
 msgctxt "IncomingPdfSheet"
 msgid "Replaces its PDF"
 msgstr "Ersetzt sein PDF"
 
-#: ui/pages/part.slint:32
+#: /home/ldrick/Documents/development/flausch/ui/pages/part.slint:32
 msgctxt "PartPage"
 msgid ""
 "Delete “{}” from the pattern and its {} projects, with their row counters?"
@@ -2373,68 +2339,68 @@ msgstr ""
 "„{}“ aus der Anleitung und ihren {} Projekten löschen, mit den "
 "Reihenzählern?"
 
-#: ui/pages/patterns.slint:9
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:9
 msgctxt "PatternText"
 msgid "No parts yet"
 msgstr "Noch keine Teile"
 
-#: ui/pages/patterns.slint:9
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:9
 msgctxt "PatternText"
 msgid "{n} part"
 msgid_plural "{n} parts"
 msgstr[0] "{n} Teil"
 msgstr[1] "{n} Teile"
 
-#: ui/pages/patterns.slint:10
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:10
 msgctxt "PatternText"
 msgid "made {}×"
 msgstr "{}× gehäkelt"
 
-#: ui/pages/patterns.slint:11
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:11
 msgctxt "PatternText"
 msgid "{} in progress"
 msgstr "{} in Arbeit"
 
-#: ui/pages/patterns.slint:17
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:17
 msgctxt "PatternText"
 msgid "{} times"
 msgstr "{}-mal"
 
-#: ui/pages/patterns.slint:18
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:18
 msgctxt "PatternText"
 msgid "{n} row, {} times"
 msgid_plural "{n} rows, {} times"
 msgstr[0] "{n} Reihe, {}-mal"
 msgstr[1] "{n} Reihen, {}-mal"
 
-#: ui/pages/patterns.slint:19
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:19
 msgctxt "PatternText"
 msgid "{n} row"
 msgid_plural "{n} rows"
 msgstr[0] "{n} Reihe"
 msgstr[1] "{n} Reihen"
 
-#: ui/pages/patterns.slint:123
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:123
 msgctxt "PatternsPage"
 msgid "Patterns"
 msgstr "Anleitungen"
 
-#: ui/pages/patterns.slint:124
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:124
 msgctxt "PatternsPage"
 msgid "Search patterns"
 msgstr "Anleitungen suchen"
 
-#: ui/pages/patterns.slint:160
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:160
 msgctxt "PatternsPage"
 msgid "No matching patterns"
 msgstr "Keine passenden Anleitungen"
 
-#: ui/pages/patterns.slint:185
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:185
 msgctxt "PatternsPage"
 msgid "No patterns yet"
 msgstr "Noch keine Anleitungen"
 
-#: ui/pages/patterns.slint:192
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:192
 msgctxt "PatternsPage"
 msgid ""
 "Each project keeps its pattern here, with the PDF and the parts. Make it "
@@ -2443,47 +2409,47 @@ msgstr ""
 "Hier liegt die Anleitung jedes Projekts, mit PDF und Teilen. Häkle sie "
 "jederzeit noch mal oder sammle Anleitungen, die du irgendwann häkeln willst."
 
-#: ui/pages/patterns.slint:206
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:206
 msgctxt "PatternsPage"
 msgid "New pattern"
 msgstr "Neue Anleitung"
 
-#: ui/pages/patterns.slint:228
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:228
 msgctxt "PatternsPage"
 msgid "Last used"
 msgstr "Zuletzt verwendet"
 
-#: ui/pages/patterns.slint:229
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:229
 msgctxt "PatternsPage"
 msgid "Name"
 msgstr "Name"
 
-#: ui/pages/patterns.slint:230
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:230
 msgctxt "PatternsPage"
 msgid "Newest"
 msgstr "Neueste"
 
-#: ui/pages/patterns.slint:252
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:252
 msgctxt "PatternPartRow"
 msgid "Edit {}"
 msgstr "{} bearbeiten"
 
-#: ui/pages/patterns.slint:252
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:252
 msgctxt "PatternPartRow"
 msgid "Edit {} ({})"
 msgstr "{} bearbeiten ({})"
 
-#: ui/pages/patterns.slint:306
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:306
 msgctxt "PatternProjectRow"
 msgid "{} ({})"
 msgstr "{} ({})"
 
-#: ui/pages/patterns.slint:401
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:401
 msgctxt "PatternPage"
 msgid "More options"
 msgstr "Weitere Optionen"
 
-#: ui/pages/patterns.slint:412
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:412
 msgctxt "PatternPage"
 msgid ""
 "Remove the PDF from the pattern and so from its {n} project? The row "
@@ -2498,49 +2464,49 @@ msgstr[1] ""
 "PDF aus der Anleitung und damit aus ihren {n} Projekten entfernen? Die "
 "Reihenzähler bleiben."
 
-#: ui/pages/patterns.slint:413
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:413
 msgctxt "PatternPage"
 msgid "Remove the PDF from the pattern?"
 msgstr "PDF aus der Anleitung entfernen?"
 
-#: ui/pages/patterns.slint:414
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:414
 msgctxt "PatternPage"
 msgid "Remove"
 msgstr "Entfernen"
 
-#: ui/pages/patterns.slint:427
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:427
 msgctxt "PatternPage"
 msgid "Delete the pattern “{}” with its PDF? This cannot be undone."
 msgstr ""
 "Anleitung „{}“ mit ihrem PDF löschen? Das lässt sich nicht rückgängig "
 "machen."
 
-#: ui/pages/patterns.slint:460
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:460
 msgctxt "PatternPage"
 msgid "Read pattern"
 msgstr "Anleitung lesen"
 
-#: ui/pages/patterns.slint:460
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:460
 msgctxt "PatternPage"
 msgid "Add PDF pattern"
 msgstr "PDF-Anleitung hinzufügen"
 
-#: ui/pages/patterns.slint:477
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:477
 msgctxt "PatternPage"
 msgid "No PDF yet. Tap to add one."
 msgstr "Noch kein PDF. Tippe, um eins hinzuzufügen."
 
-#: ui/pages/patterns.slint:495
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:495
 msgctxt "PatternPage"
 msgid "Parts"
 msgstr "Teile"
 
-#: ui/pages/patterns.slint:501
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:501
 msgctxt "PatternPage"
 msgid "Add part"
 msgstr "Teil hinzufügen"
 
-#: ui/pages/patterns.slint:507
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:507
 msgctxt "PatternPage"
 msgid ""
 "Add the parts, e.g. head, body and legs. Every project made from the pattern"
@@ -2549,89 +2515,89 @@ msgstr ""
 "Füge die Teile hinzu, z. B. Kopf, Körper und Beine. Jedes Projekt nach "
 "dieser Anleitung zählt ihre Reihen."
 
-#: ui/pages/patterns.slint:530
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:530
 msgctxt "PatternPage"
 msgid "Projects"
 msgstr "Projekte"
 
-#: ui/pages/patterns.slint:533
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:533
 msgctxt "PatternPage"
 msgid "Start a project to crochet the pattern."
 msgstr "Starte ein Projekt, um die Anleitung zu häkeln."
 
-#: ui/pages/patterns.slint:559
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:559
 msgctxt "PatternPage"
 msgid "Start project"
 msgstr "Projekt starten"
 
-#: ui/pages/patterns.slint:567
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:567
 msgctxt "PatternPage"
 msgid "Rename pattern"
 msgstr "Anleitung umbenennen"
 
-#: ui/pages/patterns.slint:575
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:575
 msgctxt "PatternPage"
 msgid "Remove PDF"
 msgstr "PDF entfernen"
 
-#: ui/pages/patterns.slint:583
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:583
 msgctxt "PatternPage"
 msgid "Delete pattern"
 msgstr "Anleitung löschen"
 
-#: ui/pages/patterns.slint:595
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:595
 msgctxt "PatternPage"
 msgid "A pattern can be deleted once no project is made from it."
 msgstr ""
 "Eine Anleitung lässt sich löschen, sobald kein Projekt mehr danach gehäkelt "
 "wird."
 
-#: ui/pages/patterns.slint:608
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:608
 msgctxt "PatternNameDialog"
 msgid "Rename pattern"
 msgstr "Anleitung umbenennen"
 
-#: ui/pages/patterns.slint:609
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:609
 msgctxt "PatternNameDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/pages/patterns.slint:628
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:628
 msgctxt "PatternNameDialog"
 msgid "Name"
 msgstr "Name"
 
-#: ui/pages/patterns.slint:629
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:629
 msgctxt "PatternNameDialog"
 msgid "Name, e.g. Bunny"
 msgstr "Name, z. B. Hase"
 
-#: ui/pages/patterns.slint:634
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:634
 msgctxt "PatternNameDialog"
 msgid "The projects made from the pattern keep their own names."
 msgstr "Die Projekte nach dieser Anleitung behalten ihre eigenen Namen."
 
-#: ui/pages/patterns.slint:670
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:670
 msgctxt "PatternPicker"
 msgid "Choose pattern"
 msgstr "Anleitung wählen"
 
-#: ui/pages/patterns.slint:671
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:671
 msgctxt "PatternPicker"
 msgid "Search patterns"
 msgstr "Anleitungen suchen"
 
-#: ui/pages/patterns.slint:707
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:707
 msgctxt "PatternPicker"
 msgid "No matching patterns"
 msgstr "Keine passenden Anleitungen"
 
-#: ui/pages/patterns.slint:800
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:800
 msgctxt "NewPatternCard"
 msgid "Remove pattern"
 msgstr "Anleitung entfernen"
 
-#: ui/pages/project.slint:809
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:809
 msgctxt "ProjectPage"
 msgid ""
 "Remove the PDF from the pattern and so from all {} projects made from it? "
@@ -2640,12 +2606,12 @@ msgstr ""
 "PDF aus der Anleitung und damit aus allen {} Projekten daraus entfernen? Die"
 " Reihenzähler bleiben."
 
-#: ui/pages/project.slint:810
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:810
 msgctxt "ProjectPage"
 msgid "Remove the PDF from the pattern? The row counters stay."
 msgstr "PDF aus der Anleitung entfernen? Die Reihenzähler bleiben."
 
-#: ui/pages/project.slint:824
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:824
 msgctxt "ProjectPage"
 msgid ""
 "Delete “{}” with its photos? This cannot be undone. The pattern stays in the"
@@ -2654,36 +2620,36 @@ msgstr ""
 "„{}“ mit den Fotos löschen? Das lässt sich nicht rückgängig machen. Die "
 "Anleitung bleibt in der Bibliothek."
 
-#: ui/pages/project.slint:825
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:825
 msgctxt "ProjectPage"
 msgid "Delete “{}”? This cannot be undone. The pattern stays in the library."
 msgstr ""
 "„{}“ löschen? Das lässt sich nicht rückgängig machen. Die Anleitung bleibt "
 "in der Bibliothek."
 
-#: ui/pages/project.slint:921
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:921
 msgctxt "ProjectPage"
 msgid "From the pattern “{}”, shared with {n} other project."
 msgid_plural "From the pattern “{}”, shared with {n} other projects."
 msgstr[0] "Aus der Anleitung „{}“, geteilt mit {n} weiteren Projekt."
 msgstr[1] "Aus der Anleitung „{}“, geteilt mit {n} weiteren Projekten."
 
-#: ui/pages/project.slint:1072
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:1072
 msgctxt "ProjectPage"
 msgid "Make again"
 msgstr "Noch mal häkeln"
 
-#: ui/pages/project.slint:1080
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:1080
 msgctxt "ProjectPage"
 msgid "Show pattern"
 msgstr "Anleitung zeigen"
 
-#: ui/pages/project.slint:1088
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:1088
 msgctxt "ProjectPage"
 msgid "Remove PDF"
 msgstr "PDF entfernen"
 
-#: ui/app.slint:329
+#: /home/ldrick/Documents/development/flausch/ui/app.slint:329
 msgctxt "ProjectDialog"
 msgid ""
 "Choose a pattern or add a new one there. Without one, the project gets an "
@@ -2693,74 +2659,74 @@ msgstr ""
 "eine leere Anleitung; PDF und Teile fügst du dann auf der Projektseite "
 "hinzu."
 
-#: ui/pages/patterns.slint:753
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:753
 msgctxt "PatternPicker"
 msgid "New pattern"
 msgstr "Neue Anleitung"
 
-#: ui/pages/patterns.slint:732
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:732
 msgctxt "PatternPicker"
 msgid "No patterns yet"
 msgstr "Noch keine Anleitungen"
 
-#: ui/pages/patterns.slint:739
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:739
 msgctxt "PatternPicker"
 msgid "Add the pattern with its PDF and parts; you can make it again later."
 msgstr ""
 "Leg die Anleitung mit PDF und Teilen an; du kannst sie später noch mal "
 "häkeln."
 
-#: ui/pages/patterns.slint:215
+#: /home/ldrick/Documents/development/flausch/ui/pages/patterns.slint:215
 msgctxt "PatternsPage"
 msgid "Sort"
 msgstr "Sortieren"
 
-#: ui/pages/hooks.slint:96
+#: /home/ldrick/Documents/development/flausch/ui/pages/hooks.slint:96
 msgctxt "HooksPage"
 msgid "Materials"
 msgstr "Material"
 
-#: ui/pages/stash.slint:158
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:158
 msgctxt "StashPage"
 msgid "Materials"
 msgstr "Material"
 
-#: ui/components.slint:783
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:805
 msgctxt "MaterialsTabs"
 msgid "Yarn"
 msgstr "Garn"
 
-#: ui/components.slint:784
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:806
 msgctxt "MaterialsTabs"
 msgid "Hooks"
 msgstr "Nadeln"
 
-#: ui/reminders.slint:13
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:13
 msgctxt "ReminderText"
 msgid "Row {}"
 msgstr "Reihe {}"
 
-#: ui/reminders.slint:28
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:28
 msgctxt "ReminderBanner"
 msgid "Reminder: {}"
 msgstr "Erinnerung: {}"
 
-#: ui/reminders.slint:74
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:74
 msgctxt "ReminderBanner"
 msgid "Next row: {}"
 msgstr "Nächste Reihe: {}"
 
-#: ui/reminders.slint:75
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:75
 msgctxt "ReminderBanner"
 msgid "In {} rows: {}"
 msgstr "In {} Reihen: {}"
 
-#: ui/reminders.slint:158
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:158
 msgctxt "ReminderSection"
 msgid "Reminders"
 msgstr "Erinnerungen"
 
-#: ui/reminders.slint:161
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:161
 msgctxt "ReminderSection"
 msgid ""
 "Remind yourself at certain rows, e.g. to insert safety eyes or to increase "
@@ -2769,87 +2735,165 @@ msgstr ""
 "Lass dich bei bestimmten Reihen erinnern, z. B. an die Sicherheitsaugen oder"
 " an Zunahmen alle 6 Reihen."
 
-#: ui/reminders.slint:219
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:219
 msgctxt "ReminderSection"
 msgid "Add reminder"
 msgstr "Erinnerung hinzufügen"
 
-#: ui/pages/pdf.slint:449
+#: /home/ldrick/Documents/development/flausch/ui/pages/pdf.slint:449
 msgctxt "PdfPage"
 msgid "Reminder due"
 msgstr "Erinnerung fällig"
 
-#: ui/reminders.slint:11
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:11
 msgctxt "ReminderText"
 msgid "Rows {}, every {} rows"
 msgstr "Reihen {}, alle {} Reihen"
 
-#: ui/reminders.slint:13
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:13
 msgctxt "ReminderText"
 msgid "Rows {}"
 msgstr "Reihen {}"
 
-#: ui/reminders.slint:91
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:91
 msgctxt "ReminderDialog"
 msgid "Edit reminder"
 msgstr "Erinnerung"
 
-#: ui/reminders.slint:91
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:91
 msgctxt "ReminderDialog"
 msgid "New reminder"
 msgstr "Neue Erinnerung"
 
-#: ui/reminders.slint:92
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:92
 msgctxt "ReminderDialog"
 msgid "Save"
 msgstr "Speichern"
 
-#: ui/reminders.slint:92
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:92
 msgctxt "ReminderDialog"
 msgid "Add"
 msgstr "Hinzufügen"
 
-#: ui/reminders.slint:94
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:94
 msgctxt "ReminderDialog"
 msgid "Delete reminder"
 msgstr "Erinnerung löschen"
 
-#: ui/reminders.slint:123
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:123
 msgctxt "ReminderDialog"
 msgid "Delete this reminder?"
 msgstr "Diese Erinnerung löschen?"
 
-#: ui/reminders.slint:131
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:131
 msgctxt "ReminderDialog"
 msgid "Reminder"
 msgstr "Erinnerung"
 
-#: ui/reminders.slint:132
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:132
 msgctxt "ReminderDialog"
 msgid "Reminder, e.g. Insert safety eyes"
 msgstr "Erinnerung, z. B. Sicherheitsaugen einsetzen"
 
-#: ui/reminders.slint:138
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:138
 msgctxt "ReminderDialog"
 msgid "Rows"
 msgstr "Reihen"
 
-#: ui/reminders.slint:139
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:139
 msgctxt "ReminderDialog"
 msgid "Rows, e.g. 12 or 7-12 or 4-"
 msgstr "Reihen, z. B. 12 oder 7-12 oder 4-"
 
-#: ui/reminders.slint:140
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:140
 msgctxt "ReminderDialog"
 msgid "Rows like 12, 3, 8 or 7-12; 4- means from row 4 on"
 msgstr "Reihen wie 12, 3, 8 oder 7-12; 4- heißt ab Reihe 4"
 
-#: ui/reminders.slint:144
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:144
 msgctxt "ReminderDialog"
 msgid "Every … rows (optional)"
 msgstr "Alle … Reihen (optional)"
 
-#: ui/reminders.slint:145
+#: /home/ldrick/Documents/development/flausch/ui/reminders.slint:145
 msgctxt "ReminderDialog"
 msgid "Every … rows, e.g. 6 (optional)"
 msgstr "Alle … Reihen, z. B. 6 (optional)"
+
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:204
+msgctxt "NumberHint"
+msgid "From 0.1 to {}"
+msgstr "Von 0,1 bis {}"
+
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:217
+msgctxt "Units"
+msgid "{} oz"
+msgstr "{} oz"
+
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:217
+msgctxt "Units"
+msgid "{} g"
+msgstr "{} g"
+
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:222
+msgctxt "Units"
+msgid "{} yd"
+msgstr "{} yd"
+
+#: /home/ldrick/Documents/development/flausch/ui/components.slint:222
+msgctxt "Units"
+msgid "{} m"
+msgstr "{} m"
+
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:37
+msgctxt "YarnText"
+msgid "{} planned"
+msgstr "{} verplant"
+
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:211
+msgctxt "StashPage"
+msgid "{} skein, {} in total"
+msgid_plural "{} skeins, {} in total"
+msgstr[0] "{} Knäuel, {} insgesamt"
+msgstr[1] "{} Knäuel, {} insgesamt"
+
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:642
+msgctxt "YarnLineDialog"
+msgid "Ounces per skein"
+msgstr "Unzen pro Knäuel"
+
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:643
+msgctxt "YarnLineDialog"
+msgid "oz per skein"
+msgstr "oz pro Knäuel"
+
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:649
+msgctxt "YarnLineDialog"
+msgid "Yards per skein"
+msgstr "Yards pro Knäuel"
+
+#: /home/ldrick/Documents/development/flausch/ui/pages/stash.slint:650
+msgctxt "YarnLineDialog"
+msgid "yd per skein"
+msgstr "yd pro Knäuel"
+
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:239
+msgctxt "SettingsPage"
+msgid "g & m"
+msgstr "g & m"
+
+#: /home/ldrick/Documents/development/flausch/ui/pages/settings.slint:239
+msgctxt "SettingsPage"
+msgid "oz & yd"
+msgstr "oz & yd"
+
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:365
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:365
+msgctxt "YarnGramsDialog"
+msgid "Ounces used"
+msgstr "Unzen verbraucht"
+
+#: /home/ldrick/Documents/development/flausch/ui/pages/project.slint:369
+msgctxt "YarnGramsDialog"
+msgid "Up to {}"
+msgstr "Höchstens {}"

@@ -20,6 +20,10 @@ import android.graphics.ColorSpace;
 import android.graphics.ImageDecoder;
 import android.graphics.Rect;
 import android.graphics.pdf.PdfRenderer;
+import android.icu.text.DecimalFormatSymbols;
+import android.icu.text.NumberFormat;
+import android.icu.util.LocaleData;
+import android.icu.util.ULocale;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -58,6 +62,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.nio.ByteBuffer;
+import java.util.Locale;
 
 /**
  * Java side of Flausch's Android integration. It is compiled to a dex file by build.rs, embedded
@@ -321,6 +326,32 @@ public class FlauschHelper {
      */
     public boolean animationsEnabled() {
         return ValueAnimator.areAnimatorsEnabled();
+    }
+
+    /**
+     * Whether the format locale measures in US units (ounces, yards). The measurement system of the regional
+     * preferences comes as a "-u-ms-" extension, which ICU's LocaleData ignores; without one, ICU decides by
+     * the region (en-DE is metric). The UK system counts as metric, since yarn is sold in grams and meters there.
+     */
+    public boolean usesUsUnits() {
+        Locale locale = Locale.getDefault(Locale.Category.FORMAT);
+        String system = locale.getUnicodeLocaleType("ms");
+        if (system != null) {
+            return system.equals("ussystem");
+        }
+        return LocaleData.getMeasurementSystem(ULocale.forLocale(locale)) == LocaleData.MeasurementSystem.US;
+    }
+
+    /**
+     * How the format locale writes numbers, for Rust to read (`units::Numbers::from_samples`): the decimal and the
+     * grouping separator, 1234, 12345 and 45 %, one per line. ICU knows where grouping starts (Spanish "1234").
+     */
+    public String numberFormat() {
+        ULocale locale = ULocale.forLocale(Locale.getDefault(Locale.Category.FORMAT));
+        DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
+        NumberFormat number = NumberFormat.getIntegerInstance(locale);
+        return symbols.getDecimalSeparator() + "\n" + symbols.getGroupingSeparator() + "\n" + number.format(1234)
+                + "\n" + number.format(12345) + "\n" + NumberFormat.getPercentInstance(locale).format(0.45);
     }
 
     /** A short vibration as for a key press, unless touch feedback is off in the system settings. */

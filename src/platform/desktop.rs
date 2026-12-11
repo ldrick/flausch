@@ -7,6 +7,7 @@ use hayro::vello_cpu::color::palette::css::WHITE;
 use hayro::{PixmapSettings, RenderCache, RenderSettings};
 
 use super::{DocumentKind, PageImage, PickResult};
+use crate::units::Numbers;
 
 /// `FLAUSCH_DATA_DIR` overrides the data directory, e.g. to test without touching real data.
 pub fn data_dir() -> PathBuf {
@@ -20,6 +21,26 @@ pub fn data_dir() -> PathBuf {
 
 pub fn system_language() -> Option<String> {
     sys_locale::get_locale()
+}
+
+/// Whether the system locale is the US one, which measures in ounces and yards. Android asks ICU instead.
+pub fn uses_us_units() -> bool {
+    us_locale(&system_language().unwrap_or_default())
+}
+
+/// "en-US", also written "en_US.UTF-8"; not other English or other languages of the US.
+fn us_locale(locale: &str) -> bool {
+    let locale = locale.to_ascii_lowercase().replace('_', "-");
+    locale == "en-us" || locale.starts_with("en-us.") || locale.starts_with("en-us-")
+}
+
+/// How numbers are written: on the desktop after the language of the app.
+pub fn numbers(language: &str) -> Numbers {
+    if language == "de" {
+        Numbers::GERMAN
+    } else {
+        Numbers::ENGLISH
+    }
 }
 
 pub fn keep_screen_on(_on: bool) {}
@@ -165,4 +186,19 @@ pub fn render_page(path: &Path, index: u32, width: u32) -> Result<PageImage, Str
             rgba: pixmap.data_as_u8_slice().to_vec(),
         })
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::us_locale;
+
+    #[test]
+    fn ounces_and_yards_only_for_the_us() {
+        for locale in ["en-US", "en_US.UTF-8", "en-US-u-mu-celsius"] {
+            assert!(us_locale(locale), "{locale}");
+        }
+        for locale in ["en-GB", "de-DE", "es-US", "en", "en-USX", ""] {
+            assert!(!us_locale(locale), "{locale}");
+        }
+    }
 }

@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, NumberKind, YarnItem, YarnLineItem } from "../store.slint";
-import { Card, Chip, CollapsibleHeader, DeleteQuestion, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MainTopBar, MaterialsTabs, MenuItem, NumberHint, RepeatButton, SectionHeader, Sheet, StateLayer, Suggestions, SwatchDot, TextArea, TopBar, TopMenu } from "../components.slint";
+import { Card, Chip, CollapsibleHeader, DeleteQuestion, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MainTopBar, MaterialsTabs, MenuItem, NumberHint, RepeatButton, SectionHeader, Sheet, StateLayer, Suggestions, SwatchDot, TextArea, TopBar, TopMenu, Units } from "../components.slint";
 import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
 global YarnText {
@@ -16,30 +16,30 @@ global YarnText {
 
     // Fiber, skein size and hook sizes, e.g. "100% cotton · 50 g / 125 m · Hook 2,50–3,50 mm".
     public pure function detail(line: YarnLineItem) -> string {
-        return self.join(self.join(line.form.fiber, line.weight > 0 && line.length > 0 ? @tr("{} g / {} m", line.weight, line.length)
-            : line.weight > 0 ? @tr("{} g", line.weight)
-            : line.length > 0 ? @tr("{} m", line.length) : ""),
+        return self.join(self.join(line.form.fiber, line.weight != "" && line.length != "" ? Units.weight(line.weight) + " / " + Units.length(line.length)
+            : line.weight != "" ? Units.weight(line.weight)
+            : line.length != "" ? Units.length(line.length) : ""),
             line.hooks == "" ? "" : @tr("Hook {}", line.hooks));
     }
 
-    // What is in the stash: "3", "1,5" (skeins) or "150" (grams), with the unit below or after it.
+    // What is in the stash: "3", "1,5" (skeins) or "150" (grams, or ounces), with the unit below or after it.
     public pure function number(yarn: YarnItem) -> string {
         return yarn.amount.in-grams ? yarn.amount.grams : yarn.amount.skeins;
     }
 
     public pure function amount(yarn: YarnItem) -> string {
-        return yarn.amount.in-grams ? @tr("{} g", yarn.amount.grams)
+        return yarn.amount.in-grams ? Units.weight(yarn.amount.grams)
             : @tr("{} skein" | "{} skeins" % (yarn.amount.one ? 1 : 2), yarn.amount.skeins);
     }
 
     // What unfinished projects plan to use of it, e.g. "2 skeins planned".
     public pure function planned(yarn: YarnItem) -> string {
-        return yarn.planned.in-grams ? @tr("{} g planned", yarn.planned.grams)
+        return yarn.planned.in-grams ? @tr("{} planned", Units.weight(yarn.planned.grams))
             : @tr("{} skein planned" | "{} skeins planned" % (yarn.planned.one ? 1 : 2), yarn.planned.skeins);
     }
 
     public pure function total(line: YarnLineItem) -> string {
-        return line.in-grams ? @tr("{} g", line.grams)
+        return line.in-grams ? Units.weight(line.grams)
             : @tr("{} skein" | "{} skeins" % (line.skeins == "1" ? 1 : 2), line.skeins);
     }
 }
@@ -208,7 +208,7 @@ export component StashPage inherits Rectangle {
 
                 // What is in the stash, as the header of the list.
                 SectionHeader {
-                    title: Store.yarn-grams > 0 ? @tr("{} skein, {} g in total" | "{} skeins, {} g in total" % (Store.yarn-skeins == "1" ? 1 : 2), Store.yarn-skeins, Store.yarn-grams)
+                    title: Store.yarn-grams != "" ? @tr("{} skein, {} in total" | "{} skeins, {} in total" % (Store.yarn-skeins == "1" ? 1 : 2), Store.yarn-skeins, Units.weight(Store.yarn-grams))
                         : @tr("{} skein in total" | "{} skeins in total" % (Store.yarn-skeins == "1" ? 1 : 2), Store.yarn-skeins);
                 }
                 for line in Store.yarn-lines: YarnLineCard {
@@ -387,7 +387,7 @@ component ColorRow inherits Card {
         Text {
             min-width: MaterialStyleMetrics.size_40;
             text: (root.pending >= 0 ? Store.amount-text(root.pending, root.unit, root.yarn.amount.in-grams) : YarnText.number(root.yarn))
-                + (root.yarn.amount.in-grams ? " g" : "");
+                + (root.yarn.amount.in-grams ? Units.weight-suffix() : "");
             color: root.has-some ? Theme.text : Theme.text-muted;
             font-size: MaterialTypography.title_medium.font_size;
             font-weight: MaterialTypography.title_medium.font_weight;
@@ -639,15 +639,15 @@ export component YarnLineDialog inherits Sheet {
     HorizontalLayout {
         spacing: MaterialStyleMetrics.spacing_8;
         weight := Field {
-            label: @tr("Grams per skein");
-            placeholder: @tr("g per skein");
-            input-type: InputType.number;
+            label: Store.imperial ? @tr("Ounces per skein") : @tr("Grams per skein");
+            placeholder: Store.imperial ? @tr("oz per skein") : @tr("g per skein");
+            input-type: Store.imperial ? InputType.decimal : InputType.number;
             error: NumberHint.error(NumberKind.weight, self.text);
             accepted => { length.focus-input(); }
         }
         length := Field {
-            label: @tr("Meters per skein");
-            placeholder: @tr("m per skein");
+            label: Store.imperial ? @tr("Yards per skein") : @tr("Meters per skein");
+            placeholder: Store.imperial ? @tr("yd per skein") : @tr("m per skein");
             input-type: InputType.number;
             error: NumberHint.error(NumberKind.length, self.text);
             accepted => { hook-from.focus-input(); }

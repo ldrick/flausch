@@ -7,6 +7,15 @@ use slint::{ComponentHandle, Model, SharedPixelBuffer};
 
 use super::*;
 
+const METRIC: Units = Units {
+    imperial: false,
+    decimal_comma: false,
+};
+const US: Units = Units {
+    imperial: true,
+    decimal_comma: false,
+};
+
 const PATTERN: &[u8] = include_bytes!("../tests/fixtures/pattern.pdf");
 
 struct Harness {
@@ -20,6 +29,8 @@ impl Harness {
         let dir = tempfile::tempdir().unwrap();
         let app = App::new().unwrap();
         start(&app, dir.path().to_path_buf()).unwrap();
+        // Grams and meters, whatever the locale of the machine.
+        app.global::<Store>().invoke_set_imperial(false);
         Self { app, dir }
     }
 
@@ -1048,17 +1059,47 @@ fn number_fields_keep_to_the_limits() {
         ),
     ] {
         for text in ok {
-            assert!(valid_number(kind, text), "{kind:?} {text}");
+            assert!(valid_number(METRIC, kind, text), "{kind:?} {text}");
         }
         for text in not {
-            assert!(!valid_number(kind, text), "{kind:?} {text}");
+            assert!(!valid_number(METRIC, kind, text), "{kind:?} {text}");
         }
     }
-    assert!(valid_yarn_amount("4950", 50, true));
-    assert!(!valid_yarn_amount("4951", 50, true));
-    assert!(!valid_yarn_amount("12.5", 50, true), "whole grams");
+    assert!(yarn_amount(METRIC, "4950", 50, true).is_some());
+    assert!(yarn_amount(METRIC, "4951", 50, true).is_none());
+    assert!(
+        yarn_amount(METRIC, "12.5", 50, true).is_none(),
+        "whole grams"
+    );
 
-    let limits = limits(true);
+    // In ounces and yards: 1000 g are 35.3 oz, 5000 m 5468 yd, 99 skeins of 50 g 174.6 oz.
+    for (kind, ok, not) in [
+        (
+            NumberKind::Weight,
+            &["0.1", "35,3"][..],
+            &["0", "35.4", "1.25"][..],
+        ),
+        (NumberKind::Length, &["5468"], &["5469", "10.5"]),
+    ] {
+        for text in ok {
+            assert!(valid_number(US, kind, text), "{kind:?} {text}");
+        }
+        for text in not {
+            assert!(!valid_number(US, kind, text), "{kind:?} {text}");
+        }
+    }
+    assert_eq!(yarn_amount(US, "174.6", 50, true), Some(4950));
+    assert!(yarn_amount(US, "174.7", 50, true).is_none());
+    let us = limits(US, Numbers::ENGLISH);
+    assert_eq!((us.weight.as_str(), us.length.as_str()), ("35.3", "5,468"));
+
+    let limits = limits(
+        Units {
+            imperial: false,
+            decimal_comma: true,
+        },
+        Numbers::GERMAN,
+    );
     assert_eq!(
         (limits.hook_min.as_str(), limits.hook_max.as_str()),
         ("0,5", "30")
@@ -1488,4 +1529,86 @@ fn back_closes_the_pattern_forms_over_the_new_project_form_one_by_one() {
     assert!(back());
     assert_eq!(h.store().get_dialog(), DialogKind::None);
     assert_eq!(h.saved().patterns, []);
+}
+
+#[test]
+fn weights_saved_unchanged_in_ounces_stay_exact() {
+    let h = Harness::new();
+    h.store().invoke_set_imperial(true);
+    let form = |weight: &str, length: &str| YarnLineForm {
+        brand: "Lana".into(),
+        name: "Paris".into(),
+        weight: weight.into(),
+        length: length.into(),
+        ..Default::default()
+    };
+    // 50 g / 125 m are shown as 1.8 oz / 137 yd, which would come back as 51 g / 125 m.
+    ctl(|c| c.add_yarn_line(&form("", "")));
+    let id = h.saved().yarn_lines[0].id;
+    ctl(|c| {
+        c.settings.measure = Some(Measure::Metric);
+        c.apply_settings();
+        c.edit_yarn_line(id, &form("50", "125"));
+        c.settings.measure = Some(Measure::Imperial);
+        c.apply_settings();
+        c.refresh();
+    });
+    let shown = h.store().get_current_yarn_line().form;
+    assert_eq!(
+        (shown.weight.as_str(), shown.length.as_str()),
+        ("1.8", "137")
+    );
+    ctl(|c| c.edit_yarn_line(id, &form("1.8", "137")));
+    let line = &h.saved().yarn_lines[0];
+    assert_eq!((line.weight, line.length), (Some(50), Some(125)));
+    ctl(|c| c.edit_yarn_line(id, &form("1.9", "137")));
+    assert_eq!(h.saved().yarn_lines[0].weight, Some(54));
+}
+
+#[test]
+fn large_weights_are_grouped_but_typed_without() {
+    let h = Harness::new();
+    h.store().invoke_set_language(Language::En);
+    h.store().invoke_set_yarn_in_grams(true);
+    ctl(|c| {
+        c.add_yarn_line(&YarnLineForm {
+            brand: "Lana".into(),
+            name: "Big".into(),
+            weight: "1000".into(),
+            length: "2500".into(),
+            ..Default::default()
+        });
+        c.add_yarn(&YarnForm {
+            color: "Grey".into(),
+            quantity: "5".into(),
+            ..Default::default()
+        });
+    });
+    let line = h.store().get_current_yarn_line();
+    assert_eq!(
+        (
+            line.weight.as_str(),
+            line.length.as_str(),
+            line.grams.as_str()
+        ),
+        ("1,000", "2,500", "5,000")
+    );
+    assert_eq!(
+        (line.form.weight.as_str(), line.form.length.as_str()),
+        ("1000", "2500"),
+        "the form is typed in"
+    );
+    let amount = line.colors.row_data(0).unwrap().amount;
+    assert_eq!(
+        (amount.grams.as_str(), amount.typed.as_str()),
+        ("5,000", "5000")
+    );
+    assert_eq!(h.store().get_yarn_grams(), "5,000");
+    assert_eq!(h.store().invoke_percent(45), "45%");
+
+    // German: "5.000" and "45 %".
+    h.store().invoke_set_language(Language::De);
+    let line = h.store().get_current_yarn_line();
+    assert_eq!(line.grams.as_str(), "5.000");
+    assert_eq!(h.store().invoke_percent(45), "45\u{a0}%");
 }

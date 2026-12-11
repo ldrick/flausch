@@ -224,12 +224,22 @@ export component SettingsPage inherits Rectangle {
                 Group {
                     title: @tr("Yarn");
 
+                    // Side by side, so the page still fits without scrolling.
                     ChoiceRow {
                         text: @tr("Count yarn in");
-                        Segmented {
-                            items: [{ text: @tr("Skeins") }, { text: @tr("Grams") }];
-                            selected: Store.yarn-in-grams ? 1 : 0;
-                            select(index) => { Store.set-yarn-in-grams(index == 1); }
+                        HorizontalLayout {
+                            spacing: MaterialStyleMetrics.spacing_8;
+                            Segmented {
+                                items: [{ text: @tr("Skeins") }, { text: @tr("Grams") }];
+                                selected: Store.yarn-in-grams ? 1 : 0;
+                                select(index) => { Store.set-yarn-in-grams(index == 1); }
+                            }
+                            // Weights and lengths: grams and meters, or ounces and yards.
+                            Segmented {
+                                items: [{ text: @tr("g & m") }, { text: @tr("oz & yd") }];
+                                selected: Store.imperial ? 1 : 0;
+                                select(index) => { Store.set-imperial(index == 1); }
+                            }
                         }
                     }
                 }

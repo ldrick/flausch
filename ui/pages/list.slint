@@ -198,7 +198,7 @@ component ProjectCard inherits Card {
                     }
                 }
                 Text {
-                    text: @tr("{}%", Math.floor(root.project.rows-done * 100 / root.project.rows-total));
+                    text: Store.percent(Math.floor(root.project.rows-done * 100 / root.project.rows-total));
                     color: Theme.text-muted;
                     font-size: MaterialTypography.body_medium.font_size;
                     horizontal-stretch: 0;

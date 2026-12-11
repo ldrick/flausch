@@ -2320,6 +2320,16 @@ pub enum YarnUnit {
     Grams,
 }
 
+/// How weights and lengths of yarn are shown and typed (Settings → Yarn); the data stays metric.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Measure {
+    /// Grams and meters.
+    Metric,
+    /// Ounces and yards.
+    Imperial,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Settings {
     pub version: u32,
@@ -2339,6 +2349,9 @@ pub struct Settings {
     pub haptics: bool,
     #[serde(default)]
     pub yarn_unit: YarnUnit,
+    /// Chosen in the settings; until then it follows the system locale (`platform::uses_us_units`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub measure: Option<Measure>,
     #[serde(default)]
     pub project_filter: StatusFilter,
     #[serde(default)]
@@ -2370,6 +2383,7 @@ impl Default for Settings {
             volume_keys: false,
             haptics: true,
             yarn_unit: YarnUnit::Skeins,
+            measure: None,
             project_filter: StatusFilter::default(),
             project_sort: ProjectSort::default(),
             pattern_sort: PatternSort::default(),
@@ -3980,5 +3994,16 @@ mod tests {
         assert_eq!(Language::System.translation(Some("fr_FR")), "en");
         assert_eq!(Language::System.translation(None), "en");
         assert_eq!(Language::De.translation(Some("en-US")), "de");
+    }
+
+    #[test]
+    fn settings_without_a_measure_stay_without() {
+        let json = serde_json::to_string(&Settings::default()).unwrap();
+        assert!(!json.contains("measure"));
+        let mut settings: Settings = serde_json::from_str(&json).unwrap();
+        assert_eq!(settings.measure, None);
+        settings.measure = Some(Measure::Imperial);
+        let json = serde_json::to_string(&settings).unwrap();
+        assert!(json.contains(r#""measure":"imperial""#));
     }
 }

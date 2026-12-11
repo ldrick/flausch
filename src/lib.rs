@@ -7,6 +7,7 @@ mod pdf;
 mod photo;
 mod platform;
 mod storage;
+mod units;
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -15,10 +16,12 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 
 use model::{
-    HookSpec, Library, PartSpec, PatternPdf, Pdf, Settings, YarnLineSpec, YarnSpec, YarnUnit,
+    HookSpec, Library, Measure, PartSpec, PatternPdf, Pdf, Settings, YarnLineSpec, YarnSpec,
+    YarnUnit,
 };
 use platform::{DocumentKind, PickResult};
 use storage::{Backup, BackupError, Storage};
+use units::{Numbers, Units, decimals, parse_decimal, to_units};
 
 slint::include_modules!();
 
@@ -97,6 +100,8 @@ pub fn start(app: &App, data_dir: PathBuf) -> Result<(), slint::PlatformError> {
         new_parts: Vec::new(),
         reminders: Vec::new(),
         decimal_comma: false,
+        numbers: Numbers::ENGLISH,
+        imperial: false,
         last_back: None,
         from_drawer: None,
     };
@@ -186,8 +191,12 @@ thread_local! {
 }
 
 thread_local! {
-    /// `Controller::decimal_comma` for pure callbacks, which run while the UI renders.
-    static DECIMAL_COMMA: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// `Controller::units` for pure callbacks, which run while the UI renders.
+    static UNITS: std::cell::Cell<Units> = const {
+        std::cell::Cell::new(Units { imperial: false, decimal_comma: false })
+    };
+    /// `Controller::numbers` for pure callbacks.
+    static NUMBERS: std::cell::Cell<Numbers> = const { std::cell::Cell::new(Numbers::ENGLISH) };
 }
 
 fn with<R>(f: impl FnOnce(&mut Controller) -> R) -> Option<R> {
@@ -264,6 +273,7 @@ fn connect(app: &App) {
     connect_photos(&store);
     connect_time(&store);
     connect_materials(&store);
+    connect_yarn_settings(&store);
 }
 
 /// The pattern library.
@@ -431,23 +441,54 @@ fn connect_materials(store: &Store) {
         with(|c| c.set_project_yarn_text(yarn as u64, &text));
     });
     store.on_valid_yarn_amount(|text, unit, in_grams| {
-        valid_yarn_amount(&text, unit.max(1) as u32, in_grams)
+        yarn_amount(UNITS.get(), &text, unit.max(1) as u32, in_grams).is_some()
     });
     store.on_amount_text(|units, unit, in_grams| {
-        if in_grams {
-            units.to_string().into()
+        let (units, unit, shown) = (units.max(0) as u32, unit.max(1) as u32, UNITS.get());
+        let text = if in_grams {
+            shown.weight(units)
         } else {
-            let comma = DECIMAL_COMMA.get();
-            format_skeins(units.max(0) as u32, unit.max(1) as u32, comma).into()
-        }
+            format_skeins(units, unit, shown.decimal_comma)
+        };
+        NUMBERS.get().group(&text).into()
     });
+    store.on_percent(|n| NUMBERS.get().percent(n).into());
     store.on_set_project_hook(|hook, used| {
         with(|c| c.set_project_hook(hook as u64, used));
     });
     store.on_us_hook_size(|text| us_size(parse_hook_size(&text)));
-    store.on_valid_number(|kind, text| valid_number(kind, &text));
+    store.on_valid_number(|kind, text| valid_number(UNITS.get(), kind, &text));
     store.on_valid_rows(|text| model::parse_rows(&text).is_some());
     store.on_time_section(|text, minutes| time_section(&text, minutes).into());
+}
+
+/// The yarn settings: count in skeins or grams, and grams and meters or ounces and yards.
+fn connect_yarn_settings(store: &Store) {
+    store.on_set_yarn_in_grams(|on| {
+        with(|c| {
+            c.update_settings(|s| {
+                s.yarn_unit = if on {
+                    YarnUnit::Grams
+                } else {
+                    YarnUnit::Skeins
+                };
+            });
+            // Amounts are shown in the new unit.
+            c.refresh();
+        });
+    });
+    store.on_set_imperial(|on| {
+        with(|c| {
+            c.update_settings(|s| {
+                s.measure = Some(if on {
+                    Measure::Imperial
+                } else {
+                    Measure::Metric
+                });
+            });
+            c.refresh();
+        });
+    });
 }
 
 fn connect_photos(store: &Store) {
@@ -541,19 +582,6 @@ fn connect_pdf_and_settings(store: &Store) {
             }
         });
     });
-    store.on_set_yarn_in_grams(|on| {
-        with(|c| {
-            c.update_settings(|s| {
-                s.yarn_unit = if on {
-                    YarnUnit::Grams
-                } else {
-                    YarnUnit::Skeins
-                };
-            });
-            // Amounts are shown in the new unit.
-            c.refresh();
-        });
-    });
     store.on_export_backup(|| {
         with(Controller::export_backup);
     });
@@ -637,6 +665,10 @@ struct Controller {
     reminders: Vec<model::Reminder>,
     /// The language writes decimals with a comma (German).
     decimal_comma: bool,
+    /// How numbers are shown: separators and percent (`units::Numbers`).
+    numbers: Numbers,
+    /// Yarn weights and lengths are shown in ounces and yards (`Settings::measure`).
+    imperial: bool,
     last_back: Option<Instant>,
     /// A page opened from the drawer and the depth of `nav` with it on top: Back from it opens the
     /// drawer again.
@@ -1503,7 +1535,9 @@ impl Controller {
     /// Adds a yarn line, or finds the one with the same brand and name, and opens it; without
     /// colors yet, the form for its first one.
     fn add_yarn_line(&mut self, form: &YarnLineForm) {
-        let id = self.library.add_yarn_line(&yarn_line_spec(form), now());
+        let id = self
+            .library
+            .add_yarn_line(&yarn_line_spec(form, self.units(), None), now());
         self.save();
         self.open_yarn_line(id);
         if self.library.line_colors(id).is_empty() {
@@ -1512,7 +1546,9 @@ impl Controller {
     }
 
     fn edit_yarn_line(&mut self, id: u64, form: &YarnLineForm) {
-        if self.library.edit_yarn_line(id, &yarn_line_spec(form)) {
+        let line = self.library.yarn_line(id);
+        let spec = yarn_line_spec(form, self.units(), line);
+        if self.library.edit_yarn_line(id, &spec) {
             self.save();
             self.refresh();
         }
@@ -1622,19 +1658,35 @@ impl Controller {
 
     /// Sets what the current project uses as typed: grams when counting in grams (and the weight is
     /// known), else skeins, e.g. "1,5".
+    /// The amount shown unchanged keeps the exact one, e.g. 50 g shown as "1.8" oz.
     fn set_project_yarn_text(&mut self, yarn: u64, text: &str) {
-        let (Some(stash), Some(amount)) = (
+        let (Some(project), Some(stash)) = (
+            self.current.and_then(|id| self.library.get(id)),
             self.library.yarns.iter().find(|y| y.id == yarn),
-            parse_decimal(text),
         ) else {
             return;
         };
-        let per_unit = if self.in_grams(stash) {
-            1.0
-        } else {
-            f64::from(stash.unit())
-        };
-        self.set_project_yarn(yarn, to_units(amount * per_unit));
+        let used = project
+            .yarns
+            .iter()
+            .find(|y| y.yarn == yarn)
+            .map(|y| y.units(stash.unit()));
+        if let Some(used) = used
+            && self.amount(used, stash).typed == text.trim()
+        {
+            return;
+        }
+        let in_grams = self.in_grams(stash);
+        if let Some(units) = yarn_amount(self.units(), text, stash.unit(), in_grams) {
+            self.set_project_yarn(yarn, units);
+        }
+    }
+
+    fn units(&self) -> Units {
+        Units {
+            imperial: self.imperial,
+            decimal_comma: self.decimal_comma,
+        }
     }
 
     fn in_grams(&self, yarn: &model::Yarn) -> bool {
@@ -1681,7 +1733,9 @@ impl Controller {
 
     /// A yarn line with the given colors, and the total of them.
     fn yarn_line_item(&self, line: &model::YarnLine, colors: &[&model::Yarn]) -> YarnLineItem {
-        let number = |n: Option<u32>| n.map_or_default(|n| n.to_string().into());
+        let shown = self.units();
+        let weight: SharedString = line.weight.map_or_default(|g| shown.weight(g)).into();
+        let length: SharedString = line.length.map_or_default(|m| shown.length(m)).into();
         let hook =
             |size: Option<u32>| size.map_or_default(|s| format_hook_size(s, self.decimal_comma));
         let (from, to) = (line.hooks.map(|h| h.0), line.hooks.map(|h| h.1));
@@ -1700,20 +1754,20 @@ impl Controller {
                 brand: line.brand.as_str().into(),
                 name: line.name.as_str().into(),
                 fiber: line.fiber.as_str().into(),
-                weight: number(line.weight),
-                length: number(line.length),
+                weight: weight.clone(),
+                length: length.clone(),
                 hook_from: hook(from).into(),
                 hook_to: hook(to.filter(|_| from != to)).into(),
                 notes: line.notes.as_str().into(),
             },
-            weight: line.weight.unwrap_or(0) as i32,
-            length: line.length.unwrap_or(0) as i32,
+            weight: self.numbers.group(&weight).into(),
+            length: self.numbers.group(&length).into(),
             hooks: hooks.into(),
             skeins: format_skeins(units, line.unit(), self.decimal_comma).into(),
             grams: if line.weight.is_some() {
-                units as i32
+                self.numbers.group(&shown.weight(units)).into()
             } else {
-                0
+                SharedString::new()
             },
             in_grams: self.settings.yarn_unit == YarnUnit::Grams && line.weight.is_some(),
             colors: ModelRc::new(VecModel::from(
@@ -1726,12 +1780,22 @@ impl Controller {
     /// An amount of a yarn for the UI, in the yarn's units.
     fn amount(&self, units: u32, yarn: &model::Yarn) -> YarnAmount {
         let skeins = format_skeins(units, yarn.unit(), self.decimal_comma);
+        let weight = self.units().weight(units);
         YarnAmount {
+            typed: if self.in_grams(yarn) {
+                weight.as_str().into()
+            } else {
+                skeins.as_str().into()
+            },
             units: units as i32,
             unit: yarn.unit() as i32,
             one: skeins == "1",
             skeins: skeins.into(),
-            grams: if yarn.has_weight() { units as i32 } else { 0 },
+            grams: if yarn.has_weight() {
+                self.numbers.group(&weight).into()
+            } else {
+                SharedString::new()
+            },
             in_grams: self.in_grams(yarn),
         }
     }
@@ -1749,6 +1813,7 @@ impl Controller {
         let query = store.get_yarn_query();
         let (mut left, mut used_up) = (Vec::new(), Vec::new());
         let (mut tenths, mut grams) = (0, 0);
+        let mut weighed = false;
         for line in self.library.sorted_yarn_lines() {
             if !brand.is_empty() && !model::same_name(&line.brand, &brand) {
                 continue;
@@ -1764,7 +1829,10 @@ impl Controller {
             }
             for yarn in &matching {
                 tenths += to_units(f64::from(yarn.units()) * 10.0 / f64::from(yarn.unit()));
-                grams += yarn.grams().unwrap_or(0) as i32;
+                if let Some(g) = yarn.grams() {
+                    grams += g;
+                    weighed = true;
+                }
             }
             let colors: Vec<_> = matching.into_iter().filter(|y| !y.used_up()).collect();
             if colors.is_empty() && !all.is_empty() {
@@ -1780,8 +1848,16 @@ impl Controller {
                 .map(slint::SharedString::from)
                 .collect::<Vec<_>>(),
         )));
-        store.set_yarn_skeins(format_skeins(tenths, 10, self.decimal_comma).into());
-        store.set_yarn_grams(grams);
+        store.set_yarn_skeins(
+            self.numbers
+                .group(&format_skeins(tenths, 10, self.decimal_comma))
+                .into(),
+        );
+        store.set_yarn_grams(if weighed && grams > 0 {
+            self.numbers.group(&self.units().weight(grams)).into()
+        } else {
+            SharedString::new()
+        });
         store.set_yarn_lines(ModelRc::new(VecModel::from(left)));
         store.set_used_up_lines(ModelRc::new(VecModel::from(used_up)));
         if let Some(line) = self.yarn_line.and_then(|id| self.library.yarn_line(id)) {
@@ -2858,9 +2934,22 @@ impl Controller {
             .settings
             .language
             .translation(platform::system_language().as_deref());
-        self.decimal_comma = language == "de";
-        DECIMAL_COMMA.set(self.decimal_comma);
-        store.set_limits(limits(self.decimal_comma));
+        // A language picked in the app brings its own decimal separator; the system language brings the
+        // format of the system's region (English with region Germany writes "1,5").
+        self.numbers = match self.settings.language {
+            model::Language::System => platform::numbers(language),
+            model::Language::De => Numbers::GERMAN,
+            model::Language::En => Numbers::ENGLISH,
+        };
+        self.decimal_comma = self.numbers.decimal_comma;
+        NUMBERS.set(self.numbers);
+        self.imperial = self
+            .settings
+            .measure
+            .map_or_else(platform::uses_us_units, |m| m == Measure::Imperial);
+        UNITS.set(self.units());
+        store.set_imperial(self.imperial);
+        store.set_limits(limits(self.units(), self.numbers));
         if let Err(e) = slint::select_bundled_translation(language) {
             eprintln!("flausch: cannot select language {language}: {e}");
         }
@@ -2912,14 +3001,18 @@ fn parse_number(text: &str) -> Option<u32> {
 
 /// Whether a number field takes the text: a number within the limits of `model`, with at most one
 /// decimal for skeins and two for hooks.
-fn valid_number(kind: NumberKind, text: &str) -> bool {
+fn valid_number(shown: Units, kind: NumberKind, text: &str) -> bool {
     let within = |max: u32| parse_number(text).is_some_and(|n| (1..=max).contains(&n));
     match kind {
         NumberKind::Rows => within(model::MAX_ROWS),
         NumberKind::Pieces => within(model::MAX_PIECES),
-        NumberKind::Weight => within(model::MAX_WEIGHT),
-        NumberKind::Length => within(model::MAX_LENGTH),
-        NumberKind::Skeins => valid_yarn_amount(text, 10, false),
+        NumberKind::Weight => shown
+            .parse_weight(text, model::MAX_WEIGHT)
+            .is_some_and(|g| g > 0),
+        NumberKind::Length => shown
+            .parse_length(text, model::MAX_LENGTH)
+            .is_some_and(|m| m > 0),
+        NumberKind::Skeins => yarn_amount(shown, text, 10, false).is_some(),
         NumberKind::HookSize => {
             decimals(text.trim().trim_end_matches("mm")) <= 2
                 && model::valid_hook_size(parse_hook_size(text)).is_some()
@@ -2927,26 +3020,20 @@ fn valid_number(kind: NumberKind, text: &str) -> bool {
     }
 }
 
-/// Whether an amount of yarn can be typed: skeins with at most one decimal, or whole grams; at most
-/// `MAX_SKEINS` skeins.
-fn valid_yarn_amount(text: &str, unit: u32, in_grams: bool) -> bool {
-    let max = f64::from(model::MAX_SKEINS);
-    match parse_decimal(text) {
-        Some(grams) if in_grams => grams.fract() == 0.0 && grams <= max * f64::from(unit),
-        Some(skeins) => decimals(text) <= 1 && skeins <= max,
-        None => false,
+/// The units of an amount of yarn as typed: skeins with at most one decimal, or a weight (whole grams,
+/// ounces with one decimal); at most `MAX_SKEINS` skeins. `None` if it can't be typed so.
+fn yarn_amount(shown: Units, text: &str, unit: u32, in_grams: bool) -> Option<u32> {
+    if in_grams {
+        return shown.parse_weight(text, model::MAX_SKEINS * unit);
     }
-}
-
-/// Digits after the decimal point or comma.
-fn decimals(text: &str) -> usize {
-    text.trim()
-        .split_once(['.', ','])
-        .map_or(0, |(_, d)| d.trim().len())
+    let skeins = parse_decimal(text)?;
+    (decimals(text) <= 1 && skeins <= f64::from(model::MAX_SKEINS))
+        .then(|| to_units(skeins * f64::from(unit)))
 }
 
 /// The limits for `Store.limits`.
-fn limits(decimal_comma: bool) -> Limits {
+fn limits(shown: Units, numbers: Numbers) -> Limits {
+    let decimal_comma = shown.decimal_comma;
     let mm = |size: u32| {
         let text = format_hook_size(size, decimal_comma);
         let text = text.trim_end_matches('0');
@@ -2956,8 +3043,8 @@ fn limits(decimal_comma: bool) -> Limits {
         rows: model::MAX_ROWS as i32,
         pieces: model::MAX_PIECES as i32,
         skeins: model::MAX_SKEINS as i32,
-        weight: model::MAX_WEIGHT as i32,
-        length: model::MAX_LENGTH as i32,
+        weight: numbers.group(&shown.weight(model::MAX_WEIGHT)).into(),
+        length: numbers.group(&shown.length(model::MAX_LENGTH)).into(),
         hook_min: mm(model::MIN_HOOK_SIZE).into(),
         hook_max: mm(model::MAX_HOOK_SIZE).into(),
         long_name: model::LONG_NAME as i32,
@@ -3039,13 +3126,18 @@ fn swatch_index(swatch: Option<&str>) -> i32 {
         .map_or(-1, |i| i as i32)
 }
 
-fn yarn_line_spec(form: &YarnLineForm) -> YarnLineSpec<'_> {
+/// The yarn line form as typed; weight and length shown unchanged keep the exact values of `line`.
+fn yarn_line_spec<'a>(
+    form: &'a YarnLineForm,
+    units: Units,
+    line: Option<&model::YarnLine>,
+) -> YarnLineSpec<'a> {
     YarnLineSpec {
         brand: &form.brand,
         name: &form.name,
         fiber: &form.fiber,
-        weight: parse_number(&form.weight),
-        length: parse_number(&form.length),
+        weight: units.weight_or(&form.weight, model::MAX_WEIGHT, line.and_then(|l| l.weight)),
+        length: units.length_or(&form.length, model::MAX_LENGTH, line.and_then(|l| l.length)),
         hooks: (
             parse_hook_size(&form.hook_from),
             parse_hook_size(&form.hook_to),
@@ -3081,16 +3173,6 @@ fn skeins_to_units(form: &YarnForm, unit: u32, yarn: Option<(&model::Yarn, bool)
         parse_decimal(&form.quantity).unwrap_or(0.0)
     };
     to_units(skeins * f64::from(unit))
-}
-
-/// A number as typed, with a point or a comma; not negative.
-fn parse_decimal(text: &str) -> Option<f64> {
-    let n: f64 = text.trim().replace(',', ".").parse().ok()?;
-    (n.is_finite() && (0.0..=1e7).contains(&n)).then_some(n)
-}
-
-fn to_units(n: f64) -> u32 {
-    n.round().clamp(0.0, f64::from(u32::MAX)) as u32
 }
 
 /// Skeins with at most one decimal, e.g. "1.4" or "2"; with a comma for German. A bit of yarn is at
