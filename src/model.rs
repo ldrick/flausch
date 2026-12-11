@@ -109,6 +109,41 @@ impl Pdf {
         };
         self.lines.insert(page, line);
     }
+
+    /// Where the PDF is open: page, zoom, scroll position and reading lines.
+    pub fn place(&self) -> PdfPlace {
+        PdfPlace {
+            page: self.page,
+            zoom: self.zoom,
+            scroll_x: self.scroll_x,
+            scroll_y: self.scroll_y,
+            lines: self.lines.clone(),
+        }
+    }
+
+    /// Opens the PDF at `place`.
+    fn go_to(&mut self, place: &PdfPlace) {
+        self.set_view(place.page, place.zoom, place.scroll_x, place.scroll_y);
+        self.lines.clear();
+        for (&page, &line) in &place.lines {
+            self.set_line(page, line);
+        }
+    }
+}
+
+/// The place in the PDF a part was read at last (`Part::place`), like the view fields of `Pdf`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PdfPlace {
+    #[serde(default)]
+    pub page: u32,
+    #[serde(default = "default_zoom")]
+    pub zoom: f32,
+    #[serde(default)]
+    pub scroll_x: f32,
+    #[serde(default)]
+    pub scroll_y: f32,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub lines: BTreeMap<u32, f32>,
 }
 
 /// What the part dialog sets. A `quantity` of 0 counts as 1; `reminders` of `None` keeps those the part has.
@@ -416,6 +451,10 @@ pub struct Part {
     /// Saved in the pattern.
     #[serde(default, skip_serializing)]
     pub reminders: Vec<Reminder>,
+    /// Where it was read last in the PDF, saved when another part becomes the active one (the active part's
+    /// place is the project's `Pdf`). `None` until then: it starts at the PDF's last place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<PdfPlace>,
 }
 
 impl Part {
@@ -428,6 +467,7 @@ impl Part {
             quantity: 1,
             pieces_done: 0,
             reminders: Vec::new(),
+            place: None,
         };
         part.edit(spec);
         part
@@ -638,6 +678,24 @@ impl Project {
         self.active_part.and_then(|id| self.part(id))
     }
 
+    /// Makes `part` the active part. The PDF keeps the place of the active part: the one it had is saved in it, and
+    /// the PDF moves to where `part` was read last (or stays, if it never was).
+    fn set_active(&mut self, part: u64) {
+        if self.active_part == Some(part) || self.part(part).is_none() {
+            return;
+        }
+        if let Some(place) = self.pdf.as_ref().map(Pdf::place)
+            && let Some(old) = self.active_part.and_then(|id| self.part_mut(id))
+        {
+            old.place = Some(place);
+        }
+        self.active_part = Some(part);
+        let place = self.part(part).and_then(|p| p.place.clone());
+        if let (Some(pdf), Some(place)) = (self.pdf.as_mut(), place) {
+            pdf.go_to(&place);
+        }
+    }
+
     /// Rows done and rows planned over all parts with a goal; rows beyond a goal don't count.
     pub fn progress(&self) -> (u32, u32) {
         self.parts
@@ -665,17 +723,28 @@ impl Project {
         if self.active_part.is_some_and(|id| self.part(id).is_none()) {
             self.active_part = None;
         }
-        self.pdf = pattern.pdf.as_ref().map(|def| {
+        self.pdf = pattern.pdf.as_ref().and_then(|def| {
             // Saved projects have no file name: their PDF is the pattern's.
-            let mut pdf = self
+            let pdf = self
                 .pdf
                 .take()
-                .filter(|pdf| pdf.file.is_empty() || pdf.file == def.file)
-                .unwrap_or_else(|| Pdf::new(String::new(), String::new()));
-            pdf.file.clone_from(&def.file);
-            pdf.title.clone_from(&def.title);
-            pdf
+                .filter(|pdf| pdf.file.is_empty() || pdf.file == def.file)?;
+            Some(Pdf {
+                file: def.file.clone(),
+                title: def.title.clone(),
+                ..pdf
+            })
         });
+        if self.pdf.is_none() {
+            // A new PDF (or none): the places of the parts were in the old one.
+            for part in &mut self.parts {
+                part.place = None;
+            }
+            self.pdf = pattern
+                .pdf
+                .as_ref()
+                .map(|def| Pdf::new(def.file.clone(), def.title.clone()));
+        }
     }
 
     /// Seconds tracked, including the running stopwatch.
@@ -1604,7 +1673,7 @@ impl Library {
         let pattern = self.get(project)?.pattern;
         let id = self.add_pattern_part(pattern, spec, now)?;
         let project = self.touch(project, now)?;
-        project.active_part = Some(id);
+        project.set_active(id);
         Some(id)
     }
 
@@ -1665,7 +1734,7 @@ impl Library {
     pub fn activate_part(&mut self, project: u64, part: u64) -> bool {
         match self.get_mut(project) {
             Some(p) if p.part(part).is_some() => {
-                p.active_part = Some(part);
+                p.set_active(part);
                 true
             }
             _ => false,
@@ -1681,7 +1750,7 @@ impl Library {
     ) -> Option<u32> {
         self.get(project)?.part(part)?;
         let project = self.touch(project, now)?;
-        project.active_part = Some(part);
+        project.set_active(part);
         let part = project.part_mut(part)?;
         f(part);
         Some(part.row)
@@ -3915,6 +3984,83 @@ mod tests {
             (pdf.page, pdf.zoom, pdf.scroll_x, pdf.scroll_y),
             (3, MAX_ZOOM, 0.0, 1.0)
         );
+    }
+
+    #[test]
+    fn each_part_keeps_its_place_in_the_pdf() {
+        let mut lib = Library::default();
+        let id = lib.create("Hase", 1);
+        let head = lib.add_part(id, &PartSpec::new("Kopf", None), 2).unwrap();
+        let pattern = lib.get(id).unwrap().pattern;
+        let pdf = PatternPdf {
+            file: "a.pdf".into(),
+            title: "Hase.pdf".into(),
+        };
+        lib.set_pattern_pdf(pattern, Some(pdf.clone()), 3);
+        let view = |lib: &mut Library| lib.get(id).unwrap().pdf.clone().unwrap();
+        let set = |lib: &mut Library, page, line| {
+            let pdf = lib.get_mut(id).unwrap().pdf.as_mut().unwrap();
+            pdf.set_view(page, 2.0, 0.0, 0.5);
+            pdf.set_line(page, line);
+        };
+        set(&mut lib, 2, 0.25);
+
+        // A new part starts where the PDF is; the head keeps its place.
+        let legs = lib.add_part(id, &PartSpec::new("Bein", None), 4).unwrap();
+        assert_eq!(view(&mut lib).page, 2);
+        set(&mut lib, 6, 0.75);
+        lib.activate_part(id, head);
+        let shown = view(&mut lib);
+        assert_eq!(
+            (shown.page, shown.line(2), shown.line(6)),
+            (2, Some(0.25), None)
+        );
+        lib.increment(id, legs, 5);
+        assert_eq!(view(&mut lib).page, 6, "counting a part goes to its place");
+
+        // The places are saved with the project, and only there.
+        let json = serde_json::to_string(&lib).unwrap();
+        let mut again: Library = serde_json::from_str(&json).unwrap();
+        again.migrate();
+        assert_eq!(again, lib);
+        again.activate_part(id, head);
+        assert_eq!(again.get(id).unwrap().pdf.as_ref().unwrap().page, 2);
+
+        // Another PDF starts over for every part.
+        lib.set_pattern_pdf(
+            pattern,
+            Some(PatternPdf {
+                file: "b.pdf".into(),
+                ..pdf
+            }),
+            6,
+        );
+        assert!(lib.get(id).unwrap().parts.iter().all(|p| p.place.is_none()));
+        lib.activate_part(id, head);
+        assert_eq!(view(&mut lib).page, 0);
+    }
+
+    #[test]
+    fn parts_saved_without_a_place_start_at_the_place_of_the_pdf() {
+        let mut lib: Library = serde_json::from_str(
+            r#"{"version":4,"next_id":9,"patterns":[{"id":1,"name":"Hase","pdf":{"file":"a.pdf","title":"Hase.pdf"},
+               "parts":[{"id":2,"name":"Kopf"},{"id":3,"name":"Bein"}],"created":1,"updated":1}],
+               "projects":[{"id":4,"name":"Hase","pattern":1,"parts":[{"id":2,"row":3},{"id":3}],"active_part":2,
+               "pdf":{"page":4,"zoom":2.0},"created":1,"updated":1}]}"#,
+        )
+        .unwrap();
+        lib.migrate();
+        lib.activate_part(4, 3);
+        let pdf = lib.get(4).unwrap().pdf.as_ref().unwrap();
+        assert_eq!((pdf.page, pdf.zoom), (4, 2.0));
+        lib.get_mut(4)
+            .unwrap()
+            .pdf
+            .as_mut()
+            .unwrap()
+            .set_view(1, 1.0, 0.0, 0.0);
+        lib.activate_part(4, 2);
+        assert_eq!(lib.get(4).unwrap().pdf.as_ref().unwrap().page, 4);
     }
 
     #[test]

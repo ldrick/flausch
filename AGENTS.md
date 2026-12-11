@@ -151,7 +151,12 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   Back or cancel drops both; the part fields open with "Add part", the PDF comes first). A part typed in but not
   added yet is added on Create; a project started from a pattern works on its first part. The PDF view has a
   movable reading line (`Pdf::lines`: fraction of the page height per page, `show_line` per PDF; its color is
-  `Settings::line_color` → `Theme.line-color()`). Its top bar keeps only the reading line and a ⋮ menu (Abbreviations, Zoom in/out for
+  `Settings::line_color` → `Theme.line-color()`). Page, zoom, scroll position and reading lines are kept per part
+  and project (`Part::place`, a `PdfPlace`): the project's `Pdf` always holds the active part's place, and
+  `Project::set_active` (every change of the active part) saves it in the part left and moves the PDF to the
+  place of the new one; a part that has none yet starts where the PDF is, and a new PDF clears them all
+  (`Project::sync`). Switching the part in the PDF view moves the view there (`Controller::jump_pdf`,
+  `PdfView.jump`). The top bar of the PDF view keeps only the reading line and a ⋮ menu (Abbreviations, Zoom in/out for
   TalkBack and people who can't pinch; `TopMenu`/`MenuItem` with `Store.menu-open`, closed by a tap outside, Back and every
   screen change). At zoom 1, swiping left or right turns the page
   (`SwipeGestureHandler` around the page's `Flickable`); zoomed in, a drag moves the view. List progress sums all

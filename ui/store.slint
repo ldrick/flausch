@@ -364,6 +364,8 @@ export struct PdfView {
     line-visible: bool,
     line-saved: bool,
     line: float,
+    // Incremented when the view moves to `zoom`, `scroll-x` and `scroll-y`, e.g. after switching the part.
+    jump: int,
 }
 
 // The element TalkBack has focused, in logical window coordinates (Android only).

@@ -23,7 +23,7 @@ Row counter and pattern viewer for crocheting – simple, offline, free. *Flausc
 
 - Import PDF patterns; they are copied into the app and rendered on your device
 - A pattern library with the PDF and the parts of every pattern, also for later; make a pattern again with fresh counters
-- Count rows right in the pattern, switch parts there or enlarge the counter
+- Count rows right in the pattern, switch parts there or enlarge the counter; each part remembers its place in the PDF
 - Swipe to turn pages, zoom in with a double tap
 - A movable reading line marks your row and remembers its position on every page
 - Abbreviation table German / US / UK English (UK terms are one stitch taller), also from the pattern
