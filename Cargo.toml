@@ -34,7 +34,7 @@ i-slint-backend-testing = { version = "=1.19.1", default-features = false }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 dirs = "7"
-hayro = "0.9"
+hayro = "0.10"
 rfd = "0.18"
 sys-locale = "0.3"
 
