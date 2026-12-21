@@ -2,7 +2,7 @@ import { Palette } from "std-widgets.slint";
 import { MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, MaterialWindow } from "@material";
 import { FlauschScheme, Theme, Appearance, LineColor } from "theme.slint";
 import { Store, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, PatternSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize, NumberKind } from "store.slint";
-import { Adaptive, Card, DeleteQuestion, Field, NumberHint, SectionTitle, Icon, IconButton, Keyboard, NavBar, NavMotion, PillButton, ButtonKind, Chips, Sheet, StateLayer, TextArea, Wordmark } from "components.slint";
+import { Adaptive, Card, DeleteQuestion, Field, NumberHint, SectionTitle, Icon, IconButton, Keyboard, NavBar, NavItem, NavMotion, NavTab, PillButton, ButtonKind, Chips, Sheet, StateLayer, TextArea, Wordmark } from "components.slint";
 import { ListPage } from "pages/list.slint";
 import { MaterialPicker, PatternCard, ProjectPage, TimeDialog, YarnGramsDialog } from "pages/project.slint";
 import { PartPage } from "pages/part.slint";
@@ -88,19 +88,56 @@ component DrawerItem inherits Rectangle {
     }
 }
 
-// The modal navigation drawer (Material) behind ☰: the wordmark, the glossary, settings and the about pages. Our own,
-// like the other overlays: it keeps clear of the status bar, and Back closes it (in Rust). With `rail` it is the
-// expanded navigation rail (Material 3): a button to collapse it and the tabs with their labels come first.
+// Divides groups of entries in the drawer and the rail.
+component DrawerDivider inherits Rectangle {
+    height: MaterialStyleMetrics.size_16;
+    Rectangle {
+        x: MaterialStyleMetrics.padding_16;
+        width: parent.width - 2 * MaterialStyleMetrics.padding_16;
+        height: 1px;
+        background: MaterialPalette.outline_variant;
+    }
+}
+
+// The pages of the drawer and of the expanded rail: glossary and settings, then the info pages.
+component DrawerPages inherits VerticalLayout {
+    DrawerItem {
+        icon: @image-url("icons/book.svg");
+        text: @tr("Glossary");
+        clicked => { Store.open-page(Screen.abbreviations); }
+    }
+    DrawerItem {
+        icon: @image-url("icons/settings.svg");
+        text: @tr("Settings");
+        // Rust closes the drawer, and opens it again on Back.
+        clicked => { Store.open-settings(); }
+    }
+    DrawerDivider { }
+    for page in [
+        { icon: @image-url("icons/info.svg"), text: @tr("About Flausch"), screen: Screen.about },
+        { icon: @image-url("icons/history.svg"), text: @tr("Changelog"), screen: Screen.changelog },
+        { icon: @image-url("icons/heart-outline.svg"), text: @tr("Donate"), screen: Screen.donate },
+    ]: DrawerItem {
+        icon: page.icon;
+        text: page.text;
+        clicked => { Store.open-page(page.screen); }
+    }
+    DrawerItem {
+        icon: @image-url("icons/globe.svg");
+        text: @tr("Website");
+        external: true;
+        clicked => {
+            Store.drawer-open = false;
+            Store.open-url("https://ldrick.github.io/flausch/");
+        }
+    }
+}
+
+// The modal navigation drawer (Material) behind ☰ on phones: the wordmark and `DrawerPages`. Our own, like the other
+// overlays: it keeps clear of the status bar, and Back closes it (in Rust). Wide windows have `MainRail` instead.
 component Drawer inherits Rectangle {
-    in property <bool> rail;
     in property <length> top-inset;
     in property <length> left-inset;
-    property <int> tab: Store.screen == Screen.patterns ? 1 : Store.screen == Screen.stash || Store.screen == Screen.hooks ? 2 : 0;
-
-    function open-tab(screen: Screen) {
-        Store.drawer-open = false;
-        Store.open-tab(screen);
-    }
 
     // The TalkBack bridge (src/a11y.rs) only exposes what lies inside the drawer.
     accessible-role: groupbox;
@@ -134,91 +171,99 @@ component Drawer inherits Rectangle {
             alignment: start;
 
             HorizontalLayout {
-                padding-left: root.rail ? 0 : MaterialStyleMetrics.padding_16;
+                padding-left: MaterialStyleMetrics.padding_16;
                 height: 72px;
-                spacing: MaterialStyleMetrics.spacing_8;
                 alignment: start;
-                // Where ☰ was in the rail.
-                if root.rail: VerticalLayout {
-                    alignment: center;
-                    padding-left: MaterialStyleMetrics.padding_4;
-                    IconButton {
-                        icon: @image-url("icons/menu-open.svg");
-                        label: @tr("Close menu");
-                        clicked => { Store.drawer-open = false; }
-                    }
-                }
                 Wordmark {
                     font-size: 40px;
                     accessible-role: none;
                 }
             }
-            if root.rail: VerticalLayout {
-                DrawerItem {
-                    icon: root.tab == 0 ? @image-url("icons/projects-filled.svg") : @image-url("icons/projects.svg");
-                    text: @tr("Projects");
-                    selected: root.tab == 0;
-                    clicked => { root.open-tab(Screen.list); }
-                }
-                DrawerItem {
-                    icon: root.tab == 1 ? @image-url("icons/patterns-filled.svg") : @image-url("icons/patterns.svg");
-                    text: @tr("Patterns");
-                    selected: root.tab == 1;
-                    clicked => { root.open-tab(Screen.patterns); }
-                }
-                DrawerItem {
-                    icon: root.tab == 2 ? @image-url("icons/materials-filled.svg") : @image-url("icons/materials.svg");
-                    text: @tr("Materials");
-                    selected: root.tab == 2;
-                    clicked => { root.open-tab(Store.materials-tab); }
-                }
-                Rectangle {
-                    height: MaterialStyleMetrics.size_16;
-                    Rectangle {
-                        x: MaterialStyleMetrics.padding_16;
-                        width: parent.width - 2 * MaterialStyleMetrics.padding_16;
-                        height: 1px;
-                        background: MaterialPalette.outline_variant;
+            DrawerPages { }
+        }
+    }
+}
+
+// The navigation rail of wide windows (Material 3, like Compose's WideNavigationRail): ☰ in the header, the tabs
+// below it. ☰ expands it beside the content, which moves over; expanded, the tabs show their labels beside the icons,
+// followed by the pages of the drawer. It stays expanded until ⇤ collapses it.
+component MainRail inherits Rectangle {
+    property <bool> expanded: Adaptive.rail-expanded;
+    property <int> tab: Store.screen == Screen.patterns ? 1 : Store.screen == Screen.stash || Store.screen == Screen.hooks ? 2 : 0;
+    property <[NavItem]> items: [
+        { icon: @image-url("icons/projects.svg"), selected-icon: @image-url("icons/projects-filled.svg"), text: @tr("Projects"), motion: NavMotion.wiggle },
+        { icon: @image-url("icons/patterns.svg"), selected-icon: @image-url("icons/patterns-filled.svg"), text: @tr("Patterns"), motion: NavMotion.grow },
+        { icon: @image-url("icons/materials.svg"), selected-icon: @image-url("icons/materials-filled.svg"), text: @tr("Materials"), motion: NavMotion.stretch },
+    ];
+
+    function open-tab(index: int) {
+        Store.open-tab(index == 1 ? Screen.patterns : index == 2 ? Store.materials-tab : Screen.list);
+    }
+
+    width: root.expanded ? 280px : 96px;
+    animate width { duration: Theme.anim(MaterialAnimations.emphasized_decelerate_duration); easing: MaterialAnimations.emphasized_easing; }
+    background: MaterialPalette.surface;
+    clip: true;
+
+    Flickable {
+        content-height: rail.preferred-height;
+        interactive: rail.preferred-height > self.height;
+
+        rail := VerticalLayout {
+            padding-top: MaterialStyleMetrics.padding_12;
+            padding-bottom: MaterialStyleMetrics.padding_12;
+            alignment: start;
+
+            // The header: ☰ (⇤ when expanded) where it stays, centered over the collapsed rail.
+            HorizontalLayout {
+                height: MaterialStyleMetrics.size_56;
+                padding-left: 24px;
+                spacing: MaterialStyleMetrics.spacing_8;
+                alignment: start;
+
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: root.expanded ? @image-url("icons/menu-open.svg") : @image-url("icons/menu.svg");
+                        label: root.expanded ? @tr("Close menu") : @tr("Menu");
+                        clicked => { Adaptive.rail-expanded = !root.expanded; }
                     }
                 }
-            }
-            DrawerItem {
-                icon: @image-url("icons/book.svg");
-                text: @tr("Glossary");
-                clicked => { Store.open-page(Screen.abbreviations); }
-            }
-            DrawerItem {
-                icon: @image-url("icons/settings.svg");
-                text: @tr("Settings");
-                // Rust closes the drawer, and opens it again on Back.
-                clicked => { Store.open-settings(); }
+                if root.expanded: Wordmark {
+                    font-size: 36px;
+                    accessible-role: none;
+                }
             }
             Rectangle {
-                height: MaterialStyleMetrics.size_16;
-                Rectangle {
-                    x: MaterialStyleMetrics.padding_16;
-                    width: parent.width - 2 * MaterialStyleMetrics.padding_16;
-                    height: 1px;
-                    background: MaterialPalette.outline_variant;
+                height: MaterialStyleMetrics.padding_16;
+            }
+
+            if !root.expanded: VerticalLayout {
+                accessible-role: tab-list;
+                accessible-item-count: root.items.length;
+                spacing: MaterialStyleMetrics.spacing_4;
+
+                for item[index] in root.items: NavTab {
+                    height: 72px;
+                    item: item;
+                    index: index;
+                    selected: index == root.tab;
+                    clicked => { root.open-tab(index); }
                 }
             }
-            for page in [
-                { icon: @image-url("icons/info.svg"), text: @tr("About Flausch"), screen: Screen.about },
-                { icon: @image-url("icons/history.svg"), text: @tr("Changelog"), screen: Screen.changelog },
-                { icon: @image-url("icons/heart-outline.svg"), text: @tr("Donate"), screen: Screen.donate },
-            ]: DrawerItem {
-                icon: page.icon;
-                text: page.text;
-                clicked => { Store.open-page(page.screen); }
-            }
-            DrawerItem {
-                icon: @image-url("icons/globe.svg");
-                text: @tr("Website");
-                external: true;
-                clicked => {
-                    Store.drawer-open = false;
-                    Store.open-url("https://ldrick.github.io/flausch/");
+            // The icons stay where they were: 36 px from the left edge, as in the collapsed rail.
+            if root.expanded: VerticalLayout {
+                padding-left: 20px;
+                padding-right: MaterialStyleMetrics.padding_12;
+
+                for item[index] in root.items: DrawerItem {
+                    icon: index == root.tab ? item.selected-icon : item.icon;
+                    text: item.text;
+                    selected: index == root.tab;
+                    clicked => { root.open-tab(index); }
                 }
+                DrawerDivider { }
+                DrawerPages { }
             }
         }
     }
@@ -788,6 +833,14 @@ export component App inherits MaterialWindow {
     changed drawer-open => {
         if self.drawer-open {
             scope.focus();
+            root.drawer-to-rail();
+        }
+    }
+    // Wide windows have no drawer: what opens it (e.g. Back to a page opened from it) expands the rail.
+    function drawer-to-rail() {
+        if self.rail && Store.drawer-open {
+            Store.drawer-open = false;
+            Adaptive.rail-expanded = true;
         }
     }
     changed screen => {
@@ -795,6 +848,7 @@ export component App inherits MaterialWindow {
     }
     changed rail => {
         Adaptive.rail = self.rail;
+        self.drawer-to-rail();
     }
     init => {
         Adaptive.rail = self.rail;
@@ -851,11 +905,7 @@ export component App inherits MaterialWindow {
             height: root.height - root.safe-area-insets.top - root.safe-area-insets.bottom;
 
             HorizontalLayout {
-                if Store.top-level && root.rail: MainNavigation {
-                    rail: true;
-                    width: MaterialStyleMetrics.size_80;
-                    menu => { Store.drawer-open = true; }
-                }
+                if Store.top-level && root.rail: MainRail { }
                 VerticalLayout {
                     Rectangle {
                         vertical-stretch: 1;
@@ -1011,8 +1061,7 @@ export component App inherits MaterialWindow {
             }
         }
 
-        if Store.drawer-open: Drawer {
-            rail: root.rail;
+        if Store.drawer-open && !root.rail: Drawer {
             top-inset: root.safe-area-insets.top;
             left-inset: root.safe-area-insets.left;
         }

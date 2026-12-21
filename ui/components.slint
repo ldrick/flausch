@@ -828,9 +828,10 @@ export component MaterialsTabs inherits VerticalLayout {
 
 // Height of the on-screen keyboard in window coordinates, 0 if hidden. Set by `App`.
 // The window is wide and high enough for a navigation rail (set by `App`): ☰ then sits in the rail, not in the top
-// bar.
+// bar, and expands it.
 export global Adaptive {
     in-out property <bool> rail;
+    in-out property <bool> rail-expanded;
 }
 
 export global Keyboard {
@@ -1564,8 +1565,9 @@ export struct NavItem {
     motion: NavMotion,
 }
 
-// A tab of `NavBar`: the outlined icon, or the filled one on a pill when selected (Material 3).
-component NavTab inherits Rectangle {
+// A tab of `NavBar` and of the collapsed rail: the outlined icon, or the filled one on a pill when selected
+// (Material 3).
+export component NavTab inherits Rectangle {
     in property <NavItem> item;
     in property <int> index;
     in property <bool> selected;
@@ -1670,19 +1672,14 @@ component NavTab inherits Rectangle {
 export component NavBar inherits Rectangle {
     in property <[NavItem]> items;
     in-out property <int> current-index;
-    // A navigation rail at the left edge (windows neither narrow nor low) instead of the bar at the bottom.
-    in property <bool> rail;
     callback index-changed(index: int);
-    // ☰ at the top of the rail: expands it (`Drawer` with `rail`).
-    callback menu();
 
-    // Its size comes from the caller: the bar's height or the rail's width is MaterialStyleMetrics.size_80.
-    // The rail lies on the page's surface (Material 3), the bar a tone darker.
-    background: root.rail ? MaterialPalette.surface : MaterialPalette.surface_container;
+    height: MaterialStyleMetrics.size_80;
+    background: MaterialPalette.surface_container;
     accessible-role: tab-list;
     accessible-item-count: root.items.length;
 
-    if !root.rail: HorizontalLayout {
+    HorizontalLayout {
         padding-left: MaterialStyleMetrics.padding_8;
         padding-right: self.padding-left;
         spacing: MaterialStyleMetrics.spacing_8;
@@ -1694,31 +1691,6 @@ export component NavBar inherits Rectangle {
             clicked => {
                 root.current-index = index;
                 root.index-changed(index);
-            }
-        }
-    }
-    // ☰ in the rail's header; the tabs centered at the left edge, where the hand holding a tablet reaches.
-    if root.rail: Rectangle {
-        IconButton {
-            x: (parent.width - self.width) / 2;
-            y: MaterialStyleMetrics.padding_12;
-            icon: @image-url("icons/menu.svg");
-            label: @tr("Menu");
-            clicked => { root.menu(); }
-        }
-        VerticalLayout {
-            alignment: center;
-            spacing: MaterialStyleMetrics.spacing_4;
-
-            for item[index] in root.items: NavTab {
-                height: 72px;
-                item: item;
-                index: index;
-                selected: index == root.current-index;
-                clicked => {
-                    root.current-index = index;
-                    root.index-changed(index);
-                }
             }
         }
     }

@@ -121,13 +121,20 @@ fn menu(app: &App, label: &str) {
             tap(app, label);
         }
         "Abbreviations" => {
-            tap(app, "Menu");
+            open_menu(app);
             tap(app, "Glossary");
         }
         _ => {
-            tap(app, "Menu");
+            open_menu(app);
             tap(app, label);
         }
+    }
+}
+
+/// Opens the drawer (☰), or expands the rail of a wide window unless it is expanded already.
+fn open_menu(app: &App) {
+    if exists(app, "Menu") || !exists(app, "Close menu") {
+        tap(app, "Menu");
     }
 }
 
@@ -1147,16 +1154,21 @@ fn a_tablet_gets_a_rail_a_grid_and_two_columns() {
         "side by side"
     );
 
-    // ☰ sits in the rail and expands it: the tabs with their labels, then the pages of the drawer.
+    // ☰ sits in the rail and expands it beside the content: the tabs with their labels, then the pages of the
+    // drawer. It stays expanded on another tab, until ⇤ collapses it.
     tap(&app, "Menu");
-    assert!(store(&app).get_drawer_open());
-    assert!(find(&app, AccessibleRole::Button, "Glossary").is_some());
+    assert!(!store(&app).get_drawer_open());
+    assert!(exists(&app, "Close menu") && exists(&app, "Glossary"));
+    let (hat_x_expanded, _) = position(&app, "Hat");
+    assert!(hat_x_expanded > hat_x, "the content moves over");
     find(&app, AccessibleRole::Button, "Patterns")
         .expect("the tab in the expanded rail")
         .invoke_accessible_default_action();
     settle();
-    assert!(!store(&app).get_drawer_open());
     assert_eq!(store(&app).get_screen(), Screen::Patterns);
+    assert!(exists(&app, "Close menu"), "still expanded");
+    tap(&app, "Close menu");
+    assert!(exists(&app, "Menu") && !exists(&app, "Glossary"));
     tap(&app, "Projects");
 
     // A phone in landscape keeps the bar (the window is low), like Android's NavigationSuiteScaffold.
@@ -1719,6 +1731,8 @@ fn yarn_in_ounces_and_yards() {
 #[test]
 fn the_navigation_bar_and_the_drawer() {
     let (app, _dir) = fresh();
+    // A phone: the bar and the drawer (wide windows have the rail).
+    resize(&app, 412., 924.);
     for (tab, screen) in [
         ("Patterns", Screen::Patterns),
         ("Materials", Screen::Stash),
@@ -1886,6 +1900,8 @@ fn the_navigation_bar_marks_the_open_tab() {
 #[test]
 fn overlays_slide_in_unless_animations_are_off() {
     let (app, _dir) = fresh();
+    // The drawer of a phone.
+    resize(&app, 412., 924.);
     let settings_x = |app: &App| control(app, "Settings").map(|e| e.absolute_position().x);
     // Off (Android's "Remove animations"): the drawer is in place at once.
     tap(&app, "Menu");
