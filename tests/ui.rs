@@ -1106,6 +1106,60 @@ fn the_settings_hold_only_settings() {
     assert_eq!(store(&app).get_screen(), Screen::Settings);
 }
 
+/// Left edge and top of an element in the window.
+fn position(app: &App, label: &str) -> (f32, f32) {
+    let p = control(app, label)
+        .unwrap_or_else(|| panic!("no button {label:?}"))
+        .absolute_position();
+    (p.x, p.y)
+}
+
+#[test]
+fn a_tablet_gets_a_rail_and_two_columns() {
+    let (app, _dir) = fresh();
+    create_project(&app, "Bunny");
+    add_part(&app, "Head", "20");
+
+    // Tablet in landscape: the parts sit beside the photos.
+    app.window().set_size(slint::LogicalSize::new(1280., 800.));
+    settle();
+    let (photo_x, photo_y) = position(&app, "Choose photo");
+    let (part_x, part_y) = position(&app, "Add part");
+    assert!(photo_x < 640. && part_x > 640., "two columns");
+    assert!(part_y < photo_y + 100.);
+
+    // The navigation rail at the left, the list in a readable column in the middle.
+    go_back(&app);
+    assert_eq!(store(&app).get_screen(), Screen::List);
+    let (tab_x, tab_y) = position(&app, "Patterns");
+    assert!(tab_x < 80. && tab_y < 700., "rail at the left edge");
+    let (fab_x, _) = position(&app, "New project");
+    assert!(
+        fab_x < 80. + 920.,
+        "the button stays in the column (its right edge at 80 + (1200 + 640) / 2)"
+    );
+
+    // A phone in landscape keeps the bar (the window is low), like Android's NavigationSuiteScaffold.
+    app.window().set_size(slint::LogicalSize::new(924., 412.));
+    settle();
+    let (_, tab_y) = position(&app, "Patterns");
+    assert!(tab_y > 412. - 80. - 1., "bar at the bottom in landscape");
+
+    // On a phone: the bar at the bottom and one column.
+    app.window().set_size(slint::LogicalSize::new(412., 924.));
+    settle();
+    let (_, tab_y) = position(&app, "Patterns");
+    assert!(tab_y > 924. - 80. - 1., "bar at the bottom");
+    tap(&app, "Bunny");
+    assert_eq!(store(&app).get_screen(), Screen::Project);
+    let (photo_x, photo_y) = position(&app, "Choose photo");
+    let (part_x, part_y) = position(&app, "Add part");
+    assert!(
+        (photo_x - part_x).abs() < 1. && part_y > photo_y,
+        "one column"
+    );
+}
+
 /// Adds a yarn line to the stash (open) and its first color; stays on the page of the line.
 fn add_yarn(app: &App, line: &[(&str, &str)], color: &[(&str, &str)]) {
     tap(app, "Add yarn");
@@ -1364,7 +1418,9 @@ fn crochet_hooks_get_their_us_size() {
     assert_eq!(store(&app).get_hooks().row_count(), 1);
     type_into(&app, "Search", "amour");
     assert_eq!(store(&app).get_hooks().row_count(), 2);
-    // Nothing found: a hint, and the page keeps its height (the navigation bar stays at the bottom).
+    // Nothing found: a hint, and the page keeps its height (the navigation bar stays at the bottom; on a phone,
+    // wider windows get a rail).
+    app.window().set_size(slint::LogicalSize::new(412., 924.));
     type_into(&app, "Search", "xyz");
     assert_eq!(store(&app).get_hooks().row_count(), 0);
     assert!(find(&app, AccessibleRole::Text, "No matching hooks").is_some());

@@ -708,6 +708,14 @@ export component App inherits MaterialWindow {
     property <Appearance> appearance: Store.appearance;
     property <bool> dark: Theme.dark;
     property <bool> back-handled;
+    // Room for the pages between the safe-area insets.
+    property <length> area-width: self.width - self.safe-area-insets.left - self.safe-area-insets.right;
+    // Windows neither narrow nor low (tablets) get a navigation rail instead of the bar.
+    property <bool> rail: self.area-width >= Theme.rail-from
+        && self.height - self.safe-area-insets.top - self.safe-area-insets.bottom >= Theme.rail-height-from;
+    // Pages that use the whole width instead of the centered column; the project screen once it has two columns.
+    property <bool> full-width: Store.screen == Screen.pdf || Store.screen == Screen.photo
+        || (Store.screen == Screen.project && self.area-width >= Theme.wide-from);
     property <bool> palette-forced;
     property <ColorScheme> system-scheme;
     property <length> keyboard-height: self.virtual-keyboard-size.height > 0 ? max(0, self.height - self.virtual-keyboard-position.y) : 0;
@@ -782,28 +790,43 @@ export component App inherits MaterialWindow {
             width: root.width - root.safe-area-insets.left - root.safe-area-insets.right;
             height: root.height - root.safe-area-insets.top - root.safe-area-insets.bottom;
 
-            VerticalLayout {
-                Rectangle {
-                    vertical-stretch: 1;
-                    if Store.screen == Screen.list: ListPage { }
-                    if Store.screen == Screen.project: ProjectPage { }
-                    if Store.screen == Screen.part: PartPage { }
-                    if Store.screen == Screen.pdf: PdfPage { }
-                    if Store.screen == Screen.photo: PhotoPage { }
-                    if Store.screen == Screen.photos: PhotosPage { }
-                    if Store.screen == Screen.settings: SettingsPage { }
-                    if Store.screen == Screen.backup: BackupPage { }
-                    if Store.screen == Screen.about: AboutPage { }
-                    if Store.screen == Screen.changelog: ChangelogPage { }
-                    if Store.screen == Screen.donate: DonatePage { }
-                    if Store.screen == Screen.abbreviations: AbbreviationsPage { }
-                    if Store.screen == Screen.stash: StashPage { }
-                    if Store.screen == Screen.yarn-line: YarnLinePage { }
-                    if Store.screen == Screen.hooks: HooksPage { }
-                    if Store.screen == Screen.patterns: PatternsPage { }
-                    if Store.screen == Screen.pattern: PatternPage { }
+            HorizontalLayout {
+                if Store.top-level && root.rail: MainNavigation {
+                    rail: true;
+                    width: MaterialStyleMetrics.size_80;
                 }
-                if Store.top-level: MainNavigation { }
+                VerticalLayout {
+                    Rectangle {
+                        vertical-stretch: 1;
+
+                        // On wide screens a readable column in the middle; the PDF and the photos take all of it.
+                        Rectangle {
+                            width: root.full-width ? parent.width : min(parent.width, Theme.column);
+                            x: (parent.width - self.width) / 2;
+
+                            if Store.screen == Screen.list: ListPage { }
+                            if Store.screen == Screen.project: ProjectPage { }
+                            if Store.screen == Screen.part: PartPage { }
+                            if Store.screen == Screen.pdf: PdfPage { }
+                            if Store.screen == Screen.photo: PhotoPage { }
+                            if Store.screen == Screen.photos: PhotosPage { }
+                            if Store.screen == Screen.settings: SettingsPage { }
+                            if Store.screen == Screen.backup: BackupPage { }
+                            if Store.screen == Screen.about: AboutPage { }
+                            if Store.screen == Screen.changelog: ChangelogPage { }
+                            if Store.screen == Screen.donate: DonatePage { }
+                            if Store.screen == Screen.abbreviations: AbbreviationsPage { }
+                            if Store.screen == Screen.stash: StashPage { }
+                            if Store.screen == Screen.yarn-line: YarnLinePage { }
+                            if Store.screen == Screen.hooks: HooksPage { }
+                            if Store.screen == Screen.patterns: PatternsPage { }
+                            if Store.screen == Screen.pattern: PatternPage { }
+                        }
+                    }
+                    if Store.top-level && !root.rail: MainNavigation {
+                        height: MaterialStyleMetrics.size_80;
+                    }
+                }
             }
 
             // Text input gets a full screen, like a page.
@@ -885,7 +908,7 @@ export component App inherits MaterialWindow {
                 // A Material snackbar: above the navigation bar and the floating button.
                 opacity: self.shown;
                 x: (parent.width - self.width) / 2;
-                y: parent.height - self.height - (Store.top-level ? 80px : 0px) - 88px + (1 - self.shown) * 16px;
+                y: parent.height - self.height - (Store.top-level && !root.rail ? 80px : 0px) - 88px + (1 - self.shown) * 16px;
                 width: min(parent.width - 2 * Theme.padding, 600px);
                 height: max(MaterialStyleMetrics.size_48, notice-text.preferred-height + 2 * MaterialStyleMetrics.padding_12);
                 border-radius: MaterialStyleMetrics.border_radius_4;

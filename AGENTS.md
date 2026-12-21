@@ -101,7 +101,7 @@ tools/release.py      prepares a release (version bump, CHANGELOG.md, F-Droid ch
 tools/logo.py         generates logo/flausch.svg (README) and the monochrome launcher icon from the Montez outlines – never edit those by hand (needs fonttools)
 tools/knit.py         renders the launcher and store icons: "Flausch" embroidered in gradient yarn on bulging white knit (needs numpy, scipy, pillow)
 logo/                 the wordmark SVG; logo/cat/ keeps the old cat logo (ball of yarn with cat ears) and its generators
-fastlane/metadata/    F-Droid store texts, icon, screenshots (en-US, de-DE)
+fastlane/metadata/    F-Droid store texts, icon, screenshots (en-US, de-DE; phone and tenInchScreenshots)
 website/              ldrick.github.io/flausch: static HTML (English, de/), deployed by pages.yml via `make site`;
                       style.css repeats the Theme colors, change them together
 fdroid/               F-Droid recipe and release steps (fdroid/README.md)
@@ -395,7 +395,14 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   launcher and store icons embroider the wordmark in blue, pink and yellow yarn on bulging white knitted fabric
   (`tools/knit.py`).
 - Design window: Pixel 9a size, 412×924 logical px (1080×2424 at density 2.625). The AVD "flausch" uses the
-  `pixel_9a` profile.
+  `pixel_9a` profile, "flausch-tablet" the `pixel_tablet` one (1280×800 logical px).
+- Large screens (`Theme.column`, `rail-from`, `wide-from`, after Material 3's window size classes): `App` puts every
+  page in a centered column of at most 640 px (sheets and `PatternPicker` keep to it, too); only the PDF view, the
+  photo viewer and the project screen from 840 px on take the whole width (`App.full-width`). From 600 px wide and
+  480 px high the navigation bar becomes a rail at the left (`NavBar.rail`, centered, on the page's surface), like
+  Android's `NavigationSuiteScaffold`: a phone in landscape keeps the bar. From 840 px the project screen shows two columns that scroll on their own: `ProjectMain` (pattern,
+  time, photos) and `ProjectMore` (parts, yarn & hooks, notes). The PDF view puts the large counter beside the page
+  in landscape. Tests that check where the navigation bar is set a phone size (the test window is wider).
 - `Rectangle` already has a (deprecated) `color` property, so name custom color properties differently
   (for example `tint`).
 - Layouts ignore `x`/`y`. To center a child vertically in a `HorizontalLayout`, wrap it in

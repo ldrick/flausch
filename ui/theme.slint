@@ -49,6 +49,14 @@ export global Theme {
     out property <length> spacing: MaterialStyleMetrics.spacing_12;
     out property <length> padding: MaterialStyleMetrics.padding_16;
     out property <length> touch: MaterialStyleMetrics.size_48;
+    // Large screens (Material 3 window size classes): pages, forms and sheets keep a readable column, centered;
+    // from `rail-from` wide and `rail-height-from` high the navigation bar becomes a rail at the left (as
+    // Android's NavigationSuiteScaffold does: a phone in landscape keeps the bar), from `wide-from` the project
+    // screen shows two columns.
+    out property <length> column: 640px;
+    out property <length> rail-from: 600px;
+    out property <length> rail-height-from: 480px;
+    out property <length> wide-from: 840px;
 
     out property <length> font-small: MaterialTypography.body_medium.font_size;
     out property <length> font-body: MaterialTypography.body_large.font_size;

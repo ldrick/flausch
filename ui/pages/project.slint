@@ -772,16 +772,222 @@ component EmptyHint inherits Text {
 
 // The project: the pattern and the photos first, then the parts, yarn & hooks and notes. Each section adds
 // through the buttons in its header; an empty one shows a hint. Rarely used actions are in the ⋮ menu.
+// The left column of the project screen (or its top): the pattern, the time and the photos.
+component ProjectMain inherits VerticalLayout {
+    // Size of the photo tiles.
+    in property <length> tile;
+    // The status chip was tapped; where it is in the window.
+    callback status(chip-x: length, chip-bottom: length);
+    property <bool> has-photos: Store.current-photos.length > 0;
+
+    spacing: MaterialStyleMetrics.spacing_4;
+    alignment: start;
+
+        header := ProjectHeader {
+            status => { root.status(self.chip-x, self.chip-bottom); }
+        }
+
+        if Store.current.track-time && (Store.current.status != ProjectStatus.finished || Store.project-time.seconds-text != "0:00:00"): SectionHeader {
+            title: @tr("Time");
+
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../icons/edit.svg");
+                    label: @tr("Edit time");
+                    clicked => { Store.dialog = DialogKind.edit-time; }
+                }
+            }
+        }
+        // "Reset time" asks first, above the stopwatch (Back closes it, like a dialog).
+        if Store.dialog == DialogKind.reset-time: DeleteQuestion {
+            text: @tr("Reset the time of the project to 0:00? The planned time stays.");
+            confirm-text: @tr("Reset");
+            keep => { Store.dialog = DialogKind.none; }
+            delete => {
+                Store.dialog = DialogKind.none;
+                Store.reset-time();
+            }
+        }
+        if Store.current.track-time && (Store.current.status != ProjectStatus.finished || Store.project-time.seconds-text != "0:00:00"): TimeCard { }
+
+        SectionHeader {
+            title: @tr("Photos");
+
+            if Store.has-camera: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../icons/photo-camera.svg");
+                    label: @tr("Take photo");
+                    clicked => { Store.take-photo(); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../icons/add-photo.svg");
+                    label: @tr("Choose photo");
+                    clicked => { Store.pick-photo(); }
+                }
+            }
+        }
+        if !root.has-photos: EmptyHint {
+            text: @tr("Keep your progress and the finished piece.");
+        }
+        if root.has-photos: PhotoRow {
+            size: root.tile;
+        }
+}
+
+// The right column of the project screen (or its bottom): the parts, yarn and hooks, and the notes.
+component ProjectMore inherits VerticalLayout {
+    property <bool> has-material: Store.current-yarns.length + Store.current-hooks.length > 0;
+
+    spacing: MaterialStyleMetrics.spacing_4;
+    alignment: start;
+
+        SectionHeader {
+            title: @tr("Parts");
+
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../icons/plus.svg");
+                    label: @tr("Add part");
+                    clicked => { Store.dialog = DialogKind.add-part; }
+                }
+            }
+        }
+        if Store.parts.length == 0: EmptyHint {
+            text: @tr("Add the parts of your project, e.g. head, body and legs. Each part counts its own rows.");
+        }
+        // Parts belong to the pattern, so a change reaches the other projects made from it, too.
+        if Store.current.shared > 0: EmptyHint {
+            text: @tr("From the pattern “{}”, shared with {n} other project." | "From the pattern “{}”, shared with {n} other projects." % Store.current.shared, Store.current.pattern-name);
+        }
+        if Store.parts.length > 0: Card {
+            height: parts.preferred-height;
+            clip: true;
+
+            parts := VerticalLayout {
+                padding-top: MaterialStyleMetrics.padding_4;
+                padding-bottom: MaterialStyleMetrics.padding_4;
+                for part[index] in Store.parts: VerticalLayout {
+                    if index > 0: Divider { }
+                    PartCard {
+                        part: part;
+                        active: Store.current.has-active && part.id == Store.current.active.id;
+                        clicked => { Store.open-part(part.id); }
+                        edit => {
+                            Store.edited = part;
+                            Store.dialog = DialogKind.edit-part;
+                        }
+                    }
+                }
+            }
+        }
+
+        SectionHeader {
+            title: @tr("Yarn & hooks");
+
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../icons/plus.svg");
+                    label: @tr("Add yarn or hook");
+                    clicked => { Store.dialog = DialogKind.pick-material; }
+                }
+            }
+        }
+        if !root.has-material: EmptyHint {
+            text: @tr("Plan yarn from your stash and the hooks you use.");
+        }
+        if root.has-material: Card {
+            height: material.preferred-height;
+            clip: true;
+
+            material := VerticalLayout {
+                for item[index] in Store.current-yarns: VerticalLayout {
+                    if index > 0: Divider { }
+                    ProjectYarnCard {
+                        item: item;
+                    }
+                }
+                for hook[index] in Store.current-hooks: VerticalLayout {
+                    if index > 0 || Store.current-yarns.length > 0: Divider { }
+                    ProjectHookCard {
+                        hook: hook;
+                    }
+                }
+            }
+        }
+
+        SectionHeader {
+            title: @tr("Notes");
+
+            // Filled notes are edited with a tap on them.
+            if Store.current.notes == "": VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: @image-url("../icons/edit.svg");
+                    label: @tr("Add notes");
+                    clicked => { Store.dialog = DialogKind.notes; }
+                }
+            }
+        }
+        if Store.current.notes == "": EmptyHint {
+            text: @tr("Changes to the pattern, sizes, things to remember.");
+        }
+        if Store.current.notes != "": Card {
+            height: notes.preferred-height;
+            accessible-role: button;
+            accessible-label: @tr("Edit notes");
+            accessible-description: Store.current.notes;
+            accessible-action-default => { Store.dialog = DialogKind.notes; }
+
+            StateLayer {
+                border-radius: parent.border-radius;
+                pressed: notes-touch.pressed;
+            }
+            notes-touch := TouchArea {
+                clicked => { Store.dialog = DialogKind.notes; }
+            }
+            notes := VerticalLayout {
+                padding: MaterialStyleMetrics.padding_16;
+                // Long notes are cut off here; a tap shows them all.
+                Text {
+                    text: Store.current.notes;
+                    color: Theme.text;
+                    font-size: MaterialTypography.body_large.font_size;
+                    wrap: word-wrap;
+                    overflow: elide;
+                    max-height: 120px;
+                }
+            }
+        }
+}
+
 export component ProjectPage inherits Rectangle {
     // The menu shows the states (from the status chip) instead of the ⋮ menu.
     property <bool> status-menu;
-    // Four photo tiles fit across.
-    property <length> tile: (root.width - 2 * Theme.padding - 3 * 8px) / 4;
+    // From `Theme.wide-from` on, two columns: the pattern and the photos beside the parts.
+    property <bool> wide: root.width >= Theme.wide-from;
+    // Four photo tiles fit across (a column).
+    property <length> tile: ((root.wide ? root.width / 2 + Theme.padding / 2 : root.width) - 2 * Theme.padding - 3 * 8px) / 4;
     property <bool> can-continue: Store.current.status != ProjectStatus.finished && (Store.current.has-pdf || Store.current.has-active);
     property <bool> has-photos: Store.current-photos.length > 0;
-    property <bool> has-material: Store.current-yarns.length + Store.current-hooks.length > 0;
+    // Where the status chip is, for its menu.
+    property <length> chip-x;
+    property <length> chip-bottom;
     // "Delete project" from the ⋮ menu asks first, above the page.
     property <bool> ask-delete;
+
+    function open-status-menu(x: length, bottom: length) {
+        root.chip-x = x;
+        root.chip-bottom = bottom;
+        root.status-menu = true;
+        Store.menu-open = true;
+    }
 
     VerticalLayout {
         TopBar {
@@ -831,7 +1037,8 @@ export component ProjectPage inherits Rectangle {
             }
         }
 
-        Flickable {
+        // Two columns on wide screens, each scrolling on its own.
+        if !root.wide: Flickable {
             vertical-stretch: 1;
             content-height: content.preferred-height;
 
@@ -843,182 +1050,36 @@ export component ProjectPage inherits Rectangle {
                 spacing: MaterialStyleMetrics.spacing_4;
                 alignment: start;
 
-                header := ProjectHeader {
-                    status => {
-                        root.status-menu = true;
-                        Store.menu-open = true;
-                    }
+                ProjectMain {
+                    tile: root.tile;
+                    status(x, bottom) => { root.open-status-menu(x, bottom); }
                 }
+                ProjectMore { }
+            }
+        }
+        if root.wide: HorizontalLayout {
+            vertical-stretch: 1;
 
-                if Store.current.track-time && (Store.current.status != ProjectStatus.finished || Store.project-time.seconds-text != "0:00:00"): SectionHeader {
-                    title: @tr("Time");
+            Flickable {
+                content-height: main.preferred-height;
 
-                    VerticalLayout {
-                        alignment: center;
-                        IconButton {
-                            icon: @image-url("../icons/edit.svg");
-                            label: @tr("Edit time");
-                            clicked => { Store.dialog = DialogKind.edit-time; }
-                        }
-                    }
+                main := ProjectMain {
+                    padding: Theme.padding;
+                    padding-right: Theme.padding / 2;
+                    padding-top: MaterialStyleMetrics.padding_4;
+                    tile: root.tile;
+                    status(x, bottom) => { root.open-status-menu(x, bottom); }
                 }
-                // "Reset time" asks first, above the stopwatch (Back closes it, like a dialog).
-                if Store.dialog == DialogKind.reset-time: DeleteQuestion {
-                    text: @tr("Reset the time of the project to 0:00? The planned time stays.");
-                    confirm-text: @tr("Reset");
-                    keep => { Store.dialog = DialogKind.none; }
-                    delete => {
-                        Store.dialog = DialogKind.none;
-                        Store.reset-time();
-                    }
-                }
-                if Store.current.track-time && (Store.current.status != ProjectStatus.finished || Store.project-time.seconds-text != "0:00:00"): TimeCard { }
+            }
+            Flickable {
+                content-height: more.preferred-height;
 
-                SectionHeader {
-                    title: @tr("Photos");
-
-                    if Store.has-camera: VerticalLayout {
-                        alignment: center;
-                        IconButton {
-                            icon: @image-url("../icons/photo-camera.svg");
-                            label: @tr("Take photo");
-                            clicked => { Store.take-photo(); }
-                        }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        IconButton {
-                            icon: @image-url("../icons/add-photo.svg");
-                            label: @tr("Choose photo");
-                            clicked => { Store.pick-photo(); }
-                        }
-                    }
-                }
-                if !root.has-photos: EmptyHint {
-                    text: @tr("Keep your progress and the finished piece.");
-                }
-                if root.has-photos: PhotoRow {
-                    size: root.tile;
-                }
-
-                SectionHeader {
-                    title: @tr("Parts");
-
-                    VerticalLayout {
-                        alignment: center;
-                        IconButton {
-                            icon: @image-url("../icons/plus.svg");
-                            label: @tr("Add part");
-                            clicked => { Store.dialog = DialogKind.add-part; }
-                        }
-                    }
-                }
-                if Store.parts.length == 0: EmptyHint {
-                    text: @tr("Add the parts of your project, e.g. head, body and legs. Each part counts its own rows.");
-                }
-                // Parts belong to the pattern, so a change reaches the other projects made from it, too.
-                if Store.current.shared > 0: EmptyHint {
-                    text: @tr("From the pattern “{}”, shared with {n} other project." | "From the pattern “{}”, shared with {n} other projects." % Store.current.shared, Store.current.pattern-name);
-                }
-                if Store.parts.length > 0: Card {
-                    height: parts.preferred-height;
-                    clip: true;
-
-                    parts := VerticalLayout {
-                        padding-top: MaterialStyleMetrics.padding_4;
-                        padding-bottom: MaterialStyleMetrics.padding_4;
-                        for part[index] in Store.parts: VerticalLayout {
-                            if index > 0: Divider { }
-                            PartCard {
-                                part: part;
-                                active: Store.current.has-active && part.id == Store.current.active.id;
-                                clicked => { Store.open-part(part.id); }
-                                edit => {
-                                    Store.edited = part;
-                                    Store.dialog = DialogKind.edit-part;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                SectionHeader {
-                    title: @tr("Yarn & hooks");
-
-                    VerticalLayout {
-                        alignment: center;
-                        IconButton {
-                            icon: @image-url("../icons/plus.svg");
-                            label: @tr("Add yarn or hook");
-                            clicked => { Store.dialog = DialogKind.pick-material; }
-                        }
-                    }
-                }
-                if !root.has-material: EmptyHint {
-                    text: @tr("Plan yarn from your stash and the hooks you use.");
-                }
-                if root.has-material: Card {
-                    height: material.preferred-height;
-                    clip: true;
-
-                    material := VerticalLayout {
-                        for item[index] in Store.current-yarns: VerticalLayout {
-                            if index > 0: Divider { }
-                            ProjectYarnCard {
-                                item: item;
-                            }
-                        }
-                        for hook[index] in Store.current-hooks: VerticalLayout {
-                            if index > 0 || Store.current-yarns.length > 0: Divider { }
-                            ProjectHookCard {
-                                hook: hook;
-                            }
-                        }
-                    }
-                }
-
-                SectionHeader {
-                    title: @tr("Notes");
-
-                    // Filled notes are edited with a tap on them.
-                    if Store.current.notes == "": VerticalLayout {
-                        alignment: center;
-                        IconButton {
-                            icon: @image-url("../icons/edit.svg");
-                            label: @tr("Add notes");
-                            clicked => { Store.dialog = DialogKind.notes; }
-                        }
-                    }
-                }
-                if Store.current.notes == "": EmptyHint {
-                    text: @tr("Changes to the pattern, sizes, things to remember.");
-                }
-                if Store.current.notes != "": Card {
-                    height: notes.preferred-height;
-                    accessible-role: button;
-                    accessible-label: @tr("Edit notes");
-                    accessible-description: Store.current.notes;
-                    accessible-action-default => { Store.dialog = DialogKind.notes; }
-
-                    StateLayer {
-                        border-radius: parent.border-radius;
-                        pressed: notes-touch.pressed;
-                    }
-                    notes-touch := TouchArea {
-                        clicked => { Store.dialog = DialogKind.notes; }
-                    }
-                    notes := VerticalLayout {
-                        padding: MaterialStyleMetrics.padding_16;
-                        // Long notes are cut off here; a tap shows them all.
-                        Text {
-                            text: Store.current.notes;
-                            color: Theme.text;
-                            font-size: MaterialTypography.body_large.font_size;
-                            wrap: word-wrap;
-                            overflow: elide;
-                            max-height: 120px;
-                        }
-                    }
+                more := ProjectMore {
+                    padding: Theme.padding;
+                    padding-left: Theme.padding / 2;
+                    padding-top: MaterialStyleMetrics.padding_4;
+                    // Room for the floating button.
+                    padding-bottom: root.can-continue ? 88px : Theme.padding;
                 }
             }
         }
@@ -1102,8 +1163,8 @@ export component ProjectPage inherits Rectangle {
     }
 
     if Store.menu-open && root.status-menu: TopMenu {
-        top: header.chip-bottom - root.absolute-position.y + 4px;
-        left: header.chip-x - root.absolute-position.x;
+        top: root.chip-bottom - root.absolute-position.y + 4px;
+        left: root.chip-x - root.absolute-position.x;
 
         for name[index] in Store.status-names: MenuItem {
             property <ProjectStatus> status: index == 0 ? ProjectStatus.planned : index == 2 ? ProjectStatus.paused : index == 3 ? ProjectStatus.finished : ProjectStatus.active;

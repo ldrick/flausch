@@ -926,8 +926,8 @@ export component Sheet inherits Rectangle {
                 interactive: fields.preferred-height > self.height;
 
                 fields := VerticalLayout {
-                    // Narrow enough to read in landscape.
-                    width: min(parent.width, 600px);
+                    // Narrow enough to read in landscape and on tablets.
+                    width: min(parent.width, Theme.column);
                     x: (parent.width - self.width) / 2;
                     padding: Theme.padding;
                     spacing: 16px;
@@ -1320,6 +1320,18 @@ export global ListMetrics {
     // The width of the leading element (cover or tile), so the titles of all lists line up.
     out property <length> leading: 54px;
     out property <length> card-height: 96px;
+    // On wide screens the cards of a list fill a grid (Material 3 "feed"): as many columns as fit, each at least
+    // this wide.
+    out property <length> min-card: 320px;
+
+    // How many columns of cards fit in `width`.
+    public pure function columns(width: length) -> int {
+        max(1, floor((width + Theme.spacing) / (root.min-card + Theme.spacing)))
+    }
+    // The width of a card in `columns` columns over `width`.
+    public pure function card-width(width: length, columns: int) -> length {
+        (width - (columns - 1) * Theme.spacing) / columns
+    }
 }
 
 // The leading element of a list card: a tonal tile with an icon, or with its children (e.g. a size).
@@ -1646,14 +1658,17 @@ component NavTab inherits Rectangle {
 export component NavBar inherits Rectangle {
     in property <[NavItem]> items;
     in-out property <int> current-index;
+    // A navigation rail at the left edge (windows neither narrow nor low) instead of the bar at the bottom.
+    in property <bool> rail;
     callback index-changed(index: int);
 
-    height: MaterialStyleMetrics.size_80;
-    background: MaterialPalette.surface_container;
+    // Its size comes from the caller: the bar's height or the rail's width is MaterialStyleMetrics.size_80.
+    // The rail lies on the page's surface (Material 3), the bar a tone darker.
+    background: root.rail ? MaterialPalette.surface : MaterialPalette.surface_container;
     accessible-role: tab-list;
     accessible-item-count: root.items.length;
 
-    HorizontalLayout {
+    if !root.rail: HorizontalLayout {
         padding-left: MaterialStyleMetrics.padding_8;
         padding-right: self.padding-left;
         spacing: MaterialStyleMetrics.spacing_8;
@@ -1668,9 +1683,24 @@ export component NavBar inherits Rectangle {
             }
         }
     }
+    // Centered at the left edge, where the hand holding a tablet reaches.
+    if root.rail: VerticalLayout {
+        alignment: center;
+        spacing: MaterialStyleMetrics.spacing_4;
+
+        for item[index] in root.items: NavTab {
+            height: 72px;
+            item: item;
+            index: index;
+            selected: index == root.current-index;
+            clicked => {
+                root.current-index = index;
+                root.index-changed(index);
+            }
+        }
+    }
 }
 
-// Asks before deleting, inline in a form or page instead of in a dialog.
 export component DeleteQuestion inherits Card {
     in property <string> text;
     in property <string> confirm-text: @tr("Delete"); // or e.g. "Remove", "Reset"; the other button keeps things

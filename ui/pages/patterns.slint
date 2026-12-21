@@ -665,94 +665,100 @@ export component PatternPicker inherits Rectangle {
     // Swallow taps so they don't reach the form below.
     TouchArea { }
 
-    VerticalLayout {
-        MainTopBar {
-            title: @tr("Choose pattern");
-            placeholder: @tr("Search patterns");
-            show-menu: false;
-            can-search: Store.has-patterns;
-            search-open <=> root.searching;
-            text <=> Store.pattern-query;
-            edited => { Store.pattern-query-changed(); }
-        }
+    // A readable column on wide screens, like the pages.
+    Rectangle {
+        width: min(parent.width, Theme.column);
+        x: (parent.width - self.width) / 2;
 
-        if Store.patterns.length > 0: Flickable {
-            vertical-stretch: 1;
-            content-height: list.preferred-height;
-            changed content-y => { root.at-top = self.content-y > -8px; }
+        VerticalLayout {
+            MainTopBar {
+                title: @tr("Choose pattern");
+                placeholder: @tr("Search patterns");
+                show-menu: false;
+                can-search: Store.has-patterns;
+                search-open <=> root.searching;
+                text <=> Store.pattern-query;
+                edited => { Store.pattern-query-changed(); }
+            }
 
-            list := VerticalLayout {
-                padding: Theme.padding;
-                padding-top: Theme.spacing;
-                // Leave room for the floating button.
-                padding-bottom: 112px;
-                spacing: Theme.spacing;
+            if Store.patterns.length > 0: Flickable {
+                vertical-stretch: 1;
+                content-height: list.preferred-height;
+                changed content-y => { root.at-top = self.content-y > -8px; }
+
+                list := VerticalLayout {
+                    padding: Theme.padding;
+                    padding-top: Theme.spacing;
+                    // Leave room for the floating button.
+                    padding-bottom: 112px;
+                    spacing: Theme.spacing;
+                    alignment: start;
+
+                    for pattern in Store.patterns: PatternCard {
+                        pattern: pattern;
+                        opens-page: false;
+                        clicked => { Store.pick-new-pattern(pattern.id); }
+                    }
+                }
+            }
+
+            // A search without results; it also keeps the page at full height.
+            if Store.has-patterns && Store.patterns.length == 0: VerticalLayout {
+                vertical-stretch: 1;
                 alignment: start;
+                padding: 40px;
 
-                for pattern in Store.patterns: PatternCard {
-                    pattern: pattern;
-                    opens-page: false;
-                    clicked => { Store.pick-new-pattern(pattern.id); }
+                Text {
+                    text: @tr("No matching patterns");
+                    color: Theme.text-muted;
+                    font-size: Theme.font-body;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
                 }
             }
-        }
 
-        // A search without results; it also keeps the page at full height.
-        if Store.has-patterns && Store.patterns.length == 0: VerticalLayout {
-            vertical-stretch: 1;
-            alignment: start;
-            padding: 40px;
-
-            Text {
-                text: @tr("No matching patterns");
-                color: Theme.text-muted;
-                font-size: Theme.font-body;
-                horizontal-alignment: center;
-                wrap: word-wrap;
-            }
-        }
-
-        if !Store.has-patterns: VerticalLayout {
-            vertical-stretch: 1;
-            alignment: center;
-            padding: 40px;
-            padding-bottom: 120px;
-            spacing: 16px;
-
-            HorizontalLayout {
+            if !Store.has-patterns: VerticalLayout {
+                vertical-stretch: 1;
                 alignment: center;
-                Icon {
-                    source: @image-url("../icons/patterns.svg");
-                    color: Theme.accent;
-                    width: 64px;
-                    height: 64px;
+                padding: 40px;
+                padding-bottom: 120px;
+                spacing: 16px;
+
+                HorizontalLayout {
+                    alignment: center;
+                    Icon {
+                        source: @image-url("../icons/patterns.svg");
+                        color: Theme.accent;
+                        width: 64px;
+                        height: 64px;
+                    }
+                }
+                Text {
+                    text: @tr("No patterns yet");
+                    color: Theme.text;
+                    font-size: Theme.font-title;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: @tr("Add the pattern with its PDF and parts; you can make it again later.");
+                    color: Theme.text-muted;
+                    font-size: Theme.font-body;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
                 }
             }
-            Text {
-                text: @tr("No patterns yet");
-                color: Theme.text;
-                font-size: Theme.font-title;
-                font-weight: 600;
-                horizontal-alignment: center;
-            }
-            Text {
-                text: @tr("Add the pattern with its PDF and parts; you can make it again later.");
-                color: Theme.text-muted;
-                font-size: Theme.font-body;
-                horizontal-alignment: center;
-                wrap: word-wrap;
-            }
         }
-    }
 
-    ExtendedFab {
-        x: parent.width - self.width - Theme.padding;
-        y: parent.height - self.height - Theme.padding;
-        max-size: parent.width - 2 * Theme.padding;
-        expanded: root.at-top || Store.patterns.length == 0;
-        text: @tr("New pattern");
-        icon: @image-url("../icons/plus.svg");
-        clicked => { Store.new-pattern-open = true; }
+        ExtendedFab {
+            x: parent.width - self.width - Theme.padding;
+            y: parent.height - self.height - Theme.padding;
+            max-size: parent.width - 2 * Theme.padding;
+            expanded: root.at-top || Store.patterns.length == 0;
+            text: @tr("New pattern");
+            icon: @image-url("../icons/plus.svg");
+            clicked => { Store.new-pattern-open = true; }
+        }
     }
 }
 
