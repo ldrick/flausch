@@ -116,6 +116,9 @@ component PatternCard inherits Card {
 export component PatternsPage inherits Rectangle {
     // The list is at its top; scrolled down, the floating button shrinks to its icon.
     property <bool> at-top: true;
+    // Columns of cards: one on a phone, a grid on wide screens.
+    property <int> columns: ListMetrics.columns(root.width - 2 * Theme.padding);
+    property <length> card-width: ListMetrics.card-width(root.width - 2 * Theme.padding, root.columns);
 
     VerticalLayout {
         MainTopBar {
@@ -143,9 +146,16 @@ export component PatternsPage inherits Rectangle {
                 spacing: Theme.spacing;
                 alignment: start;
 
-                for pattern in Store.patterns: PatternCard {
-                    pattern: pattern;
-                    clicked => { Store.open-pattern(pattern.id); }
+                for row in ceil(Store.patterns.length / root.columns): HorizontalLayout {
+                    spacing: Theme.spacing;
+                    alignment: start;
+
+                    for column in min(root.columns, Store.patterns.length - row * root.columns): PatternCard {
+                        property <PatternItem> item: Store.patterns[row * root.columns + column];
+                        width: root.card-width;
+                        pattern: self.item;
+                        clicked => { Store.open-pattern(self.item.id); }
+                    }
                 }
             }
         }

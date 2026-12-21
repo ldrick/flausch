@@ -1115,7 +1115,7 @@ fn position(app: &App, label: &str) -> (f32, f32) {
 }
 
 #[test]
-fn a_tablet_gets_a_rail_and_two_columns() {
+fn a_tablet_gets_a_rail_a_grid_and_two_columns() {
     let (app, _dir) = fresh();
     create_project(&app, "Bunny");
     add_part(&app, "Head", "20");
@@ -1128,15 +1128,18 @@ fn a_tablet_gets_a_rail_and_two_columns() {
     assert!(photo_x < 640. && part_x > 640., "two columns");
     assert!(part_y < photo_y + 100.);
 
-    // The navigation rail at the left, the list in a readable column in the middle.
+    // The navigation rail at the left, the projects in a grid.
     go_back(&app);
     assert_eq!(store(&app).get_screen(), Screen::List);
     let (tab_x, tab_y) = position(&app, "Patterns");
     assert!(tab_x < 80. && tab_y < 700., "rail at the left edge");
-    let (fab_x, _) = position(&app, "New project");
+    create_project(&app, "Hat");
+    go_back(&app);
+    let (bunny_x, bunny_y) = position(&app, "Bunny");
+    let (hat_x, hat_y) = position(&app, "Hat");
     assert!(
-        fab_x < 80. + 920.,
-        "the button stays in the column (its right edge at 80 + (1200 + 640) / 2)"
+        (bunny_y - hat_y).abs() < 1. && (bunny_x - hat_x).abs() > 100.,
+        "side by side"
     );
 
     // A phone in landscape keeps the bar (the window is low), like Android's NavigationSuiteScaffold.
@@ -1150,6 +1153,12 @@ fn a_tablet_gets_a_rail_and_two_columns() {
     settle();
     let (_, tab_y) = position(&app, "Patterns");
     assert!(tab_y > 924. - 80. - 1., "bar at the bottom");
+    let (bunny_x, bunny_y) = position(&app, "Bunny");
+    let (hat_x, hat_y) = position(&app, "Hat");
+    assert!(
+        (bunny_x - hat_x).abs() < 1. && (bunny_y - hat_y).abs() > 50.,
+        "one below the other"
+    );
     tap(&app, "Bunny");
     assert_eq!(store(&app).get_screen(), Screen::Project);
     let (photo_x, photo_y) = position(&app, "Choose photo");

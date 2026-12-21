@@ -715,6 +715,9 @@ export component App inherits MaterialWindow {
         && self.height - self.safe-area-insets.top - self.safe-area-insets.bottom >= Theme.rail-height-from;
     // Pages that use the whole width instead of the centered column; the project screen once it has two columns.
     property <bool> full-width: Store.screen == Screen.pdf || Store.screen == Screen.photo
+        // The lists of the main tabs fill a grid.
+        || Store.screen == Screen.list || Store.screen == Screen.patterns || Store.screen == Screen.stash
+        || Store.screen == Screen.hooks || Store.screen == Screen.photos
         || (Store.screen == Screen.project && self.area-width >= Theme.wide-from);
     property <bool> palette-forced;
     property <ColorScheme> system-scheme;

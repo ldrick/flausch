@@ -800,18 +800,24 @@ export component TopMenu inherits TouchArea {
 // last (`Store.materials-tab`).
 export component MaterialsTabs inherits VerticalLayout {
     vertical-stretch: 0;
-    TabBar {
-        items: [
-            { text: @tr("Yarn"), icon: @image-url("icons/yarn.svg"), selected-icon: @image-url("icons/yarn-filled.svg") },
-            { text: @tr("Hooks"), icon: @image-url("icons/hook.svg"), selected-icon: @image-url("icons/hook-filled.svg") },
-        ];
-        // Without it, the bar takes a share of the free space on a short list.
-        vertical-stretch: 0;
-        // Each page has its own bar, so it never changes while it is shown.
-        current-index: Store.screen == Screen.hooks ? 1 : 0;
-        index-changed(index) => {
-            Store.materials-tab = index == 1 ? Screen.hooks : Screen.stash;
-            Store.open-tab(Store.materials-tab);
+    HorizontalLayout {
+        alignment: center;
+
+        TabBar {
+            // Not stretched over a tablet's whole width.
+            width: min(root.width, Theme.column);
+            items: [
+                { text: @tr("Yarn"), icon: @image-url("icons/yarn.svg"), selected-icon: @image-url("icons/yarn-filled.svg") },
+                { text: @tr("Hooks"), icon: @image-url("icons/hook.svg"), selected-icon: @image-url("icons/hook-filled.svg") },
+            ];
+            // Without it, the bar takes a share of the free space on a short list.
+            vertical-stretch: 0;
+            // Each page has its own bar, so it never changes while it is shown.
+            current-index: Store.screen == Screen.hooks ? 1 : 0;
+            index-changed(index) => {
+                Store.materials-tab = index == 1 ? Screen.hooks : Screen.stash;
+                Store.open-tab(Store.materials-tab);
+            }
         }
     }
     Rectangle {

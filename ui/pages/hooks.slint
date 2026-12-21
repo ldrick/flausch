@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, HookItem, NumberKind, UsHookSize } from "../store.slint";
-import { Card, DeleteQuestion, ExtendedFab, Field, Icon, LeadingTile, MainTopBar, MaterialsTabs, NumberHint, Sheet, StateLayer, Suggestions } from "../components.slint";
+import { Card, DeleteQuestion, ExtendedFab, Field, Icon, LeadingTile, ListMetrics, MainTopBar, MaterialsTabs, NumberHint, Sheet, StateLayer, Suggestions } from "../components.slint";
 import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
 export global HookText {
@@ -89,6 +89,9 @@ component HookCard inherits Card {
 export component HooksPage inherits Rectangle {
     // The list is at its top; scrolled down, the floating button shrinks to its icon.
     property <bool> at-top: true;
+    // Columns of cards: one on a phone, a grid on wide screens.
+    property <int> columns: ListMetrics.columns(root.width - 2 * Theme.padding);
+    property <length> card-width: ListMetrics.card-width(root.width - 2 * Theme.padding, root.columns);
 
     VerticalLayout {
         MainTopBar {
@@ -115,11 +118,18 @@ export component HooksPage inherits Rectangle {
                 spacing: Theme.spacing;
                 alignment: start;
 
-                for hook in Store.hooks: HookCard {
-                    hook: hook;
-                    clicked => {
-                        Store.edited-hook = hook;
-                        Store.dialog = DialogKind.edit-hook;
+                for row in ceil(Store.hooks.length / root.columns): HorizontalLayout {
+                    spacing: Theme.spacing;
+                    alignment: start;
+
+                    for column in min(root.columns, Store.hooks.length - row * root.columns): HookCard {
+                        property <HookItem> item: Store.hooks[row * root.columns + column];
+                        width: root.card-width;
+                        hook: self.item;
+                        clicked => {
+                            Store.edited-hook = self.item;
+                            Store.dialog = DialogKind.edit-hook;
+                        }
                     }
                 }
             }

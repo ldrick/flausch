@@ -246,9 +246,11 @@ component ProjectCard inherits Card {
     }
 }
 
-// Cards that can be dragged to another place in their status group, or onto a folder.
-component ProjectList inherits VerticalLayout {
+// Cards that can be dragged to another place in their status group, or onto a folder. On wide screens they fill a
+// grid of `columns`; each group starts a new row, under its header.
+component ProjectList inherits Rectangle {
     in property <[ProjectItem]> items;
+    in property <int> columns: 1;
     // A header above each status group.
     in property <bool> headers;
     // Where a dropped card goes instead of its new place: a folder id, -1 for out of the folder, 0 for none.
@@ -257,6 +259,7 @@ component ProjectList inherits VerticalLayout {
     in-out property <int> dragged: -1;
     // How far the dragged card moved, including auto-scrolling.
     in-out property <length> offset;
+    in-out property <length> offset-x;
     // Window position of the pointer, for auto-scrolling and drop targets.
     out property <length> pointer-x;
     out property <length> pointer-y;
@@ -264,19 +267,63 @@ component ProjectList inherits VerticalLayout {
     property <length> start-x;
     property <length> start-y;
     property <length> scrolled;
-    // Where the dragged card is in the list.
-    property <length> dragged-top;
     // A drag ended. Called before the drop is handled: that can remove the list.
     callback drag-done();
 
     property <length> header-height: 48px;
-    // Within a group, the cards are this far apart; a header comes only before the first one.
+    property <length> card-width: ListMetrics.card-width(root.width, root.columns);
+    // Cards are this far apart, across and down.
+    property <length> step-x: root.card-width + Theme.spacing;
     property <length> step: ListMetrics.card-height + Theme.spacing;
 
-    // The dragged card stays under the finger (but not above the top of the list); only its new place is
-    // limited to its status group.
+    // The rows of the group starting at `start`.
+    pure function group-rows(start: int) -> int {
+        ceil((root.items[start].group-end - start + 1) / root.columns)
+    }
+    // The top of the group starting at `start`, below the groups before it (there are at most three).
+    pure function group-top(start: int) -> length {
+        if start == 0 {
+            return 0;
+        }
+        let end1 = root.items[0].group-end;
+        let top1 = root.group-height(0);
+        if start == end1 + 1 {
+            return top1;
+        }
+        let end2 = root.items[end1 + 1].group-end;
+        let top2 = top1 + root.group-height(end1 + 1);
+        if start == end2 + 1 {
+            return top2;
+        }
+        top2 + root.group-height(end2 + 1)
+    }
+    // A group's height with its header and the gap below it.
+    pure function group-height(start: int) -> length {
+        (root.headers ? root.header-height : 0) + root.group-rows(start) * root.step
+    }
+    // Where the card at place `slot` of the group starting at `start` stands.
+    pure function slot-x(start: int, slot: int) -> length {
+        mod(slot - start, root.columns) * root.step-x
+    }
+    pure function slot-y(start: int, slot: int) -> length {
+        root.group-top(start) + (root.headers ? root.header-height : 0) + floor((slot - start) / root.columns) * root.step
+    }
+
+    // The place the dragged card would go: the slot under it, kept in its status group. Above a drop target, the
+    // other cards stay where they are.
+    property <int> target: root.dragged < 0 ? -1
+        : root.drop-target != 0 ? root.dragged
+        : max(root.items[root.dragged].group-start, min(root.items[root.dragged].group-end,
+            root.dragged + Math.round(root.offset / root.step) * root.columns
+            + max(-mod(root.dragged - root.items[root.dragged].group-start, root.columns),
+                min(root.columns - 1 - mod(root.dragged - root.items[root.dragged].group-start, root.columns),
+                    Math.round(root.offset-x / root.step-x)))));
+
+    // The dragged card stays under the finger (but not above the top of the list).
     function follow() {
-        root.offset = max(-root.dragged-top - root.y, root.pointer-y - root.start-y + root.scrolled);
+        let start = root.items[root.dragged].group-start;
+        root.offset = max(-root.slot-y(start, root.dragged) - root.y, root.pointer-y - root.start-y + root.scrolled);
+        root.offset-x = root.pointer-x - root.start-x;
     }
 
     // The list scrolled by `by` while dragging.
@@ -285,36 +332,37 @@ component ProjectList inherits VerticalLayout {
         root.follow();
     }
 
-    // Above a drop target, the other cards stay where they are.
-    property <int> target: root.dragged < 0 ? -1
-        : root.drop-target != 0 ? root.dragged
-        : max(root.items[root.dragged].group-start, min(root.items[root.dragged].group-end, root.dragged + Math.round(root.offset / root.step)));
-
-    spacing: Theme.spacing;
+    height: root.items.length == 0 ? 0 : root.group-top(root.items[root.items.length - 1].group-start)
+        + root.group-height(root.items[root.items.length - 1].group-start) - Theme.spacing;
 
     for project[index] in root.items: Rectangle {
-        property <length> top: root.headers && index == project.group-start ? root.header-height : 0;
+        // Where the card stands while another one is dragged: one place on, towards the dragged one's old place.
+        property <int> slot: root.dragged < 0 || index == root.dragged ? index
+            : index > root.dragged && index <= root.target ? index - 1
+            : index < root.dragged && index >= root.target ? index + 1 : index;
 
-        height: self.top + ListMetrics.card-height;
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
         z: index == root.dragged ? 1 : 0;
 
-        if self.top > 0: SectionHeader {
-            y: 0;
-            width: parent.width;
+        if root.headers && index == project.group-start: SectionHeader {
+            x: 0;
+            y: root.group-top(project.group-start);
+            width: root.width;
+            height: root.header-height;
             title: project.status == ProjectStatus.active ? @tr("In progress")
                 : project.status == ProjectStatus.finished ? @tr("Finished")
                 : @tr("Planned & paused");
         }
         ProjectCard {
-            x: index == root.dragged ? root.pointer-x - root.start-x : 0;
-            y: parent.top + (index == root.dragged ? root.offset
-                : root.dragged < 0 ? 0
-                : index > root.dragged && index <= root.target ? -root.step
-                : index < root.dragged && index >= root.target ? root.step : 0);
-            animate y {
+            x: root.slot-x(project.group-start, parent.slot) + (index == root.dragged ? root.offset-x : 0);
+            y: root.slot-y(project.group-start, parent.slot) + (index == root.dragged ? root.offset : 0);
+            animate x, y {
                 duration: root.dragged >= 0 && index != root.dragged ? Theme.anim(150ms) : 0ms;
             }
-            width: parent.width;
+            width: root.card-width;
             // See-through above a drop target, so the target shows.
             opacity: index == root.dragged && root.drop-target != 0 ? 0.4 : 1;
             project: project;
@@ -322,8 +370,8 @@ component ProjectList inherits VerticalLayout {
             clicked => { Store.open-project(project.id); }
             drag-started(x, y) => {
                 root.dragged = index;
-                root.dragged-top = parent.y + parent.top;
                 root.offset = 0;
+                root.offset-x = 0;
                 root.scrolled = 0;
                 root.start-x = x;
                 root.start-y = y;
@@ -340,6 +388,7 @@ component ProjectList inherits VerticalLayout {
                 let folder = root.drop-target;
                 root.dragged = -1;
                 root.offset = 0;
+                root.offset-x = 0;
                 root.drag-done();
                 if folder != 0 {
                     Store.move-to-folder(project.id, max(folder, 0));
@@ -377,6 +426,9 @@ export component ListPage inherits Rectangle {
     property <bool> at-top: true;
     // "Delete folder" from the ⋮ menu asks first, above the list.
     property <bool> ask-delete;
+    // Columns of cards: one on a phone, a grid on wide screens.
+    property <int> columns: ListMetrics.columns(root.width - 2 * Theme.padding);
+    property <length> card-width: ListMetrics.card-width(root.width - 2 * Theme.padding, root.columns);
 
     changed in-folder => { root.ask-delete = false; }
 
@@ -495,18 +547,28 @@ export component ListPage inherits Rectangle {
                 spacing: Theme.spacing;
                 alignment: start;
 
-                for folder in Store.show-folders ? Store.folders : []: FolderCard {
-                    folder: folder;
-                    hovered: root.dragging && root.pointer-y >= self.absolute-position.y && root.pointer-y < self.absolute-position.y + self.height;
-                    changed hovered => {
-                        if self.hovered {
-                            root.hovered-folder = folder.id;
-                        } else if root.hovered-folder == folder.id {
-                            root.hovered-folder = 0;
+                for row in ceil(root.folder-cards / root.columns): HorizontalLayout {
+                    spacing: Theme.spacing;
+                    alignment: start;
+
+                    for column in min(root.columns, root.folder-cards - row * root.columns): FolderCard {
+                        property <FolderItem> item: Store.folders[row * root.columns + column];
+                        width: root.card-width;
+                        folder: self.item;
+                        hovered: root.dragging
+                            && root.pointer-y >= self.absolute-position.y && root.pointer-y < self.absolute-position.y + self.height
+                            && root.pointer-x >= self.absolute-position.x && root.pointer-x < self.absolute-position.x + self.width;
+                        changed hovered => {
+                            if self.hovered {
+                                root.hovered-folder = self.item.id;
+                            } else if root.hovered-folder == self.item.id {
+                                root.hovered-folder = 0;
+                            }
                         }
                     }
                 }
                 active-list := ProjectList {
+                    columns: root.columns;
                     items: Store.projects;
                     headers: root.headers;
                     drop-target: root.drop-target;
@@ -522,6 +584,7 @@ export component ListPage inherits Rectangle {
                     open <=> Store.finished-open;
                 }
                 finished-list := ProjectList {
+                    columns: root.columns;
                     items: Store.finished-open ? Store.finished : [];
                     opacity: active-list.dragged >= 0 ? 0 : 1;
                     animate opacity { duration: Theme.anim(150ms); }

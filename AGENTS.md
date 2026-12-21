@@ -396,9 +396,12 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   (`tools/knit.py`).
 - Design window: Pixel 9a size, 412×924 logical px (1080×2424 at density 2.625). The AVD "flausch" uses the
   `pixel_9a` profile, "flausch-tablet" the `pixel_tablet` one (1280×800 logical px).
-- Large screens (`Theme.column`, `rail-from`, `wide-from`, after Material 3's window size classes): `App` puts every
-  page in a centered column of at most 640 px (sheets and `PatternPicker` keep to it, too); only the PDF view, the
-  photo viewer and the project screen from 840 px on take the whole width (`App.full-width`). From 600 px wide and
+- Large screens (`Theme.column`, `rail-from`, `wide-from`, after Material 3's window size classes): The lists of the
+  main tabs (projects, patterns, yarn, hooks) and the photos fill a grid over the whole width (Material 3 "feed":
+  `ListMetrics.columns`/`card-width`, cards at least 320 px; `ProjectList` places its cards itself, so a dragged card
+  moves across and down within its status group, and folder cards take drops by x and y). `App` puts the other
+  pages in a centered column of at most 640 px (sheets, `PatternPicker` and the Yarn/Hooks tabs keep to it, too);
+  the PDF view, the photo viewer and the project screen from 840 px on take the whole width (`App.full-width`). From 600 px wide and
   480 px high the navigation bar becomes a rail at the left (`NavBar.rail`, centered, on the page's surface), like
   Android's `NavigationSuiteScaffold`: a phone in landscape keeps the bar. From 840 px the project screen shows two columns that scroll on their own: `ProjectMain` (pattern,
   time, photos) and `ProjectMore` (parts, yarn & hooks, notes). The PDF view puts the large counter beside the page
