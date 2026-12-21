@@ -2,7 +2,7 @@ import { Palette } from "std-widgets.slint";
 import { MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography, MaterialWindow } from "@material";
 import { FlauschScheme, Theme, Appearance, LineColor } from "theme.slint";
 import { Store, Screen, DialogKind, Notice, FolderItem, ProjectItem, PartItem, PdfView, Language, A11yFocus, ProjectStatus, StatusFilter, ProjectSort, PatternSort, ChangeItem, AbbreviationItem, PartForm, YarnLineForm, YarnLineItem, YarnForm, YarnItem, YarnAmount, ProjectYarnItem, HookForm, HookItem, UsHookSize, NumberKind } from "store.slint";
-import { Card, DeleteQuestion, Field, NumberHint, SectionTitle, Icon, IconButton, Keyboard, NavBar, NavMotion, PillButton, ButtonKind, Chips, Sheet, StateLayer, TextArea, Wordmark } from "components.slint";
+import { Adaptive, Card, DeleteQuestion, Field, NumberHint, SectionTitle, Icon, IconButton, Keyboard, NavBar, NavMotion, PillButton, ButtonKind, Chips, Sheet, StateLayer, TextArea, Wordmark } from "components.slint";
 import { ListPage } from "pages/list.slint";
 import { MaterialPicker, PatternCard, ProjectPage, TimeDialog, YarnGramsDialog } from "pages/project.slint";
 import { PartPage } from "pages/part.slint";
@@ -37,11 +37,16 @@ component DrawerItem inherits Rectangle {
     in property <string> text;
     // Leaves the app (e.g. opens the browser): an icon at the end says so.
     in property <bool> external;
+    // The tab shown now (the destinations of the expanded rail), on a pill like in the navigation bar.
+    in property <bool> selected;
     callback clicked();
+
+    property <color> tint: root.selected ? MaterialPalette.on_tertiary_container : MaterialPalette.on_surface_variant;
 
     height: MaterialStyleMetrics.size_56;
     border-radius: self.height / 2;
-    background: touch.pressed ? MaterialPalette.on_surface.with-alpha(10%) : transparent;
+    background: touch.pressed ? MaterialPalette.on_surface.with-alpha(10%)
+        : root.selected ? MaterialPalette.tertiary_container : transparent;
     accessible-role: button;
     accessible-label: root.text;
     accessible-description: root.external ? @tr("Opens in the browser") : "";
@@ -55,14 +60,14 @@ component DrawerItem inherits Rectangle {
             alignment: center;
             Icon {
                 source: root.icon;
-                color: MaterialPalette.on_surface_variant;
+                color: root.tint;
                 width: MaterialStyleMetrics.icon_size_24;
                 height: self.width;
             }
         }
         Text {
             text: root.text;
-            color: MaterialPalette.on_surface_variant;
+            color: root.tint;
             font-size: MaterialTypography.label_large.font_size;
             font-weight: MaterialTypography.label_large.font_weight;
             vertical-alignment: center;
@@ -84,10 +89,18 @@ component DrawerItem inherits Rectangle {
 }
 
 // The modal navigation drawer (Material) behind ☰: the wordmark, the glossary, settings and the about pages. Our own,
-// like the other overlays: it keeps clear of the status bar, and Back closes it (in Rust).
+// like the other overlays: it keeps clear of the status bar, and Back closes it (in Rust). With `rail` it is the
+// expanded navigation rail (Material 3): a button to collapse it and the tabs with their labels come first.
 component Drawer inherits Rectangle {
+    in property <bool> rail;
     in property <length> top-inset;
     in property <length> left-inset;
+    property <int> tab: Store.screen == Screen.patterns ? 1 : Store.screen == Screen.stash || Store.screen == Screen.hooks ? 2 : 0;
+
+    function open-tab(screen: Screen) {
+        Store.drawer-open = false;
+        Store.open-tab(screen);
+    }
 
     // The TalkBack bridge (src/a11y.rs) only exposes what lies inside the drawer.
     accessible-role: groupbox;
@@ -121,12 +134,52 @@ component Drawer inherits Rectangle {
             alignment: start;
 
             HorizontalLayout {
-                padding-left: MaterialStyleMetrics.padding_16;
+                padding-left: root.rail ? 0 : MaterialStyleMetrics.padding_16;
                 height: 72px;
+                spacing: MaterialStyleMetrics.spacing_8;
                 alignment: start;
+                // Where ☰ was in the rail.
+                if root.rail: VerticalLayout {
+                    alignment: center;
+                    padding-left: MaterialStyleMetrics.padding_4;
+                    IconButton {
+                        icon: @image-url("icons/menu-open.svg");
+                        label: @tr("Close menu");
+                        clicked => { Store.drawer-open = false; }
+                    }
+                }
                 Wordmark {
                     font-size: 40px;
                     accessible-role: none;
+                }
+            }
+            if root.rail: VerticalLayout {
+                DrawerItem {
+                    icon: root.tab == 0 ? @image-url("icons/projects-filled.svg") : @image-url("icons/projects.svg");
+                    text: @tr("Projects");
+                    selected: root.tab == 0;
+                    clicked => { root.open-tab(Screen.list); }
+                }
+                DrawerItem {
+                    icon: root.tab == 1 ? @image-url("icons/patterns-filled.svg") : @image-url("icons/patterns.svg");
+                    text: @tr("Patterns");
+                    selected: root.tab == 1;
+                    clicked => { root.open-tab(Screen.patterns); }
+                }
+                DrawerItem {
+                    icon: root.tab == 2 ? @image-url("icons/materials-filled.svg") : @image-url("icons/materials.svg");
+                    text: @tr("Materials");
+                    selected: root.tab == 2;
+                    clicked => { root.open-tab(Store.materials-tab); }
+                }
+                Rectangle {
+                    height: MaterialStyleMetrics.size_16;
+                    Rectangle {
+                        x: MaterialStyleMetrics.padding_16;
+                        width: parent.width - 2 * MaterialStyleMetrics.padding_16;
+                        height: 1px;
+                        background: MaterialPalette.outline_variant;
+                    }
                 }
             }
             DrawerItem {
@@ -740,7 +793,11 @@ export component App inherits MaterialWindow {
     changed screen => {
         scope.focus();
     }
+    changed rail => {
+        Adaptive.rail = self.rail;
+    }
     init => {
+        Adaptive.rail = self.rail;
         MaterialPalette.schemes = FlauschScheme.schemes;
         scope.focus();
         Theme.appearance = Store.appearance;
@@ -797,6 +854,7 @@ export component App inherits MaterialWindow {
                 if Store.top-level && root.rail: MainNavigation {
                     rail: true;
                     width: MaterialStyleMetrics.size_80;
+                    menu => { Store.drawer-open = true; }
                 }
                 VerticalLayout {
                     Rectangle {
@@ -954,6 +1012,7 @@ export component App inherits MaterialWindow {
         }
 
         if Store.drawer-open: Drawer {
+            rail: root.rail;
             top-inset: root.safe-area-insets.top;
             left-inset: root.safe-area-insets.left;
         }
