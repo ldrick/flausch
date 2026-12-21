@@ -896,6 +896,9 @@ export component Sheet inherits Rectangle {
     property <length> free-height: root.height - max(0, Keyboard.height - root.bottom-inset);
     property <length> header-height: MaterialStyleMetrics.size_64;
     property <length> footer-height: root.dialog ? MaterialStyleMetrics.size_80 : 0;
+    // Where the fields are scrolled (Material 3): something above the top, or more below.
+    property <bool> scrolled: body.content-y < -1px;
+    property <bool> more-below: body.content-y > body.height - fields.preferred-height + 1px;
 
     // The TalkBack bridge (src/a11y.rs) only exposes what lies inside the sheet.
     accessible-role: groupbox;
@@ -933,6 +936,14 @@ export component Sheet inherits Rectangle {
 
         // Swallow taps on the dialog.
         TouchArea { }
+
+        // On a phone the top bar takes a darker tone once the fields scroll under it, up under the status bar.
+        if !root.dialog: Rectangle {
+            y: -200px;
+            height: MaterialStyleMetrics.size_64 + 200px;
+            background: root.scrolled ? MaterialPalette.surface_container : Theme.background;
+            animate background { duration: Theme.anim(150ms); }
+        }
 
         VerticalLayout {
             if !root.dialog: TopBar {
@@ -1031,6 +1042,17 @@ export component Sheet inherits Rectangle {
                     }
                 }
             }
+        }
+        // In a dialog, lines below the title and above the buttons show that the fields scroll there.
+        if root.dialog && root.scrolled: Rectangle {
+            y: root.header-height;
+            height: 1px;
+            background: MaterialPalette.outline_variant;
+        }
+        if root.dialog && root.more-below: Rectangle {
+            y: parent.height - root.footer-height - 1px;
+            height: 1px;
+            background: MaterialPalette.outline_variant;
         }
     }
 }

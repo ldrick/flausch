@@ -776,6 +776,12 @@ export component PatternPicker inherits Rectangle {
             }
         }
 
+        // In a dialog, a line below the title once the list scrolls under it.
+        if root.dialog && !root.at-top: Rectangle {
+            y: 64px;
+            height: 1px;
+            background: MaterialPalette.outline_variant;
+        }
         ExtendedFab {
             x: parent.width - self.width - Theme.padding;
             y: parent.height - self.height - Theme.padding;

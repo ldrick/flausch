@@ -354,7 +354,8 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   pages (`Sheet` for input) or inline controls; there are no dialog windows of their own. Only on wide windows
   (`Adaptive.rail`) does `Sheet` turn itself into a Material 3 basic dialog (M3: full-screen dialogs are for compact
   windows only): centered over a scrim, at most 560 px wide, title at the top, Cancel and the confirm button at the
-  bottom, above the keyboard; `PatternPicker` does the same over it. A short question is asked inline
+  bottom, above the keyboard; `PatternPicker` does the same over it. Scrolled fields show it as M3 asks: in the
+  dialog a line below the title (scrolled) and above the buttons (more below), on a phone a darker top bar. A short question is asked inline
   (`DeleteQuestion` with its own `confirm-text`, e.g. reset, remove pattern, restore backup), a choice is a menu
   (`TopMenu`, e.g. sort, pick part; `bottom` opens it upwards from a control near the bottom) or a sheet (folder
   picker, incoming PDF). Rust still sets `Store.dialog` for them, so Back closes them first.
