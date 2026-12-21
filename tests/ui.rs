@@ -1171,6 +1171,12 @@ fn a_tablet_gets_a_rail_a_grid_and_two_columns() {
     assert!(exists(&app, "Menu") && !exists(&app, "Glossary"));
     tap(&app, "Projects");
 
+    // Forms are basic dialogs there: Cancel at the bottom instead of Back.
+    tap(&app, "New project");
+    assert!(exists(&app, "Cancel") && !exists(&app, "Back"));
+    tap(&app, "Cancel");
+    assert_eq!(store(&app).get_dialog(), DialogKind::None);
+
     // A phone in landscape keeps the bar (the window is low), like Android's NavigationSuiteScaffold.
     resize(&app, 924., 412.);
     settle();

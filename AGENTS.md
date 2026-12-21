@@ -351,7 +351,10 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   say so) and usable with one hand (large touch targets, little text, nothing resets by accident). Open tasks
   live in GitHub Issues, grouped by milestone.
 - No new modals: on a phone they collide with the keyboard and landscape. New screens and forms are full-screen
-  pages (`Sheet` for input) or inline controls; there are no dialog windows. A short question is asked inline
+  pages (`Sheet` for input) or inline controls; there are no dialog windows of their own. Only on wide windows
+  (`Adaptive.rail`) does `Sheet` turn itself into a Material 3 basic dialog (M3: full-screen dialogs are for compact
+  windows only): centered over a scrim, at most 560 px wide, title at the top, Cancel and the confirm button at the
+  bottom, above the keyboard; `PatternPicker` does the same over it. A short question is asked inline
   (`DeleteQuestion` with its own `confirm-text`, e.g. reset, remove pattern, restore backup), a choice is a menu
   (`TopMenu`, e.g. sort, pick part; `bottom` opens it upwards from a control near the bottom) or a sheet (folder
   picker, incoming PDF). Rust still sets `Store.dialog` for them, so Back closes them first.
@@ -400,7 +403,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   main tabs (projects, patterns, yarn, hooks) and the photos fill a grid over the whole width (Material 3 "feed":
   `ListMetrics.columns`/`card-width`, cards at least 320 px; `ProjectList` places its cards itself, so a dragged card
   moves across and down within its status group, and folder cards take drops by x and y). `App` puts the other
-  pages in a centered column of at most 640 px (sheets, `PatternPicker` and the Yarn/Hooks tabs keep to it, too);
+  pages in a centered column of at most 640 px (on a phone in landscape sheets keep to it, too; the Yarn/Hooks tabs as well);
   the PDF view, the photo viewer and the project screen from 840 px on take the whole width (`App.full-width`). From 600 px wide and
   480 px high the navigation bar becomes a rail at the left (`NavBar.rail`, centered, on the page's surface), like
   Android's `NavigationSuiteScaffold`: a phone in landscape keeps the bar. The rail (`MainRail` in `app.slint`, like
