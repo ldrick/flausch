@@ -229,9 +229,12 @@ component MainRail inherits Rectangle {
                         clicked => { Adaptive.rail-expanded = !root.expanded; }
                     }
                 }
-                if root.expanded: Wordmark {
-                    font-size: 36px;
-                    accessible-role: none;
+                if root.expanded: VerticalLayout {
+                    alignment: center;
+                    Wordmark {
+                        font-size: 36px;
+                        accessible-role: none;
+                    }
                 }
             }
             Rectangle {
