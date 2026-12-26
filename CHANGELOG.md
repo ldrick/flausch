@@ -3,6 +3,12 @@
 All notable changes to Flausch. The format follows [Keep a Changelog](https://keepachangelog.com), versions
 follow [Semantic Versioning](https://semver.org). This file is written by `tools/release.py`.
 
+## [2.2.0](https://github.com/ldrick/flausch/releases/tag/v2.2.0) - 2026-12-26
+
+### Features
+
+- Tablet layout with a navigation rail, grids and two columns ([#124](https://github.com/ldrick/flausch/pull/124))
+
 ## [2.1.0](https://github.com/ldrick/flausch/releases/tag/v2.1.0) - 2026-12-11
 
 ### Features
