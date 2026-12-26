@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, ProjectStatus, Screen } from "../store.slint";
-import { FloatingPill, Icon, IconButton, MenuChip, MenuItem, StateLayer, TimerChip, TopBar, TopMenu } from "../components.slint";
+import { Adaptive, FloatingPill, Icon, IconButton, MenuChip, MenuItem, StateLayer, TimerChip, TopBar, TopMenu } from "../components.slint";
 import { CounterButtons, NextPieceButton, ResetQuestion, RowCount } from "../counter.slint";
 import { ReminderBanner } from "../reminders.slint";
 import { CircularProgressIndicator, MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
@@ -26,9 +26,12 @@ component PartMenu inherits TopMenu {
 // page stays readable.
 component LargeCounter inherits Rectangle {
     in property <bool> side;
+    // Beside the page on a tablet: as large as on the part screen.
+    in property <bool> large;
 
     vertical-stretch: 0;
-    background: Theme.surface;
+    // Beside the page it is a pane of the screen (Material 3), so it has the screen's color.
+    background: root.side ? Theme.background : Theme.surface;
 
     // Square, because the page ends straight next to it; a line instead of a shadow sets it apart
     // from the (usually white) page.
@@ -84,14 +87,14 @@ component LargeCounter inherits Rectangle {
 
         RowCount {
             vertical-stretch: 0;
-            number-size: root.side ? 64px : 80px;
+            number-size: root.large ? Theme.font-counter : root.side ? 64px : 80px;
             inset: 0;
         }
 
         CounterButtons {
             padding-top: MaterialStyleMetrics.padding_12;
-            size: root.side ? 52px : 56px;
-            primary-size: root.side ? 72px : 84px;
+            size: root.large ? 64px : root.side ? 52px : 56px;
+            primary-size: root.large ? 104px : root.side ? 72px : 84px;
         }
 
         if Store.part.can-next-piece: VerticalLayout {
@@ -101,6 +104,32 @@ component LargeCounter inherits Rectangle {
 
         if root.side: Rectangle {
             vertical-stretch: 1;
+        }
+    }
+}
+
+component PdfTopBar inherits TopBar {
+    callback toggle-line();
+
+    title: Store.pdf-reading ? Store.current-pattern.pdf-title : Store.current.pdf-title;
+    back => { Store.back(); }
+
+    // Reading the pattern from the library has no reading line.
+    if !Store.pdf-reading: VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: @image-url("../icons/reading-line.svg");
+            label: Store.pdf.line-visible ? @tr("Hide reading line") : @tr("Show reading line");
+            checked: Store.pdf.line-visible;
+            clicked => { root.toggle-line(); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: @image-url("../icons/more.svg");
+            label: @tr("More options");
+            clicked => { Store.menu-open = true; }
         }
     }
 }
@@ -181,6 +210,10 @@ export component PdfPage inherits Rectangle {
         root.report();
     }
 
+    function toggle-line() {
+        Store.pdf-line-shown(!Store.pdf.line-visible, root.visible-center());
+    }
+
     init => {
         report();
     }
@@ -217,369 +250,363 @@ export component PdfPage inherits Rectangle {
     property <bool> counting: !Store.pdf-reading;
     property <bool> expanded: Store.counter-expanded && Store.current.has-active && root.counting;
     property <bool> landscape: root.width > root.height;
+    // A tablet in landscape: the top bar spans the page and the counter beside it. A phone is too low for that, there
+    // the counter takes the whole height.
+    property <bool> tablet: root.landscape && Adaptive.rail;
+    property <length> side-width: root.tablet ? 360px : 300px;
     // Height of the large counter below the page, for the part menu above its chip.
     property <length> counter-height;
 
-    HorizontalLayout {
+    VerticalLayout {
         // Keeps the layout out of the page's own size, which `landscape` reads (else a binding loop).
         x: 0;
         y: 0;
-        VerticalLayout {
-            TopBar {
-                title: Store.pdf-reading ? Store.current-pattern.pdf-title : Store.current.pdf-title;
-                back => { Store.back(); }
 
-                if root.counting: VerticalLayout {
-                    alignment: center;
-                    IconButton {
-                        icon: @image-url("../icons/reading-line.svg");
-                        label: Store.pdf.line-visible ? @tr("Hide reading line") : @tr("Show reading line");
-                        checked: Store.pdf.line-visible;
-                        clicked => { Store.pdf-line-shown(!Store.pdf.line-visible, root.visible-center()); }
-                    }
+        if root.tablet: PdfTopBar {
+            toggle-line => { root.toggle-line(); }
+        }
+        HorizontalLayout {
+            vertical-stretch: 1;
+
+            VerticalLayout {
+                if !root.tablet: PdfTopBar {
+                    toggle-line => { root.toggle-line(); }
                 }
-                VerticalLayout {
-                    alignment: center;
-                    IconButton {
-                        icon: @image-url("../icons/more.svg");
-                        label: @tr("More options");
-                        clicked => { Store.menu-open = true; }
-                    }
-                }
-            }
 
-            Rectangle {
-                vertical-stretch: 1;
-                clip: true;
+                Rectangle {
+                    vertical-stretch: 1;
+                    clip: true;
 
-                gesture := ScaleRotateGestureHandler {
-                    started => {
-                        root.start-zoom = root.zoom;
-                        root.start-x = flick.content-x;
-                        root.start-y = flick.content-y;
-                    }
-                    updated => {
-                        root.set-zoom(root.start-zoom, root.start-x, root.start-y, root.start-zoom * self.scale, self.center.x, self.center.y);
-                    }
-                    ended => { root.report(); }
-
-                    // At zoom 1 the page fits the width, so a horizontal swipe turns the page.
-                    swipe := SwipeGestureHandler {
-                        enabled: root.zoom < 1.01 && Store.pdf.page-count > 1;
-                        handle-swipe-left: Store.pdf.page + 1 < Store.pdf.page-count;
-                        handle-swipe-right: Store.pdf.page > 0;
-                        swiped => {
-                            let dx = self.current-position.x - self.pressed-position.x;
-                            let dy = self.current-position.y - self.pressed-position.y;
-                            if abs(dx) > 60px && abs(dx) > abs(dy) {
-                                let direction = dx < 0 ? 1 : -1;
-                                root.go-to-page(Store.pdf.page + direction);
-                                root.turning = direction;
-                                root.slide-page(dx, -direction * flick.width);
-                            } else {
-                                root.slide-page(dx, 0);
-                            }
+                    gesture := ScaleRotateGestureHandler {
+                        started => {
+                            root.start-zoom = root.zoom;
+                            root.start-x = flick.content-x;
+                            root.start-y = flick.content-y;
                         }
-                        cancelled => { root.slide-page(0, 0); }
+                        updated => {
+                            root.set-zoom(root.start-zoom, root.start-x, root.start-y, root.start-zoom * self.scale, self.center.x, self.center.y);
+                        }
+                        ended => { root.report(); }
 
-                        flick := Flickable {
-                            content-width: self.width * root.zoom;
-                            // Extra room at the bottom so the floating controls never cover the page end.
-                            content-height: max(self.height, root.page-height + 96px);
-                            flicked => { root.report(); }
-                            // Also when the large counter opens beside the page in landscape.
-                            changed width => { root.report(); }
-                            // When the large counter opens below it, the scroll range changes.
-                            changed height => {
-                                if root.restored {
-                                    root.report();
+                        // At zoom 1 the page fits the width, so a horizontal swipe turns the page.
+                        swipe := SwipeGestureHandler {
+                            enabled: root.zoom < 1.01 && Store.pdf.page-count > 1;
+                            handle-swipe-left: Store.pdf.page + 1 < Store.pdf.page-count;
+                            handle-swipe-right: Store.pdf.page > 0;
+                            swiped => {
+                                let dx = self.current-position.x - self.pressed-position.x;
+                                let dy = self.current-position.y - self.pressed-position.y;
+                                if abs(dx) > 60px && abs(dx) > abs(dy) {
+                                    let direction = dx < 0 ? 1 : -1;
+                                    root.go-to-page(Store.pdf.page + direction);
+                                    root.turning = direction;
+                                    root.slide-page(dx, -direction * flick.width);
+                                } else {
+                                    root.slide-page(dx, 0);
                                 }
                             }
+                            cancelled => { root.slide-page(0, 0); }
 
-                            page := Rectangle {
-                                // Follows the finger while swiping.
-                                x: swipe.swiping ? swipe.current-position.x - swipe.pressed-position.x : root.slide;
-                                y: max(0, (flick.height - 96px - root.page-height) / 2);
-                                width: flick.content-width;
-                                height: root.page-height;
-                                background: #ffffff;
-
-                                Image {
-                                    width: parent.width;
-                                    height: parent.height;
-                                    source: Store.pdf.image;
-                                    image-fit: fill;
-                                    accessible-role: image;
-                                    accessible-label: @tr("Page {} of {}", Store.pdf.page + 1, Store.pdf.page-count);
+                            flick := Flickable {
+                                content-width: self.width * root.zoom;
+                                // Extra room at the bottom so the floating controls never cover the page end.
+                                content-height: max(self.height, root.page-height + 96px);
+                                flicked => { root.report(); }
+                                // Also when the large counter opens beside the page in landscape.
+                                changed width => { root.report(); }
+                                // When the large counter opens below it, the scroll range changes.
+                                changed height => {
+                                    if root.restored {
+                                        root.report();
+                                    }
                                 }
-                                // Double tap zooms. Detected by hand, since the swipe handler delays the
-                                // events and `double-clicked` then never fires.
-                                TouchArea {
-                                    property <duration> last-tap: -1s;
-                                    property <length> last-x;
-                                    property <length> last-y;
-                                    clicked => {
-                                        let now = animation-tick();
-                                        if now - self.last-tap < 400ms && abs(self.mouse-x - self.last-x) < 40px && abs(self.mouse-y - self.last-y) < 40px {
-                                            self.last-tap = -1s;
-                                            if root.zoom > 1.01 {
-                                                root.zoom-to(1, 0, 0);
+
+                                page := Rectangle {
+                                    // Follows the finger while swiping.
+                                    x: swipe.swiping ? swipe.current-position.x - swipe.pressed-position.x : root.slide;
+                                    y: max(0, (flick.height - 96px - root.page-height) / 2);
+                                    width: flick.content-width;
+                                    height: root.page-height;
+                                    background: #ffffff;
+
+                                    Image {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        source: Store.pdf.image;
+                                        image-fit: fill;
+                                        accessible-role: image;
+                                        accessible-label: @tr("Page {} of {}", Store.pdf.page + 1, Store.pdf.page-count);
+                                    }
+                                    // Double tap zooms. Detected by hand, since the swipe handler delays the
+                                    // events and `double-clicked` then never fires.
+                                    TouchArea {
+                                        property <duration> last-tap: -1s;
+                                        property <length> last-x;
+                                        property <length> last-y;
+                                        clicked => {
+                                            let now = animation-tick();
+                                            if now - self.last-tap < 400ms && abs(self.mouse-x - self.last-x) < 40px && abs(self.mouse-y - self.last-y) < 40px {
+                                                self.last-tap = -1s;
+                                                if root.zoom > 1.01 {
+                                                    root.zoom-to(1, 0, 0);
+                                                } else {
+                                                    root.zoom-to(2.5, self.mouse-x + flick.content-x, self.mouse-y + parent.y + flick.content-y);
+                                                }
                                             } else {
-                                                root.zoom-to(2.5, self.mouse-x + flick.content-x, self.mouse-y + parent.y + flick.content-y);
+                                                self.last-tap = now;
+                                                self.last-x = self.mouse-x;
+                                                self.last-y = self.mouse-y;
                                             }
-                                        } else {
-                                            self.last-tap = now;
-                                            self.last-x = self.mouse-x;
-                                            self.last-y = self.mouse-y;
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                }
 
-                // Spins while the first page renders (stands still without motion).
-                if Store.pdf.loading && Store.pdf.serial == 0: CircularProgressIndicator {
-                    height: MaterialStyleMetrics.size_48;
-                    indeterminate: Theme.motion;
-                    progress: Theme.motion ? 0 : 0.25;
-                    accessible-label: @tr("Loading…");
-                }
-
-                // Reading line: sits on the page and scrolls with it; dragged by the grip on the right.
-                if Store.pdf.line-visible && Store.pdf.serial > 0: Rectangle {
-                    property <length> line-y: root.page-top + Store.pdf.line * root.page-height + root.line-drag;
-                    x: 0;
-                    y: self.line-y - self.height / 2;
-                    width: parent.width;
-                    height: Theme.touch;
-
-                    Rectangle {
-                        y: (parent.height - self.height) / 2;
-                        height: Theme.line-width;
-                        background: Theme.line-color(Store.line-color);
+                    // Spins while the first page renders (stands still without motion).
+                    if Store.pdf.loading && Store.pdf.serial == 0: CircularProgressIndicator {
+                        height: MaterialStyleMetrics.size_48;
+                        indeterminate: Theme.motion;
+                        progress: Theme.motion ? 0 : 0.25;
+                        accessible-label: @tr("Loading…");
                     }
-                    Rectangle {
-                        x: parent.width - Theme.touch;
-                        width: Theme.touch;
-                        accessible-role: slider;
-                        accessible-label: @tr("Reading line");
-                        accessible-value: round(Store.pdf.line * 100) + "%";
-                        accessible-action-increment => { Store.pdf-line-moved(Store.pdf.line + 0.02); }
-                        accessible-action-decrement => { Store.pdf-line-moved(Store.pdf.line - 0.02); }
+
+                    // Reading line: sits on the page and scrolls with it; dragged by the grip on the right.
+                    if Store.pdf.line-visible && Store.pdf.serial > 0: Rectangle {
+                        property <length> line-y: root.page-top + Store.pdf.line * root.page-height + root.line-drag;
+                        x: 0;
+                        y: self.line-y - self.height / 2;
+                        width: parent.width;
+                        height: Theme.touch;
 
                         Rectangle {
-                            width: 28px;
-                            height: 28px;
-                            border-radius: self.height / 2;
+                            y: (parent.height - self.height) / 2;
+                            height: Theme.line-width;
                             background: Theme.line-color(Store.line-color);
-                            border-width: 2px;
-                            border-color: Theme.on-line;
-
-                            VerticalLayout {
-                                alignment: center;
-                                padding-left: 8px;
-                                padding-right: 8px;
-                                spacing: 3px;
-                                for _ in 2: Rectangle {
-                                    height: 2px;
-                                    border-radius: 1px;
-                                    background: Theme.on-line;
-                                }
-                            }
                         }
-                        grip := TouchArea {
-                            moved => {
-                                root.line-drag = clamp(root.line-drag + self.mouse-y - self.pressed-y,
-                                    -Store.pdf.line * root.page-height, (1 - Store.pdf.line) * root.page-height);
-                            }
-                            pointer-event(event) => {
-                                if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
-                                    if root.page-height > 0 && root.line-drag != 0 {
-                                        Store.pdf-line-moved(Store.pdf.line + root.line-drag / root.page-height);
-                                    }
-                                    root.line-drag = 0;
-                                }
-                            }
-                        }
-                    }
-                }
+                        Rectangle {
+                            x: parent.width - Theme.touch;
+                            width: Theme.touch;
+                            accessible-role: slider;
+                            accessible-label: @tr("Reading line");
+                            accessible-value: round(Store.pdf.line * 100) + "%";
+                            accessible-action-increment => { Store.pdf-line-moved(Store.pdf.line + 0.02); }
+                            accessible-action-decrement => { Store.pdf-line-moved(Store.pdf.line - 0.02); }
 
-                // Page navigation
-                FloatingPill {
-                    x: 12px;
-                    y: parent.height - self.height - 16px;
-                    visible: Store.pdf.page-count > 1;
+                            Rectangle {
+                                width: 28px;
+                                height: 28px;
+                                border-radius: self.height / 2;
+                                background: Theme.line-color(Store.line-color);
+                                border-width: 2px;
+                                border-color: Theme.on-line;
 
-                    IconButton {
-                        icon: @image-url("../icons/chevron-left.svg");
-                        label: @tr("Previous page");
-                        enabled: Store.pdf.page > 0;
-                        clicked => { root.go-to-page(Store.pdf.page - 1); }
-                    }
-                    Text {
-                        text: "\{Store.pdf.page + 1}/\{Store.pdf.page-count}";
-                        color: Theme.text-muted;
-                        font-size: MaterialTypography.label_large.font_size;
-                        font-weight: MaterialTypography.label_large.font_weight;
-                        vertical-alignment: center;
-                        min-width: MaterialStyleMetrics.size_40;
-                        horizontal-alignment: center;
-                    }
-                    IconButton {
-                        icon: @image-url("../icons/chevron-right.svg");
-                        label: @tr("Next page");
-                        enabled: Store.pdf.page + 1 < Store.pdf.page-count;
-                        clicked => { root.go-to-page(Store.pdf.page + 1); }
-                    }
-                }
-
-                if root.counting && !Store.current.has-active && Store.parts.length > 0: FloatingPill {
-                    x: parent.width - self.width - 12px;
-                    y: parent.height - self.height - 16px;
-
-                    VerticalLayout {
-                        alignment: center;
-                        padding-left: MaterialStyleMetrics.padding_8;
-                        padding-right: MaterialStyleMetrics.padding_8;
-                        MenuChip {
-                            text: @tr("Choose part");
-                            accessible-label: self.text;
-                            clicked => { Store.dialog = DialogKind.pick-part; }
-                        }
-                    }
-                }
-
-                // Row counter, always at hand while reading the pattern.
-                if root.counting && Store.current.has-active && !Store.counter-expanded: FloatingPill {
-                    x: parent.width - self.width - 12px;
-                    y: parent.height - self.height - 16px;
-
-                    IconButton {
-                        icon: @image-url("../icons/minus.svg");
-                        label: @tr("Previous row");
-                        enabled: Store.part.row > 0 || Store.part.piece > 1;
-                        haptic: true;
-                        clicked => { Store.decrement(); }
-                    }
-                    // Tap to enlarge the counter.
-                    Rectangle {
-                        min-width: 72px;
-                        max-width: 150px;
-                        border-radius: MaterialStyleMetrics.border_radius_12;
-                        accessible-role: button;
-                        accessible-label: @tr("Enlarge counter");
-                        accessible-description: Store.part.reminders.length > 0 ? @tr("Reminder due") : "";
-                        accessible-action-default => { Store.counter-expanded = true; }
-
-                        StateLayer {
-                            border-radius: parent.border-radius;
-                            pressed: expand-touch.pressed;
-                        }
-                        VerticalLayout {
-                            alignment: center;
-                            padding-left: MaterialStyleMetrics.padding_4;
-                            padding-right: MaterialStyleMetrics.padding_4;
-
-                            HorizontalLayout {
-                                alignment: center;
-                                spacing: MaterialStyleMetrics.spacing_2;
-                                Text {
-                                    text: Store.part.title;
-                                    color: Theme.text-muted;
-                                    font-size: MaterialTypography.label_medium.font_size;
-                                    font-weight: MaterialTypography.label_medium.font_weight;
-                                    overflow: elide;
-                                }
                                 VerticalLayout {
                                     alignment: center;
-                                    Icon {
-                                        source: @image-url("../icons/chevron-up.svg");
-                                        color: Theme.text-muted;
-                                        width: MaterialStyleMetrics.icon_size_18;
-                                        height: self.width;
+                                    padding-left: 8px;
+                                    padding-right: 8px;
+                                    spacing: 3px;
+                                    for _ in 2: Rectangle {
+                                        height: 2px;
+                                        border-radius: 1px;
+                                        background: Theme.on-line;
                                     }
                                 }
                             }
-                            HorizontalLayout {
-                                alignment: center;
-                                spacing: MaterialStyleMetrics.spacing_4;
-                                Text {
-                                    text: @tr("Row {}", Store.part.row);
-                                    color: Theme.text;
-                                    font-size: MaterialTypography.title_medium.font_size;
-                                    font-weight: MaterialTypography.title_medium.font_weight;
-                                    horizontal-alignment: center;
+                            grip := TouchArea {
+                                moved => {
+                                    root.line-drag = clamp(root.line-drag + self.mouse-y - self.pressed-y,
+                                        -Store.pdf.line * root.page-height, (1 - Store.pdf.line) * root.page-height);
                                 }
-                                // A reminder is due: the large counter shows it.
-                                if Store.part.reminders.length > 0: VerticalLayout {
-                                    alignment: center;
-                                    Rectangle {
-                                        width: 8px;
-                                        height: self.width;
-                                        border-radius: self.width / 2;
-                                        background: MaterialPalette.primary;
+                                pointer-event(event) => {
+                                    if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                                        if root.page-height > 0 && root.line-drag != 0 {
+                                            Store.pdf-line-moved(Store.pdf.line + root.line-drag / root.page-height);
+                                        }
+                                        root.line-drag = 0;
                                     }
                                 }
                             }
-                        }
-                        expand-touch := TouchArea {
-                            clicked => { Store.counter-expanded = true; }
                         }
                     }
-                    // With a row goal, a ring around + shows the progress of the current piece (full at the goal).
-                    Rectangle {
-                        width: MaterialStyleMetrics.size_48;
-                        accessible-role: button;
-                        accessible-label: @tr("Next row");
-                        accessible-enabled: !Store.part.at-last-row;
-                        accessible-action-default => { Store.increment(); }
 
-                        if Store.part.goal > 0: CircularProgressIndicator {
-                            width: MaterialStyleMetrics.size_48;
-                            height: self.width;
-                            progress: Store.part.row / Store.part.goal;
+                    // Page navigation
+                    FloatingPill {
+                        x: 12px;
+                        y: parent.height - self.height - 16px;
+                        visible: Store.pdf.page-count > 1;
+
+                        IconButton {
+                            icon: @image-url("../icons/chevron-left.svg");
+                            label: @tr("Previous page");
+                            enabled: Store.pdf.page > 0;
+                            clicked => { root.go-to-page(Store.pdf.page - 1); }
                         }
+                        Text {
+                            text: "\{Store.pdf.page + 1}/\{Store.pdf.page-count}";
+                            color: Theme.text-muted;
+                            font-size: MaterialTypography.label_large.font_size;
+                            font-weight: MaterialTypography.label_large.font_weight;
+                            vertical-alignment: center;
+                            min-width: MaterialStyleMetrics.size_40;
+                            horizontal-alignment: center;
+                        }
+                        IconButton {
+                            icon: @image-url("../icons/chevron-right.svg");
+                            label: @tr("Next page");
+                            enabled: Store.pdf.page + 1 < Store.pdf.page-count;
+                            clicked => { root.go-to-page(Store.pdf.page + 1); }
+                        }
+                    }
+
+                    if root.counting && !Store.current.has-active && Store.parts.length > 0: FloatingPill {
+                        x: parent.width - self.width - 12px;
+                        y: parent.height - self.height - 16px;
+
+                        VerticalLayout {
+                            alignment: center;
+                            padding-left: MaterialStyleMetrics.padding_8;
+                            padding-right: MaterialStyleMetrics.padding_8;
+                            MenuChip {
+                                text: @tr("Choose part");
+                                accessible-label: self.text;
+                                clicked => { Store.dialog = DialogKind.pick-part; }
+                            }
+                        }
+                    }
+
+                    // Row counter, always at hand while reading the pattern.
+                    if root.counting && Store.current.has-active && !Store.counter-expanded: FloatingPill {
+                        x: parent.width - self.width - 12px;
+                        y: parent.height - self.height - 16px;
+
+                        IconButton {
+                            icon: @image-url("../icons/minus.svg");
+                            label: @tr("Previous row");
+                            enabled: Store.part.row > 0 || Store.part.piece > 1;
+                            haptic: true;
+                            clicked => { Store.decrement(); }
+                        }
+                        // Tap to enlarge the counter.
                         Rectangle {
-                            width: Store.part.goal > 0 ? 36px : MaterialStyleMetrics.size_48;
-                            height: self.width;
-                            border-radius: self.height / 2;
-                            background: Theme.accent-soft;
-                            opacity: Store.part.at-last-row ? 0.45 : 1;
+                            min-width: 72px;
+                            max-width: 150px;
+                            border-radius: MaterialStyleMetrics.border_radius_12;
+                            accessible-role: button;
+                            accessible-label: @tr("Enlarge counter");
+                            accessible-description: Store.part.reminders.length > 0 ? @tr("Reminder due") : "";
+                            accessible-action-default => { Store.counter-expanded = true; }
 
                             StateLayer {
                                 border-radius: parent.border-radius;
-                                pressed: plus-touch.pressed && !Store.part.at-last-row;
+                                pressed: expand-touch.pressed;
                             }
-                            Image {
-                                source: @image-url("../icons/plus.svg");
-                                colorize: Theme.on-accent-soft;
-                                width: MaterialStyleMetrics.icon_size_24;
-                                height: self.width;
-                            }
-                        }
-                        plus-touch := TouchArea {
-                            enabled: !Store.part.at-last-row;
-                            pointer-event(event) => {
-                                if event.kind == PointerEventKind.down {
-                                    Store.tap-feedback();
+                            VerticalLayout {
+                                alignment: center;
+                                padding-left: MaterialStyleMetrics.padding_4;
+                                padding-right: MaterialStyleMetrics.padding_4;
+
+                                HorizontalLayout {
+                                    alignment: center;
+                                    spacing: MaterialStyleMetrics.spacing_2;
+                                    Text {
+                                        text: Store.part.title;
+                                        color: Theme.text-muted;
+                                        font-size: MaterialTypography.label_medium.font_size;
+                                        font-weight: MaterialTypography.label_medium.font_weight;
+                                        overflow: elide;
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Icon {
+                                            source: @image-url("../icons/chevron-up.svg");
+                                            color: Theme.text-muted;
+                                            width: MaterialStyleMetrics.icon_size_18;
+                                            height: self.width;
+                                        }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    alignment: center;
+                                    spacing: MaterialStyleMetrics.spacing_4;
+                                    Text {
+                                        text: @tr("Row {}", Store.part.row);
+                                        color: Theme.text;
+                                        font-size: MaterialTypography.title_medium.font_size;
+                                        font-weight: MaterialTypography.title_medium.font_weight;
+                                        horizontal-alignment: center;
+                                    }
+                                    // A reminder is due: the large counter shows it.
+                                    if Store.part.reminders.length > 0: VerticalLayout {
+                                        alignment: center;
+                                        Rectangle {
+                                            width: 8px;
+                                            height: self.width;
+                                            border-radius: self.width / 2;
+                                            background: MaterialPalette.primary;
+                                        }
+                                    }
                                 }
                             }
-                            clicked => { Store.increment(); }
+                            expand-touch := TouchArea {
+                                clicked => { Store.counter-expanded = true; }
+                            }
+                        }
+                        // With a row goal, a ring around + shows the progress of the current piece (full at the goal).
+                        Rectangle {
+                            width: MaterialStyleMetrics.size_48;
+                            accessible-role: button;
+                            accessible-label: @tr("Next row");
+                            accessible-enabled: !Store.part.at-last-row;
+                            accessible-action-default => { Store.increment(); }
+
+                            if Store.part.goal > 0: CircularProgressIndicator {
+                                width: MaterialStyleMetrics.size_48;
+                                height: self.width;
+                                progress: Store.part.row / Store.part.goal;
+                            }
+                            Rectangle {
+                                width: Store.part.goal > 0 ? 36px : MaterialStyleMetrics.size_48;
+                                height: self.width;
+                                border-radius: self.height / 2;
+                                background: Theme.accent-soft;
+                                opacity: Store.part.at-last-row ? 0.45 : 1;
+
+                                StateLayer {
+                                    border-radius: parent.border-radius;
+                                    pressed: plus-touch.pressed && !Store.part.at-last-row;
+                                }
+                                Image {
+                                    source: @image-url("../icons/plus.svg");
+                                    colorize: Theme.on-accent-soft;
+                                    width: MaterialStyleMetrics.icon_size_24;
+                                    height: self.width;
+                                }
+                            }
+                            plus-touch := TouchArea {
+                                enabled: !Store.part.at-last-row;
+                                pointer-event(event) => {
+                                    if event.kind == PointerEventKind.down {
+                                        Store.tap-feedback();
+                                    }
+                                }
+                                clicked => { Store.increment(); }
+                            }
                         }
                     }
                 }
-            }
 
-            if root.expanded && !root.landscape: LargeCounter {
-                init => { root.counter-height = self.height; }
-                changed height => { root.counter-height = self.height; }
+                if root.expanded && !root.landscape: LargeCounter {
+                    init => { root.counter-height = self.height; }
+                    changed height => { root.counter-height = self.height; }
+                }
             }
-        }
-        if root.expanded && root.landscape: LargeCounter {
-            side: true;
-            width: 300px;
+            if root.expanded && root.landscape: LargeCounter {
+                side: true;
+                large: root.tablet && root.height >= 640px;
+                width: root.side-width;
+            }
         }
     }
 
@@ -611,7 +638,7 @@ export component PdfPage inherits Rectangle {
     // beside it (landscape), above the "Choose part" pill at the bottom right.
     if Store.dialog == DialogKind.pick-part: PartMenu {
         bottom: !root.expanded ? 80px : root.landscape ? -1px : root.counter-height - 16px;
-        top: 120px;
-        left: !root.expanded ? -1px : root.landscape ? root.width - 300px + 16px : 16px;
+        top: root.tablet ? 124px : 60px;
+        left: !root.expanded ? -1px : root.landscape ? root.width - root.side-width + 16px : 16px;
     }
 }

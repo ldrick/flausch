@@ -406,14 +406,15 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   moves across and down within its status group, and folder cards take drops by x and y). `App` puts the other
   pages in a centered column of at most 640 px (on a phone in landscape sheets keep to it, too; the Yarn/Hooks tabs as well);
   the PDF view, the photo viewer and the project screen from 840 px on take the whole width (`App.full-width`). From 600 px wide and
-  480 px high the navigation bar becomes a rail at the left (`NavBar.rail`, centered, on the page's surface), like
+  480 px high the navigation bar becomes a rail at the left (`MainRail`, on the page's surface), like
   Android's `NavigationSuiteScaffold`: a phone in landscape keeps the bar. The rail (`MainRail` in `app.slint`, like
   Compose's `WideNavigationRail`: 96 px, tabs at the top below its header) has ☰ in its header instead of the top
   bar (`Adaptive.rail`); it expands the rail to 280 px beside the content (`Adaptive.rail-expanded`, not modal):
   ⇤, the tabs with their labels at the same height, then the drawer's pages (`DrawerPages`, shared with the
   drawer). It stays expanded on other tabs until ⇤; wide windows have no drawer (`App.drawer-to-rail`). From 840 px the project screen shows two columns that scroll on their own: `ProjectMain` (pattern,
   time, photos) and `ProjectMore` (parts, yarn & hooks, notes). The PDF view puts the large counter beside the page
-  in landscape. Tests that check where the navigation bar is set a phone size (the test window is wider).
+  in landscape, in the screen's color; on a tablet it is 360 px wide and as large as on the part screen, and the top bar
+  spans both (`PdfPage.tablet`), on a phone it takes the whole height. Tests that check where the navigation bar is set a phone size (the test window is wider).
 - `Rectangle` already has a (deprecated) `color` property, so name custom color properties differently
   (for example `tint`).
 - Layouts ignore `x`/`y`. To center a child vertically in a `HorizontalLayout`, wrap it in
@@ -457,7 +458,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
 - The status bar icon color follows `Theme.dark` (`Store.dark-changed` → `platform::set_dark_theme` →
   `FlauschHelper.setLightSystemBars`).
 - Text input (new project, rename, part, notes) happens on full-screen `Sheet`s (top bar with Back and a small
-  confirm pill), not in dialogs: a dialog doesn't fit above the keyboard in landscape. Pages and sheets are inset
+  confirm pill), not in dialogs: on a phone a dialog doesn't fit above the keyboard in landscape (only wide windows show a `Sheet` as one). Pages and sheets are inset
   by `safe-area-insets`. `App` copies the on-screen keyboard height into the `Keyboard` global, and a sheet's fields scroll above
   the keyboard (Slint keeps the focused field in view).
 - `Field.focus-input()` puts the cursor at the end instead of selecting everything: Gboard's Enter replaces a
@@ -515,7 +516,7 @@ Slint's Android backend has no accessibility support, so Flausch brings its own 
   `invoke_accessible_default_action`/`set_accessible_value`, the same labels TalkBack uses. New UI features
   should get a flow there; they need an `accessible-label` anyway. Call `settle()` after changes so `changed`
   handlers run and `if` elements appear. Elements scrolled out of view are
-  not found; enlarge the window (`app.window().set_size`) for long forms. Two Back presses within 300 ms count as one, so `go_back` waits.
+  not found; enlarge the window (`resize`) for long forms. Two Back presses within 300 ms count as one, so `go_back` waits.
 - The element tree API needs Slint debug info, so `build.rs` always enables it.
 - Never open a file dialog in tests (`pick_pdf`, `pick_photo`, `import_backup`, `export_backup`); feed
   `photo_picked` instead.

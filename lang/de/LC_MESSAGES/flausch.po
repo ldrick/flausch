@@ -65,47 +65,47 @@ msgctxt "ListPage"
 msgid "New project"
 msgstr "Neues Projekt"
 
-#: ui/pages/pdf.slint:604
+#: ui/pages/pdf.slint:631
 msgctxt "PdfPage"
 msgid "Zoom out"
 msgstr "Verkleinern"
 
-#: ui/pages/pdf.slint:598
+#: ui/pages/pdf.slint:625
 msgctxt "PdfPage"
 msgid "Zoom in"
 msgstr "Vergrößern"
 
-#: ui/pages/pdf.slint:313
+#: ui/pages/pdf.slint:338
 msgctxt "PdfPage"
 msgid "Page {} of {}"
 msgstr "Seite {} von {}"
 
-#: ui/pages/pdf.slint:347
+#: ui/pages/pdf.slint:372
 msgctxt "PdfPage"
 msgid "Loading…"
 msgstr "Wird geladen…"
 
-#: ui/pages/pdf.slint:417
+#: ui/pages/pdf.slint:442
 msgctxt "PdfPage"
 msgid "Previous page"
 msgstr "Vorherige Seite"
 
-#: ui/pages/pdf.slint:432
+#: ui/pages/pdf.slint:457
 msgctxt "PdfPage"
 msgid "Next page"
 msgstr "Nächste Seite"
 
-#: ui/pages/pdf.slint:461
+#: ui/pages/pdf.slint:486
 msgctxt "PdfPage"
 msgid "Previous row"
 msgstr "Vorherige Reihe"
 
-#: ui/pages/pdf.slint:509
+#: ui/pages/pdf.slint:534
 msgctxt "PdfPage"
 msgid "Row {}"
 msgstr "Reihe {}"
 
-#: ui/pages/pdf.slint:535
+#: ui/pages/pdf.slint:560
 msgctxt "PdfPage"
 msgid "Next row"
 msgstr "Nächste Reihe"
@@ -287,12 +287,12 @@ msgctxt "ListPage"
 msgid "No matching projects"
 msgstr "Keine passenden Projekte"
 
-#: ui/pages/pdf.slint:57
+#: ui/pages/pdf.slint:60
 msgctxt "LargeCounter"
 msgid "Choose part"
 msgstr "Teil wählen"
 
-#: ui/pages/pdf.slint:447
+#: ui/pages/pdf.slint:472
 msgctxt "PdfPage"
 msgid "Choose part"
 msgstr "Teil wählen"
@@ -302,12 +302,12 @@ msgctxt "ProjectCard"
 msgid "Continue {}"
 msgstr "{} fortsetzen"
 
-#: ui/pages/pdf.slint:472
+#: ui/pages/pdf.slint:497
 msgctxt "PdfPage"
 msgid "Enlarge counter"
 msgstr "Zähler vergrößern"
 
-#: ui/pages/pdf.slint:70
+#: ui/pages/pdf.slint:73
 msgctxt "LargeCounter"
 msgid "Shrink counter"
 msgstr "Zähler verkleinern"
@@ -342,17 +342,7 @@ msgctxt "CounterButtons"
 msgid "Reset counter"
 msgstr "Zähler zurücksetzen"
 
-#: ui/pages/pdf.slint:236
-msgctxt "PdfPage"
-msgid "Hide reading line"
-msgstr "Leselinie ausblenden"
-
-#: ui/pages/pdf.slint:236
-msgctxt "PdfPage"
-msgid "Show reading line"
-msgstr "Leselinie einblenden"
-
-#: ui/pages/pdf.slint:367
+#: ui/pages/pdf.slint:392
 msgctxt "PdfPage"
 msgid "Reading line"
 msgstr "Leselinie"
@@ -914,11 +904,6 @@ msgctxt "AbbreviationsPage"
 msgid "German"
 msgstr "Deutsch"
 
-#: ui/pages/pdf.slint:245
-msgctxt "PdfPage"
-msgid "More options"
-msgstr "Weitere Optionen"
-
 #: ui/pages/stash.slint:283
 msgctxt "StashPage"
 msgid "No yarn yet"
@@ -1311,12 +1296,12 @@ msgctxt "YarnLinePage"
 msgid "Add color"
 msgstr "Farbe hinzufügen"
 
-#: ui/components.slint:1800
+#: ui/components.slint:1833
 msgctxt "DeleteQuestion"
 msgid "Keep"
 msgstr "Behalten"
 
-#: ui/components.slint:1778
+#: ui/components.slint:1811
 msgctxt "DeleteQuestion"
 msgid "Delete"
 msgstr "Löschen"
@@ -1618,37 +1603,37 @@ msgctxt "HooksPage"
 msgid "Search hooks"
 msgstr "Nadeln suchen"
 
-#: ui/components.slint:1569
+#: ui/components.slint:1602
 msgctxt "MainTopBar"
 msgid "Menu"
 msgstr "Menü"
 
-#: ui/components.slint:1595
+#: ui/components.slint:1628
 msgctxt "MainTopBar"
 msgid "More options"
 msgstr "Weitere Optionen"
 
-#: ui/components.slint:1574
+#: ui/components.slint:1607
 msgctxt "MainTopBar"
 msgid "Back"
 msgstr "Zurück"
 
-#: ui/components.slint:1587
+#: ui/components.slint:1620
 msgctxt "MainTopBar"
 msgid "Search"
 msgstr "Suchen"
 
-#: ui/components.slint:1477
+#: ui/components.slint:1508
 msgctxt "SearchPill"
 msgid "Close search"
 msgstr "Suche schließen"
 
-#: ui/components.slint:1486
+#: ui/components.slint:1517
 msgctxt "SearchPill"
 msgid "Search"
 msgstr "Suchen"
 
-#: ui/components.slint:1496
+#: ui/components.slint:1527
 msgctxt "SearchPill"
 msgid "Clear search"
 msgstr "Suche leeren"
@@ -1658,7 +1643,7 @@ msgctxt "AbbreviationsPage"
 msgid "Glossary"
 msgstr "Glossar"
 
-#: ui/pages/pdf.slint:590
+#: ui/pages/pdf.slint:617
 msgctxt "PdfPage"
 msgid "Glossary"
 msgstr "Glossar"
@@ -2040,12 +2025,12 @@ msgctxt "YarnGramsDialog"
 msgid "Up to {} skeins, e.g. 2.5"
 msgstr "Höchstens {} Knäuel, z. B. 2,5"
 
-#: ui/components.slint:1225
+#: ui/components.slint:1256
 msgctxt "TimerChip"
 msgid "Stop timer, {} h"
 msgstr "Zeit stoppen, {} h"
 
-#: ui/components.slint:1225
+#: ui/components.slint:1256
 msgctxt "TimerChip"
 msgid "Start timer, {} h"
 msgstr "Zeit starten, {} h"
@@ -2100,22 +2085,22 @@ msgctxt "TimeCard"
 msgid "{} h"
 msgstr "{} h"
 
-#: ui/components.slint:1291
+#: ui/components.slint:1322
 msgctxt "TimeSection"
 msgid "mm"
 msgstr "mm"
 
-#: ui/components.slint:1291
+#: ui/components.slint:1322
 msgctxt "TimeSection"
 msgid "hh"
 msgstr "hh"
 
-#: ui/components.slint:1365
+#: ui/components.slint:1396
 msgctxt "TimeField"
 msgid "{}, hours"
 msgstr "{}, Stunden"
 
-#: ui/components.slint:1380
+#: ui/components.slint:1411
 msgctxt "TimeField"
 msgid "{}, minutes"
 msgstr "{}, Minuten"
@@ -2439,22 +2424,22 @@ msgctxt "PatternNameDialog"
 msgid "The projects made from the pattern keep their own names."
 msgstr "Die Projekte nach dieser Anleitung behalten ihre eigenen Namen."
 
-#: ui/pages/patterns.slint:685
+#: ui/pages/patterns.slint:701
 msgctxt "PatternPicker"
 msgid "Choose pattern"
 msgstr "Anleitung wählen"
 
-#: ui/pages/patterns.slint:686
+#: ui/pages/patterns.slint:702
 msgctxt "PatternPicker"
 msgid "Search patterns"
 msgstr "Anleitungen suchen"
 
-#: ui/pages/patterns.slint:722
+#: ui/pages/patterns.slint:738
 msgctxt "PatternPicker"
 msgid "No matching patterns"
 msgstr "Keine passenden Anleitungen"
 
-#: ui/pages/patterns.slint:816
+#: ui/pages/patterns.slint:838
 msgctxt "NewPatternCard"
 msgid "Remove pattern"
 msgstr "Anleitung entfernen"
@@ -2514,17 +2499,17 @@ msgstr ""
 "eine leere Anleitung; PDF und Teile fügst du dann auf der Projektseite "
 "hinzu."
 
-#: ui/pages/patterns.slint:768
+#: ui/pages/patterns.slint:790
 msgctxt "PatternPicker"
 msgid "New pattern"
 msgstr "Neue Anleitung"
 
-#: ui/pages/patterns.slint:747
+#: ui/pages/patterns.slint:763
 msgctxt "PatternPicker"
 msgid "No patterns yet"
 msgstr "Noch keine Anleitungen"
 
-#: ui/pages/patterns.slint:754
+#: ui/pages/patterns.slint:770
 msgctxt "PatternPicker"
 msgid "Add the pattern with its PDF and parts; you can make it again later."
 msgstr ""
@@ -2595,7 +2580,7 @@ msgctxt "ReminderSection"
 msgid "Add reminder"
 msgstr "Erinnerung hinzufügen"
 
-#: ui/pages/pdf.slint:473
+#: ui/pages/pdf.slint:498
 msgctxt "PdfPage"
 msgid "Reminder due"
 msgstr "Erinnerung fällig"
@@ -2909,7 +2894,22 @@ msgctxt "MainRail"
 msgid "Menu"
 msgstr "Menü"
 
-#: ui/components.slint:1016
+#: ui/components.slint:1036
 msgctxt "Sheet"
 msgid "Cancel"
 msgstr "Abbrechen"
+
+#: ui/pages/pdf.slint:122
+msgctxt "PdfTopBar"
+msgid "Hide reading line"
+msgstr "Leselinie ausblenden"
+
+#: ui/pages/pdf.slint:122
+msgctxt "PdfTopBar"
+msgid "Show reading line"
+msgstr "Leselinie einblenden"
+
+#: ui/pages/pdf.slint:131
+msgctxt "PdfTopBar"
+msgid "More options"
+msgstr "Weitere Optionen"
