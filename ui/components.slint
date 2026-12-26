@@ -1003,6 +1003,10 @@ export component Sheet inherits Rectangle {
                     height: root.dialog ? parent.height : parent.height - max(0, Keyboard.height - root.bottom-inset);
                     content-height: max(self.height, fields.preferred-height);
                     interactive: fields.preferred-height > self.height;
+                    // Android's text handles float above the app, so nothing here covers them.
+                    changed content-y => {
+                        Store.clip-text-handles(round(self.absolute-position.y / 1phx), round((self.absolute-position.y + self.height) / 1phx));
+                    }
 
                     fields := VerticalLayout {
                         // Narrow enough to read in landscape and on tablets.

@@ -711,6 +711,9 @@ export global Store {
     callback discard-incoming();
     // A text field was focused from code (not by a tap); hides Android's cursor handles.
     callback hide-text-handles();
+    // The fields of a form scrolled; hides Android's text handles if the cursor left the visible part, from top to
+    // bottom of the window in physical pixels.
+    callback clip-text-handles(top: int, bottom: int);
     // The effective theme changed (setting or system), for the system bar icons.
     callback dark-changed(bool);
 }

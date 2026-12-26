@@ -58,6 +58,8 @@ pub fn animations_enabled() -> bool {
 
 pub fn hide_text_handles() {}
 
+pub fn clip_text_handles(_top: i32, _bottom: i32) {}
+
 pub fn set_volume_keys(_on: bool) {}
 
 /// Opens a web page in the browser.

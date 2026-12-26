@@ -563,6 +563,7 @@ fn connect_pdf_and_settings(store: &Store) {
     });
     store.on_dark_changed(platform::set_dark_theme);
     store.on_hide_text_handles(platform::hide_text_handles);
+    store.on_clip_text_handles(platform::clip_text_handles);
     store.on_set_keep_screen_on(|on| {
         with(|c| c.update_settings(|s| s.keep_screen_on = on));
     });

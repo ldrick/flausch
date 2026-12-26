@@ -468,7 +468,9 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   sends the unchanged text through Slint's `SlintAndroidJavaHelper.updateText` (Slint then forgets the tap) and
   calls `SlintInputView.hideCursor()`, at once and again after 150 ms (Slint registers the field with the input
   method only after `init`). A watcher in `FlauschHelper` (every 500 ms while the app is in front) hides the cursor
-  handle after 4 s without a change, like Android. All of it goes through reflection: Slint's classes live in
+  handle after 4 s without a change, like Android. The handles are popup windows above the app, and Slint hides them
+  only when the cursor leaves its own field; so a `Sheet` that scrolls calls `Store.clip-text-handles`
+  (`FlauschHelper.clipTextHandles`), which hides them once the cursor leaves the visible fields. All of it goes through reflection: Slint's classes live in
   `dev.slint.android` since 1.19 (matched by simple name); check it after every Slint update.
 - Rust `stderr` shows up in logcat under the tag `RustStdoutStderr`. ANR traces:
   `adb shell dumpsys dropbox --print data_app_anr`.
