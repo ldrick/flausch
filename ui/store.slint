@@ -445,6 +445,9 @@ export global Store {
     // The screen is one of the main areas (projects, patterns, and yarn or hooks under materials) opened from the
     // navigation bar, not a page further in: it shows the navigation bar and the menu button.
     in property <bool> top-level: true;
+    // The screen is a page of the menu (glossary, settings, about …) or a sub-page of one. The rail of wide windows
+    // stays beside them, like beside the main areas; on phones they show Back.
+    in property <bool> menu-page;
     // The tab of materials (yarn or hooks) used last; the navigation bar opens it again.
     in-out property <Screen> materials-tab: Screen.stash;
     in property <PdfView> pdf: { zoom: 1, aspect: 1.414 };

@@ -1583,11 +1583,6 @@ msgctxt "YarnDialog"
 msgid "Notes, e.g. my favorite for skin"
 msgstr "Notizen, z. B. nehme ich gern als Hautfarbe"
 
-#: ui/pages/settings.slint:155
-msgctxt "PageBar"
-msgid "Back"
-msgstr "Zurück"
-
 #: ui/app.slint:24
 msgctxt "MainNavigation"
 msgid "Projects"

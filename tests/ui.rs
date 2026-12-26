@@ -910,6 +910,8 @@ fn escape_closes_the_dialog_first() {
 #[test]
 fn the_language_setting_is_applied_and_kept() {
     let (app, dir) = fresh();
+    // A phone: wide windows show no Back on the settings.
+    resize(&app, 412., 2000.);
     menu(&app, "Settings");
     tap(&app, "Deutsch");
     assert!(exists(&app, "Zurück"));
@@ -1167,7 +1169,26 @@ fn a_tablet_gets_a_rail_a_grid_and_two_columns() {
     settle();
     assert_eq!(store(&app).get_screen(), Screen::Patterns);
     assert!(exists(&app, "Close menu"), "still expanded");
+
+    // The rail stays beside the pages of the menu, too; another one takes the place of the page shown.
+    tap(&app, "Settings");
+    assert_eq!(store(&app).get_screen(), Screen::Settings);
+    assert!(exists(&app, "Close menu") && !exists(&app, "Back"));
+    resize(&app, 1280., 2000.);
+    tap(&app, "Backup");
+    assert!(exists(&app, "Close menu") && exists(&app, "Back"));
+    resize(&app, 1280., 800.);
+    tap(&app, "Glossary");
+    assert_eq!(store(&app).get_screen(), Screen::Abbreviations);
+    assert!(exists(&app, "Close menu") && !exists(&app, "Back"));
     tap(&app, "Close menu");
+    assert!(exists(&app, "Menu") && exists(&app, "Projects"));
+    go_back(&app);
+    assert_eq!(
+        store(&app).get_screen(),
+        Screen::Patterns,
+        "back to the tab"
+    );
     assert!(exists(&app, "Menu") && !exists(&app, "Glossary"));
     tap(&app, "Projects");
 

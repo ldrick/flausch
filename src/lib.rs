@@ -207,10 +207,10 @@ fn connect(app: &App) {
     let store = app.global::<Store>();
     store.on_back(|| with(Controller::back).unwrap_or(false));
     store.on_open_settings(|| {
-        with(|c| c.navigate(Screen::Settings));
+        with(|c| c.open_page(Screen::Settings));
     });
     store.on_open_page(|screen| {
-        with(|c| c.navigate(screen));
+        with(|c| c.open_page(screen));
     });
     store.on_open_tab(|screen| {
         with(|c| c.open_tab(screen));
@@ -831,6 +831,7 @@ impl Controller {
         let store = app.global::<Store>();
         store.set_screen(screen);
         store.set_top_level(self.top_level());
+        store.set_menu_page(self.nav.len() > self.menu_depth());
         store.set_menu_open(false);
         store.set_drawer_open(false);
         if screen == Screen::Project {
@@ -891,6 +892,38 @@ impl Controller {
             [Screen::List, tab] => Self::is_tab(*tab),
             _ => false,
         }
+    }
+
+    /// A page of the menu (the drawer or the expanded rail).
+    fn is_menu_page(screen: Screen) -> bool {
+        matches!(
+            screen,
+            Screen::Abbreviations
+                | Screen::Settings
+                | Screen::About
+                | Screen::Changelog
+                | Screen::Donate
+        )
+    }
+
+    /// The depth of `nav` without a page of the menu opened from a main area and its sub-pages; all of `nav`
+    /// if there is none (e.g. the abbreviations from the PDF view).
+    fn menu_depth(&self) -> usize {
+        let tabs = self.nav.iter().take_while(|s| Self::is_tab(**s)).count();
+        match self.nav.get(tabs) {
+            Some(page) if Self::is_menu_page(*page) => tabs,
+            _ => self.nav.len(),
+        }
+    }
+
+    /// Opens a page of the menu or a sub-page. The rail stays beside them, so another page of the menu takes the
+    /// place of the one shown: Back returns to the main area.
+    fn open_page(&mut self, screen: Screen) {
+        if Self::is_menu_page(screen) && screen != self.screen() {
+            self.nav.truncate(self.menu_depth());
+            self.app().global::<Store>().set_search_open(false);
+        }
+        self.navigate(screen);
     }
 
     /// Switches to a main area from the navigation bar. Back from there returns to the project list. Its

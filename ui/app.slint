@@ -37,7 +37,7 @@ component DrawerItem inherits Rectangle {
     in property <string> text;
     // Leaves the app (e.g. opens the browser): an icon at the end says so.
     in property <bool> external;
-    // The tab shown now (the destinations of the expanded rail), on a pill like in the navigation bar.
+    // The tab or page shown now (the destinations of the expanded rail), on a pill like in the navigation bar.
     in property <bool> selected;
     callback clicked();
 
@@ -102,24 +102,27 @@ component DrawerDivider inherits Rectangle {
 // The pages of the drawer and of the expanded rail: glossary and settings, then the info pages.
 component DrawerPages inherits VerticalLayout {
     DrawerItem {
-        icon: @image-url("icons/book.svg");
+        icon: self.selected ? @image-url("icons/book-filled.svg") : @image-url("icons/book.svg");
         text: @tr("Glossary");
+        selected: Store.menu-page && Store.screen == Screen.abbreviations;
         clicked => { Store.open-page(Screen.abbreviations); }
     }
     DrawerItem {
-        icon: @image-url("icons/settings.svg");
+        icon: self.selected ? @image-url("icons/settings-filled.svg") : @image-url("icons/settings.svg");
         text: @tr("Settings");
+        selected: Store.menu-page && (Store.screen == Screen.settings || Store.screen == Screen.backup);
         // Rust closes the drawer, and opens it again on Back.
         clicked => { Store.open-settings(); }
     }
     DrawerDivider { }
     for page in [
-        { icon: @image-url("icons/info.svg"), text: @tr("About Flausch"), screen: Screen.about },
-        { icon: @image-url("icons/history.svg"), text: @tr("Changelog"), screen: Screen.changelog },
-        { icon: @image-url("icons/heart-outline.svg"), text: @tr("Donate"), screen: Screen.donate },
+        { icon: @image-url("icons/info.svg"), selected-icon: @image-url("icons/info-filled.svg"), text: @tr("About Flausch"), screen: Screen.about },
+        { icon: @image-url("icons/history.svg"), selected-icon: @image-url("icons/history.svg"), text: @tr("Changelog"), screen: Screen.changelog },
+        { icon: @image-url("icons/heart-outline.svg"), selected-icon: @image-url("icons/heart.svg"), text: @tr("Donate"), screen: Screen.donate },
     ]: DrawerItem {
-        icon: page.icon;
+        icon: self.selected ? page.selected-icon : page.icon;
         text: page.text;
+        selected: Store.menu-page && Store.screen == page.screen;
         clicked => { Store.open-page(page.screen); }
     }
     DrawerItem {
@@ -189,7 +192,8 @@ component Drawer inherits Rectangle {
 // followed by the pages of the drawer. It stays expanded until ⇤ collapses it.
 component MainRail inherits Rectangle {
     property <bool> expanded: Adaptive.rail-expanded;
-    property <int> tab: Store.screen == Screen.patterns ? 1 : Store.screen == Screen.stash || Store.screen == Screen.hooks ? 2 : 0;
+    // None on a page of the menu.
+    property <int> tab: Store.menu-page ? -1 : Store.screen == Screen.patterns ? 1 : Store.screen == Screen.stash || Store.screen == Screen.hooks ? 2 : 0;
     property <[NavItem]> items: [
         { icon: @image-url("icons/projects.svg"), selected-icon: @image-url("icons/projects-filled.svg"), text: @tr("Projects"), motion: NavMotion.wiggle },
         { icon: @image-url("icons/patterns.svg"), selected-icon: @image-url("icons/patterns-filled.svg"), text: @tr("Patterns"), motion: NavMotion.grow },
@@ -908,7 +912,7 @@ export component App inherits MaterialWindow {
             height: root.height - root.safe-area-insets.top - root.safe-area-insets.bottom;
 
             HorizontalLayout {
-                if Store.top-level && root.rail: MainRail { }
+                if (Store.top-level || Store.menu-page) && root.rail: MainRail { }
                 VerticalLayout {
                     Rectangle {
                         vertical-stretch: 1;

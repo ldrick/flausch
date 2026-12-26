@@ -838,7 +838,8 @@ export global Keyboard {
     in-out property <length> height;
 }
 
-// Top bar with an optional back button, a title and trailing actions as children.
+// Top bar with a back button, a title and trailing actions as children. Without Back (a page of the menu beside the
+// rail) the title is centered like on the main areas.
 export component TopBar inherits HorizontalLayout {
     in property <string> title;
     in property <bool> show-back: true;
@@ -846,7 +847,7 @@ export component TopBar inherits HorizontalLayout {
 
     height: MaterialStyleMetrics.size_64;
     padding-left: root.show-back ? MaterialStyleMetrics.padding_4 : Theme.padding;
-    padding-right: MaterialStyleMetrics.padding_8;
+    padding-right: root.show-back ? MaterialStyleMetrics.padding_8 : Theme.padding;
     spacing: MaterialStyleMetrics.spacing_4;
 
     if root.show-back: VerticalLayout {
@@ -865,6 +866,7 @@ export component TopBar inherits HorizontalLayout {
             text: root.title;
             color: MaterialPalette.on_surface;
             font-size: MaterialTypography.title_large.font_size;
+            horizontal-alignment: root.show-back ? left : center;
             overflow: elide;
         }
     }

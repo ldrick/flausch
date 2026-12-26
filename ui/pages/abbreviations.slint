@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store } from "../store.slint";
-import { Card, Divider, MainTopBar } from "../components.slint";
+import { Adaptive, Card, Divider, MainTopBar } from "../components.slint";
 import { MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
 // One language in a row: the abbreviation in bold, the word below it unless it is the same.
@@ -43,6 +43,8 @@ export component AbbreviationsPage inherits Rectangle {
     VerticalLayout {
         MainTopBar {
             search-open <=> Store.search-open;
+            // In the rail's place there is neither ☰ nor Back.
+            show-menu: Store.menu-page && Adaptive.rail;
             title: @tr("Glossary");
             placeholder: @tr("Search abbreviations");
             text <=> Store.abbreviation-query;

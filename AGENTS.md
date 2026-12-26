@@ -411,7 +411,10 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   Compose's `WideNavigationRail`: 96 px, tabs at the top below its header) has ☰ in its header instead of the top
   bar (`Adaptive.rail`); it expands the rail to 280 px beside the content (`Adaptive.rail-expanded`, not modal):
   ⇤, the tabs with their labels at the same height, then the drawer's pages (`DrawerPages`, shared with the
-  drawer). It stays expanded on other tabs until ⇤; wide windows have no drawer (`App.drawer-to-rail`). From 840 px the project screen shows two columns that scroll on their own: `ProjectMain` (pattern,
+  drawer). It stays expanded on other tabs until ⇤; wide windows have no drawer (`App.drawer-to-rail`). The rail
+  also stays beside the menu's pages and their sub-pages (`Store.menu-page`, `Controller::menu_depth`; glossary, settings, about …): no tab is
+  selected then, the page is marked in the expanded rail and has no Back and a centered title like the tabs (sub-pages like the backup have Back), and another
+  one takes its place (`Controller::open_page`), so Back returns to the tab. From 840 px the project screen shows two columns that scroll on their own: `ProjectMain` (pattern,
   time, photos) and `ProjectMore` (parts, yarn & hooks, notes). The PDF view puts the large counter beside the page
   in landscape, in the screen's color; on a tablet it is 360 px wide and as large as on the part screen, and the top bar
   spans both (`PdfPage.tablet`), on a phone it takes the whole height. Tests that check where the navigation bar is set a phone size (the test window is wider).
