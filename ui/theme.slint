@@ -1,6 +1,5 @@
 import { Palette } from "std-widgets.slint";
 import { MaterialAnimations, MaterialPalette, MaterialSchemes, MaterialStyleMetrics, MaterialTypography } from "@material";
-import "fonts/Montez-Regular.ttf";
 
 export enum Appearance { system, light, dark }
 
@@ -22,7 +21,6 @@ export global Theme {
     out property <color> text: MaterialPalette.on_surface;
     out property <color> text-muted: MaterialPalette.on_surface_variant;
     out property <color> accent: MaterialPalette.primary;
-    out property <color> accent-pressed: MaterialPalette.primary;
     // Soft (tonal) fills for buttons, badges and selections, with on-accent-soft on top.
     out property <color> accent-soft: MaterialPalette.primary_container;
     out property <color> accent-soft-pressed: MaterialPalette.primary_container.mix(MaterialPalette.on_primary_container, 0.88);
@@ -31,21 +29,15 @@ export global Theme {
     // Frame around the element TalkBack has focused; has to stand out on every surface.
     out property <color> a11y-focus: dark ? #ffd54f : #1a5fd0;
     out property <color> on-accent: MaterialPalette.on_primary;
-    out property <color> selection: MaterialPalette.primary;
     out property <brush> progress-fill: dark
         ? @linear-gradient(90deg, #91bff3, #f4a8d7 75%, #efd189)
         : @linear-gradient(90deg, #4d86c4, #c75ba7 75%, #ad8020);
     // The heart in "Made with love in the Black Forest".
     out property <color> heart: MaterialPalette.error;
     out property <color> scrim: MaterialPalette.background_modal;
-    // Material separates layers by tone, not by shadows.
-    out property <color> shadow: transparent;
-    out property <length> shadow-offset: 0;
-    out property <length> shadow-offset-small: 0;
 
     out property <length> radius-small: MaterialStyleMetrics.border_radius_8;
     out property <length> radius: MaterialStyleMetrics.border_radius_12;
-    out property <length> radius-large: MaterialStyleMetrics.border_radius_28;
     out property <length> spacing: MaterialStyleMetrics.spacing_12;
     out property <length> padding: MaterialStyleMetrics.padding_16;
     out property <length> touch: MaterialStyleMetrics.size_48;
@@ -61,12 +53,7 @@ export global Theme {
     out property <length> font-small: MaterialTypography.body_medium.font_size;
     out property <length> font-body: MaterialTypography.body_large.font_size;
     out property <length> font-title: MaterialTypography.title_large.font_size;
-    out property <length> font-headline: MaterialTypography.headline_medium.font_size;
     out property <length> font-counter: 112px;
-    // The wordmark "Flausch" is set in Montez (ui/fonts, Apache 2.0); the icons come from tools/logo.py.
-    out property <string> font-logo: "Montez";
-
-    out property <duration> animation: MaterialAnimations.standard_accelerate_duration;
 
     // Motion. False when Android's "Remove animations" is on (set from Rust on start and resume); every duration
     // goes through `anim`, so everything then jumps straight to its end state.

@@ -131,8 +131,6 @@ export component PillButton inherits HorizontalLayout {
     in property <bool> has-icon: false;
     in property <ButtonKind> kind: ButtonKind.primary;
     in property <bool> enabled: true;
-    // Unused; Material buttons have one size.
-    in property <bool> small;
     callback clicked();
 
     horizontal-stretch: 0;
@@ -964,7 +962,6 @@ export component Sheet inherits Rectangle {
                 if root.confirm-text != "": VerticalLayout {
                     alignment: center;
                     PillButton {
-                        small: true;
                         text: root.confirm-text;
                         enabled: root.confirm-enabled;
                         clicked => { root.confirm(); }

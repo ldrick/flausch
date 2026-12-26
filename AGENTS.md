@@ -86,7 +86,7 @@ slint-project.json    edition (1.19), main file and the "@material" library; rea
 ui/
   app.slint           root window App: page switch, sheets, notice, Back key, safe-area insets
   store.slint         Store global = the Rust↔UI contract (state properties, enums, structs, callbacks)
-  theme.slint         Theme global (maps onto MaterialPalette), FlauschScheme (the Material color scheme), fonts
+  theme.slint         Theme global (maps onto MaterialPalette), FlauschScheme (the Material color scheme), font sizes
   components.slint    shared widgets (Card, PillButton, IconButton, ExtendedFab, TopBar, Sheet, TopMenu, MenuChip, Field, Segmented, Switch, DeleteQuestion, Divider, TimeField, TimerChip…)
   material/           Slint Material Components (MIT), vendored unchanged, imported as "@material" (slint-project.json): the
                       `ui-libraries/material/src` folder of the Slint tag we use (v1.19.1); Dependabot doesn't
@@ -96,11 +96,11 @@ ui/
                       patterns (the pattern library, a pattern's page, the picker of the new project form),
                       abbreviations, stash (yarn stash, the page of a yarn line and their forms), hooks (crochet hooks and their form)
   icons/              SVG icons: Material Symbols Rounded, yarn and needle from Tabler (sources in icons/LICENSE.md)
-  fonts/              Montez (Apache 2.0) for the wordmark "Flausch"
+  fonts/              Montez (Apache 2.0) for the wordmark "Flausch"; used by tools/ and the website, not by the app itself
 tools/release.py      prepares a release (version bump, CHANGELOG.md, F-Droid changelogs) and prints release notes
 tools/logo.py         generates logo/flausch.svg (README) and the monochrome launcher icon from the Montez outlines – never edit those by hand (needs fonttools)
 tools/knit.py         renders the launcher and store icons: "Flausch" embroidered in gradient yarn on bulging white knit (needs numpy, scipy, pillow)
-logo/                 the wordmark SVG; logo/cat/ keeps the old cat logo (ball of yarn with cat ears) and its generators
+logo/                 the wordmark SVG
 fastlane/metadata/    F-Droid store texts, icon, screenshots (en-US, de-DE; phone and tenInchScreenshots)
 website/              ldrick.github.io/flausch: static HTML (English, de/), deployed by pages.yml via `make site`;
                       style.css repeats the Theme colors, change them together
@@ -394,7 +394,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   opens its form on a tap, and the trash in the form asks inline in the form. The part's form (✎ on the project
   page) deletes too, so a part can go without becoming the active one.
 - Logo: the wordmark "Flausch" in Montez, no picture. In Slint use `Wordmark` for the blue-pink-yellow gradient;
-  it shows the generated `logo/flausch.svg`. `theme.slint` imports the font. The About
+  it shows the generated `logo/flausch.svg`. The app doesn't load the font itself. The About
   page credits the font (Apache 2.0). If the pink changes, update `PINK` in `tools/logo.py` and run it. The
   launcher and store icons embroider the wordmark in blue, pink and yellow yarn on bulging white knitted fabric
   (`tools/knit.py`).
