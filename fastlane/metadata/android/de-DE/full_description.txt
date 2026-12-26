@@ -31,6 +31,7 @@
 <li>Garn und Nadeln pro Projekt; das Garn wird aus dem Vorrat verplant (in Knäueln, Gramm oder Unzen) und geht ab, wenn das Projekt fertig ist</li>
 <li>Alle Daten als ZIP-Datei sichern und wiederherstellen, z. B. beim Handywechsel</li>
 <li>Hell und dunkel, Deutsch und Englisch, funktioniert mit TalkBack</li>
+<li>Auch fürs Tablet: eine Navigationsleiste am Rand, das Projekt in zwei Spalten und der Zähler im Querformat neben der Anleitung</li>
 </ul>
 
 <p><b>Privat</b>: kein Konto, keine Werbung, kein Tracking, keine Internet-Berechtigung. Deine Daten bleiben auf deinem Gerät (nur die Gerätesicherung von Android kann sie mitsichern, wenn du sie eingeschaltet hast).</p>

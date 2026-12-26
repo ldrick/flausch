@@ -1,5 +1,5 @@
-import { MaterialPalette, MaterialStyleMetrics, MaterialText, MaterialTypography, SmallAppBar } from "@material";
-import { ButtonKind, DeleteQuestion, Icon, PillButton, Segmented, StateLayer, Switch } from "../components.slint";
+import { MaterialPalette, MaterialStyleMetrics, MaterialText, MaterialTypography } from "@material";
+import { Adaptive, ButtonKind, DeleteQuestion, Icon, PillButton, Segmented, StateLayer, Switch, TopBar } from "../components.slint";
 import { Theme, Appearance, LineColor } from "../theme.slint";
 import { Store, DialogKind, Language, Screen } from "../store.slint";
 
@@ -150,10 +150,9 @@ component Group inherits VerticalLayout {
     @children
 }
 
-// The top bar of a sub-page: Back and a title.
-export component PageBar inherits SmallAppBar {
-    leading-button: { icon: @image-url("../icons/back.svg"), tooltip: @tr("Back"), enabled: true };
-    leading-button-clicked => { Store.back(); }
+// The top bar of a page: Back and a title.
+export component PageBar inherits TopBar {
+    back => { Store.back(); }
 }
 
 // Only real settings live here; reference and info pages are in the menu of the project list. Groups
@@ -161,6 +160,7 @@ export component PageBar inherits SmallAppBar {
 export component SettingsPage inherits Rectangle {
     VerticalLayout {
         PageBar {
+            show-back: !Adaptive.rail;
             title: @tr("Settings");
         }
 

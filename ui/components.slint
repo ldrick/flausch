@@ -800,18 +800,24 @@ export component TopMenu inherits TouchArea {
 // last (`Store.materials-tab`).
 export component MaterialsTabs inherits VerticalLayout {
     vertical-stretch: 0;
-    TabBar {
-        items: [
-            { text: @tr("Yarn"), icon: @image-url("icons/yarn.svg"), selected-icon: @image-url("icons/yarn-filled.svg") },
-            { text: @tr("Hooks"), icon: @image-url("icons/hook.svg"), selected-icon: @image-url("icons/hook-filled.svg") },
-        ];
-        // Without it, the bar takes a share of the free space on a short list.
-        vertical-stretch: 0;
-        // Each page has its own bar, so it never changes while it is shown.
-        current-index: Store.screen == Screen.hooks ? 1 : 0;
-        index-changed(index) => {
-            Store.materials-tab = index == 1 ? Screen.hooks : Screen.stash;
-            Store.open-tab(Store.materials-tab);
+    HorizontalLayout {
+        alignment: center;
+
+        TabBar {
+            // Not stretched over a tablet's whole width.
+            width: min(root.width, Theme.column);
+            items: [
+                { text: @tr("Yarn"), icon: @image-url("icons/yarn.svg"), selected-icon: @image-url("icons/yarn-filled.svg") },
+                { text: @tr("Hooks"), icon: @image-url("icons/hook.svg"), selected-icon: @image-url("icons/hook-filled.svg") },
+            ];
+            // Without it, the bar takes a share of the free space on a short list.
+            vertical-stretch: 0;
+            // Each page has its own bar, so it never changes while it is shown.
+            current-index: Store.screen == Screen.hooks ? 1 : 0;
+            index-changed(index) => {
+                Store.materials-tab = index == 1 ? Screen.hooks : Screen.stash;
+                Store.open-tab(Store.materials-tab);
+            }
         }
     }
     Rectangle {
@@ -821,11 +827,19 @@ export component MaterialsTabs inherits VerticalLayout {
 }
 
 // Height of the on-screen keyboard in window coordinates, 0 if hidden. Set by `App`.
+// The window is wide and high enough for a navigation rail (set by `App`): ☰ then sits in the rail, not in the top
+// bar, and expands it.
+export global Adaptive {
+    in-out property <bool> rail;
+    in-out property <bool> rail-expanded;
+}
+
 export global Keyboard {
     in-out property <length> height;
 }
 
-// Top bar with an optional back button, a title and trailing actions as children.
+// Top bar with a back button, a title and trailing actions as children. Without Back (a page of the menu beside the
+// rail) the title is centered like on the main areas.
 export component TopBar inherits HorizontalLayout {
     in property <string> title;
     in property <bool> show-back: true;
@@ -833,7 +847,7 @@ export component TopBar inherits HorizontalLayout {
 
     height: MaterialStyleMetrics.size_64;
     padding-left: root.show-back ? MaterialStyleMetrics.padding_4 : Theme.padding;
-    padding-right: MaterialStyleMetrics.padding_8;
+    padding-right: root.show-back ? MaterialStyleMetrics.padding_8 : Theme.padding;
     spacing: MaterialStyleMetrics.spacing_4;
 
     if root.show-back: VerticalLayout {
@@ -852,6 +866,7 @@ export component TopBar inherits HorizontalLayout {
             text: root.title;
             color: MaterialPalette.on_surface;
             font-size: MaterialTypography.title_large.font_size;
+            horizontal-alignment: root.show-back ? left : center;
             overflow: elide;
         }
     }
@@ -870,13 +885,23 @@ export component Sheet inherits Rectangle {
     // Distance from the sheet's bottom edge to the bottom of the window (the navigation bar), which the
     // keyboard covers, too.
     in property <length> bottom-inset;
-    // Visible height for the fields.
-    out property <length> body-height: body.height - 2 * Theme.padding;
+    // Visible height for the fields; in a dialog a fixed one, as the dialog grows with its fields.
+    out property <length> body-height: root.dialog ? 240px : root.free-height - MaterialStyleMetrics.size_64 - 2 * Theme.padding;
     callback cancel();
     callback confirm();
     callback delete();
 
-    background: Theme.background;
+    // Material 3: full-screen dialogs only on phones; wide windows (as for the navigation rail) get a basic dialog,
+    // centered over a scrim, at most 560 px wide, with its actions at the bottom.
+    property <bool> dialog: Adaptive.rail;
+    // What the keyboard leaves of the window.
+    property <length> free-height: root.height - max(0, Keyboard.height - root.bottom-inset);
+    property <length> header-height: MaterialStyleMetrics.size_64;
+    property <length> footer-height: root.dialog ? MaterialStyleMetrics.size_80 : 0;
+    // Where the fields are scrolled (Material 3): something above the top, or more below.
+    property <bool> scrolled: body.content-y < -1px;
+    property <bool> more-below: body.content-y > body.height - fields.preferred-height + 1px;
+
     // The TalkBack bridge (src/a11y.rs) only exposes what lies inside the sheet.
     accessible-role: groupbox;
     accessible-id: "dialog";
@@ -885,61 +910,159 @@ export component Sheet inherits Rectangle {
     property <float> shown;
     animate shown { duration: Theme.anim(Theme.enter-duration); easing: MaterialAnimations.emphasized_easing; }
     init => { self.shown = 1; }
-    y: (1 - self.shown) * 48px;
-    opacity: self.shown;
 
-    // Swallow taps so they don't reach the page below.
+    // Also under the status and navigation bars, outside the safe area the sheet lies in.
+    if root.dialog: Rectangle {
+        x: -200px;
+        y: -200px;
+        width: root.width + 400px;
+        height: root.height + 400px;
+        background: Theme.scrim;
+        opacity: root.shown;
+    }
+    // Swallow taps so they don't reach the page below. A tap on the scrim doesn't close a form: nothing typed gets
+    // lost by accident.
     TouchArea { }
 
-    VerticalLayout {
-        TopBar {
-            title: root.title;
-            padding-right: 16px;
-            back => { root.cancel(); }
+    card := Rectangle {
+        width: root.dialog ? min(560px, root.width - 2 * MaterialStyleMetrics.padding_24) : root.width;
+        height: root.dialog
+            ? min(root.free-height - 2 * MaterialStyleMetrics.padding_24, root.header-height + fields.preferred-height + root.footer-height)
+            : root.height;
+        x: (root.width - self.width) / 2;
+        y: (root.dialog ? (root.free-height - self.height) / 2 : 0) + (1 - root.shown) * 48px;
+        opacity: root.shown;
+        background: root.dialog ? MaterialPalette.surface_container_high : Theme.background;
+        border-radius: root.dialog ? MaterialStyleMetrics.border_radius_28 : 0;
+        clip: root.dialog;
 
-            if root.delete-label != "": VerticalLayout {
-                alignment: center;
-                IconButton {
-                    icon: @image-url("icons/trash.svg");
-                    label: root.delete-label;
-                    clicked => { root.delete(); }
+        // Swallow taps on the dialog.
+        TouchArea { }
+
+        // On a phone the top bar takes a darker tone once the fields scroll under it, up under the status bar.
+        if !root.dialog: Rectangle {
+            y: -200px;
+            height: MaterialStyleMetrics.size_64 + 200px;
+            background: root.scrolled ? MaterialPalette.surface_container : Theme.background;
+            animate background { duration: Theme.anim(150ms); }
+        }
+
+        VerticalLayout {
+            if !root.dialog: TopBar {
+                title: root.title;
+                padding-right: 16px;
+                back => { root.cancel(); }
+
+                if root.delete-label != "": VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: @image-url("icons/trash.svg");
+                        label: root.delete-label;
+                        clicked => { root.delete(); }
+                    }
+                }
+                if root.confirm-text != "": VerticalLayout {
+                    alignment: center;
+                    PillButton {
+                        small: true;
+                        text: root.confirm-text;
+                        enabled: root.confirm-enabled;
+                        clicked => { root.confirm(); }
+                    }
                 }
             }
-            if root.confirm-text != "": VerticalLayout {
-                alignment: center;
-                PillButton {
-                    small: true;
-                    text: root.confirm-text;
-                    enabled: root.confirm-enabled;
-                    clicked => { root.confirm(); }
+            if root.dialog: HorizontalLayout {
+                height: root.header-height;
+                padding-left: MaterialStyleMetrics.padding_24;
+                padding-right: root.delete-label != "" ? MaterialStyleMetrics.padding_12 : MaterialStyleMetrics.padding_24;
+                padding-top: MaterialStyleMetrics.padding_16;
+                spacing: MaterialStyleMetrics.spacing_8;
+
+                Text {
+                    text: root.title;
+                    color: MaterialPalette.on_surface;
+                    font-size: MaterialTypography.headline_small.font_size;
+                    font-weight: MaterialTypography.headline_small.font_weight;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                if root.delete-label != "": VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: @image-url("icons/trash.svg");
+                        label: root.delete-label;
+                        clicked => { root.delete(); }
+                    }
+                }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+
+                body := Flickable {
+                    y: 0;
+                    height: root.dialog ? parent.height : parent.height - max(0, Keyboard.height - root.bottom-inset);
+                    content-height: max(self.height, fields.preferred-height);
+                    interactive: fields.preferred-height > self.height;
+                    // Android's text handles float above the app, so nothing here covers them.
+                    changed content-y => {
+                        Store.clip-text-handles(round(self.absolute-position.y / 1phx), round((self.absolute-position.y + self.height) / 1phx));
+                    }
+
+                    fields := VerticalLayout {
+                        // Narrow enough to read in landscape and on tablets.
+                        width: root.dialog ? parent.width : min(parent.width, Theme.column);
+                        x: (parent.width - self.width) / 2;
+                        padding: Theme.padding;
+                        padding-left: root.dialog ? MaterialStyleMetrics.padding_24 : Theme.padding;
+                        padding-right: self.padding-left;
+                        spacing: 16px;
+                        alignment: start;
+                        @children
+                    }
+                }
+            }
+
+            if root.dialog: HorizontalLayout {
+                height: root.footer-height;
+                padding-left: MaterialStyleMetrics.padding_24;
+                padding-right: MaterialStyleMetrics.padding_24;
+                spacing: MaterialStyleMetrics.spacing_8;
+                alignment: end;
+
+                VerticalLayout {
+                    alignment: center;
+                    PillButton {
+                        kind: ButtonKind.quiet;
+                        text: @tr("Cancel");
+                        clicked => { root.cancel(); }
+                    }
+                }
+                if root.confirm-text != "": VerticalLayout {
+                    alignment: center;
+                    PillButton {
+                        text: root.confirm-text;
+                        enabled: root.confirm-enabled;
+                        clicked => { root.confirm(); }
+                    }
                 }
             }
         }
-
-        Rectangle {
-            vertical-stretch: 1;
-
-            body := Flickable {
-                y: 0;
-                height: parent.height - max(0, Keyboard.height - root.bottom-inset);
-                content-height: max(self.height, fields.preferred-height);
-                interactive: fields.preferred-height > self.height;
-
-                fields := VerticalLayout {
-                    // Narrow enough to read in landscape.
-                    width: min(parent.width, 600px);
-                    x: (parent.width - self.width) / 2;
-                    padding: Theme.padding;
-                    spacing: 16px;
-                    alignment: start;
-                    @children
-                }
-            }
+        // In a dialog, lines below the title and above the buttons show that the fields scroll there.
+        if root.dialog && root.scrolled: Rectangle {
+            y: root.header-height;
+            height: 1px;
+            background: MaterialPalette.outline_variant;
+        }
+        if root.dialog && root.more-below: Rectangle {
+            y: parent.height - root.footer-height - 1px;
+            height: 1px;
+            background: MaterialPalette.outline_variant;
         }
     }
 }
 
-// Small heading above a group of rows.
 export component SectionTitle inherits Text {
     color: MaterialPalette.primary;
     font-size: MaterialTypography.title_small.font_size;
@@ -1320,6 +1443,18 @@ export global ListMetrics {
     // The width of the leading element (cover or tile), so the titles of all lists line up.
     out property <length> leading: 54px;
     out property <length> card-height: 96px;
+    // On wide screens the cards of a list fill a grid (Material 3 "feed"): as many columns as fit, each at least
+    // this wide.
+    out property <length> min-card: 320px;
+
+    // How many columns of cards fit in `width`.
+    public pure function columns(width: length) -> int {
+        max(1, floor((width + Theme.spacing) / (root.min-card + Theme.spacing)))
+    }
+    // The width of a card in `columns` columns over `width`.
+    public pure function card-width(width: length, columns: int) -> length {
+        (width - (columns - 1) * Theme.spacing) / columns
+    }
 }
 
 // The leading element of a list card: a tonal tile with an icon, or with its children (e.g. a size).
@@ -1416,6 +1551,8 @@ export component MainTopBar inherits Rectangle {
     in property <bool> has-menu;
     // ☰ on the left; else Back, e.g. on a page further in or on the pattern picker.
     in property <bool> show-menu: Store.top-level;
+    // What the bar lies on (the search covers it in this color), e.g. a dialog.
+    in property <color> surface: Theme.background;
     // The search field covers the bar; the main areas share `Store.search-open`.
     in-out property <bool> search-open;
     callback edited();
@@ -1462,7 +1599,7 @@ export component MainTopBar inherits Rectangle {
 
             VerticalLayout {
                 alignment: center;
-                if root.show-menu: IconButton {
+                if root.show-menu && !Adaptive.rail: IconButton {
                     icon: @image-url("icons/menu.svg");
                     label: @tr("Menu");
                     clicked => { Store.drawer-open = true; }
@@ -1512,7 +1649,7 @@ export component MainTopBar inherits Rectangle {
             y: -parent.y;
             width: root.width;
             height: root.height;
-            background: Theme.background;
+            background: root.surface;
 
             SearchPill {
                 x: 16px;
@@ -1540,8 +1677,9 @@ export struct NavItem {
     motion: NavMotion,
 }
 
-// A tab of `NavBar`: the outlined icon, or the filled one on a pill when selected (Material 3).
-component NavTab inherits Rectangle {
+// A tab of `NavBar` and of the collapsed rail: the outlined icon, or the filled one on a pill when selected
+// (Material 3).
+export component NavTab inherits Rectangle {
     in property <NavItem> item;
     in property <int> index;
     in property <bool> selected;
@@ -1670,7 +1808,6 @@ export component NavBar inherits Rectangle {
     }
 }
 
-// Asks before deleting, inline in a form or page instead of in a dialog.
 export component DeleteQuestion inherits Card {
     in property <string> text;
     in property <string> confirm-text: @tr("Delete"); // or e.g. "Remove", "Reset"; the other button keeps things

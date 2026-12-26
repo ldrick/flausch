@@ -460,6 +460,57 @@ public class FlauschHelper {
         }
     }
 
+    // The visible part of the form that scrolled last, from top to bottom of the window.
+    private int mClipTop;
+    private int mClipBottom;
+    private final Runnable mClipHandles = new Runnable() {
+        @Override
+        public void run() {
+            clipTextHandlesNow();
+        }
+    };
+
+    /**
+     * Hides the text handles if the cursor scrolled out of the visible part of a form, like Android's own text
+     * fields. The handles are popup windows above the app, and Slint only hides them when the cursor leaves its own
+     * field, not when the form scrolls the field away.
+     */
+    public void clipTextHandles(final int top, final int bottom) {
+        mActivity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                mClipTop = top;
+                mClipBottom = bottom;
+                clipTextHandlesNow();
+                // Slint moves the handles with the next frame: check again where they ended up.
+                mHandler.removeCallbacks(mClipHandles);
+                mHandler.postDelayed(mClipHandles, 50);
+            }
+        });
+    }
+
+    private void clipTextHandlesNow() {
+        try {
+            View input = findView(mActivity.getWindow().getDecorView(), "SlintInputView");
+            if (input == null) {
+                return;
+            }
+            for (String name : new String[] {"mCursorHandle", "mLeftHandle", "mRightHandle"}) {
+                Object handle = field(input.getClass(), input, name);
+                if (handle == null || !((PopupWindow) field(handle.getClass(), handle, "mPopupWindow")).isShowing()) {
+                    continue;
+                }
+                int y = (Integer) field(handle.getClass(), handle, "mCursorY");
+                if (y < mClipTop || y > mClipBottom) {
+                    hideTextHandlesNow();
+                    return;
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Log.w("flausch", "cannot clip the text handles", e);
+        }
+    }
+
     // Android hides the cursor handle (the drop below the cursor) after a few seconds without input; Slint keeps
     // it until the next key. Every HANDLE_POLL_MS while the app is in front, this checks whether the cursor handle
     // shows and the text and cursor stayed the same, and hides it after HANDLE_TIMEOUT_MS.

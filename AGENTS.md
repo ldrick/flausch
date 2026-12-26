@@ -101,7 +101,7 @@ tools/release.py      prepares a release (version bump, CHANGELOG.md, F-Droid ch
 tools/logo.py         generates logo/flausch.svg (README) and the monochrome launcher icon from the Montez outlines – never edit those by hand (needs fonttools)
 tools/knit.py         renders the launcher and store icons: "Flausch" embroidered in gradient yarn on bulging white knit (needs numpy, scipy, pillow)
 logo/                 the wordmark SVG; logo/cat/ keeps the old cat logo (ball of yarn with cat ears) and its generators
-fastlane/metadata/    F-Droid store texts, icon, screenshots (en-US, de-DE)
+fastlane/metadata/    F-Droid store texts, icon, screenshots (en-US, de-DE; phone and tenInchScreenshots)
 website/              ldrick.github.io/flausch: static HTML (English, de/), deployed by pages.yml via `make site`;
                       style.css repeats the Theme colors, change them together
 fdroid/               F-Droid recipe and release steps (fdroid/README.md)
@@ -351,7 +351,11 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   say so) and usable with one hand (large touch targets, little text, nothing resets by accident). Open tasks
   live in GitHub Issues, grouped by milestone.
 - No new modals: on a phone they collide with the keyboard and landscape. New screens and forms are full-screen
-  pages (`Sheet` for input) or inline controls; there are no dialog windows. A short question is asked inline
+  pages (`Sheet` for input) or inline controls; there are no dialog windows of their own. Only on wide windows
+  (`Adaptive.rail`) does `Sheet` turn itself into a Material 3 basic dialog (M3: full-screen dialogs are for compact
+  windows only): centered over a scrim, at most 560 px wide, title at the top, Cancel and the confirm button at the
+  bottom, above the keyboard; `PatternPicker` does the same over it. Scrolled fields show it as M3 asks: in the
+  dialog a line below the title (scrolled) and above the buttons (more below), on a phone a darker top bar. A short question is asked inline
   (`DeleteQuestion` with its own `confirm-text`, e.g. reset, remove pattern, restore backup), a choice is a menu
   (`TopMenu`, e.g. sort, pick part; `bottom` opens it upwards from a control near the bottom) or a sheet (folder
   picker, incoming PDF). Rust still sets `Store.dialog` for them, so Back closes them first.
@@ -395,7 +399,25 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   launcher and store icons embroider the wordmark in blue, pink and yellow yarn on bulging white knitted fabric
   (`tools/knit.py`).
 - Design window: Pixel 9a size, 412×924 logical px (1080×2424 at density 2.625). The AVD "flausch" uses the
-  `pixel_9a` profile.
+  `pixel_9a` profile, "flausch-tablet" the `pixel_tablet` one (1280×800 logical px).
+- Large screens (`Theme.column`, `rail-from`, `wide-from`, after Material 3's window size classes): The lists of the
+  main tabs (projects, patterns, yarn, hooks) and the photos fill a grid over the whole width (Material 3 "feed":
+  `ListMetrics.columns`/`card-width`, cards at least 320 px; `ProjectList` places its cards itself, so a dragged card
+  moves across and down within its status group, and folder cards take drops by x and y). `App` puts the other
+  pages in a centered column of at most 640 px (on a phone in landscape sheets keep to it, too; the Yarn/Hooks tabs as well);
+  the PDF view, the photo viewer and the project screen from 840 px on take the whole width (`App.full-width`). From 600 px wide and
+  480 px high the navigation bar becomes a rail at the left (`MainRail`, on the page's surface), like
+  Android's `NavigationSuiteScaffold`: a phone in landscape keeps the bar. The rail (`MainRail` in `app.slint`, like
+  Compose's `WideNavigationRail`: 96 px, tabs at the top below its header) has ☰ in its header instead of the top
+  bar (`Adaptive.rail`); it expands the rail to 280 px beside the content (`Adaptive.rail-expanded`, not modal):
+  ⇤, the tabs with their labels at the same height, then the drawer's pages (`DrawerPages`, shared with the
+  drawer). It stays expanded on other tabs until ⇤; wide windows have no drawer (`App.drawer-to-rail`). The rail
+  also stays beside the menu's pages and their sub-pages (`Store.menu-page`, `Controller::menu_depth`; glossary, settings, about …): no tab is
+  selected then, the page is marked in the expanded rail and has no Back and a centered title like the tabs (sub-pages like the backup have Back), and another
+  one takes its place (`Controller::open_page`), so Back returns to the tab. From 840 px the project screen shows two columns that scroll on their own: `ProjectMain` (pattern,
+  time, photos) and `ProjectMore` (parts, yarn & hooks, notes). The PDF view puts the large counter beside the page
+  in landscape, in the screen's color; on a tablet it is 360 px wide and as large as on the part screen, and the top bar
+  spans both (`PdfPage.tablet`), on a phone it takes the whole height. Tests that check where the navigation bar is set a phone size (the test window is wider).
 - `Rectangle` already has a (deprecated) `color` property, so name custom color properties differently
   (for example `tint`).
 - Layouts ignore `x`/`y`. To center a child vertically in a `HorizontalLayout`, wrap it in
@@ -439,7 +461,7 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
 - The status bar icon color follows `Theme.dark` (`Store.dark-changed` → `platform::set_dark_theme` →
   `FlauschHelper.setLightSystemBars`).
 - Text input (new project, rename, part, notes) happens on full-screen `Sheet`s (top bar with Back and a small
-  confirm pill), not in dialogs: a dialog doesn't fit above the keyboard in landscape. Pages and sheets are inset
+  confirm pill), not in dialogs: on a phone a dialog doesn't fit above the keyboard in landscape (only wide windows show a `Sheet` as one). Pages and sheets are inset
   by `safe-area-insets`. `App` copies the on-screen keyboard height into the `Keyboard` global, and a sheet's fields scroll above
   the keyboard (Slint keeps the focused field in view).
 - `Field.focus-input()` puts the cursor at the end instead of selecting everything: Gboard's Enter replaces a
@@ -450,7 +472,9 @@ lang/de/LC_MESSAGES/flausch.po   German translations (bundled at build time)
   sends the unchanged text through Slint's `SlintAndroidJavaHelper.updateText` (Slint then forgets the tap) and
   calls `SlintInputView.hideCursor()`, at once and again after 150 ms (Slint registers the field with the input
   method only after `init`). A watcher in `FlauschHelper` (every 500 ms while the app is in front) hides the cursor
-  handle after 4 s without a change, like Android. All of it goes through reflection: Slint's classes live in
+  handle after 4 s without a change, like Android. The handles are popup windows above the app, and Slint hides them
+  only when the cursor leaves its own field; so a `Sheet` that scrolls calls `Store.clip-text-handles`
+  (`FlauschHelper.clipTextHandles`), which hides them once the cursor leaves the visible fields. All of it goes through reflection: Slint's classes live in
   `dev.slint.android` since 1.19 (matched by simple name); check it after every Slint update.
 - Rust `stderr` shows up in logcat under the tag `RustStdoutStderr`. ANR traces:
   `adb shell dumpsys dropbox --print data_app_anr`.
@@ -495,7 +519,7 @@ Slint's Android backend has no accessibility support, so Flausch brings its own 
   `invoke_accessible_default_action`/`set_accessible_value`, the same labels TalkBack uses. New UI features
   should get a flow there; they need an `accessible-label` anyway. Call `settle()` after changes so `changed`
   handlers run and `if` elements appear. Elements scrolled out of view are
-  not found; enlarge the window (`app.window().set_size`) for long forms. Two Back presses within 300 ms count as one, so `go_back` waits.
+  not found; enlarge the window (`resize`) for long forms. Two Back presses within 300 ms count as one, so `go_back` waits.
 - The element tree API needs Slint debug info, so `build.rs` always enables it.
 - Never open a file dialog in tests (`pick_pdf`, `pick_photo`, `import_backup`, `export_backup`); feed
   `photo_picked` instead.

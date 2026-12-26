@@ -36,6 +36,7 @@ Row counter and pattern viewer for crocheting – simple, offline, free. *Flausc
 - Yarn and hooks per project; it is planned from the stash (in skeins, grams or ounces) and used up when the project is finished
 - Backup and restore of all data as a ZIP file, e.g. when you switch phones
 - Light and dark mode, English and German, works with TalkBack
+- Made for tablets, too: a navigation rail, the project in two columns and the counter beside the pattern in landscape
 
 Flausch runs on Android 10 and newer. Website: [ldrick.github.io/flausch](https://ldrick.github.io/flausch/).
 

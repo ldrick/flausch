@@ -36,6 +36,13 @@ fn settle() {
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1));
 }
 
+/// Sets the window size in logical pixels; settles, so the navigation bar or rail matches it.
+fn resize(app: &App, width: f32, height: f32) {
+    app.window()
+        .set_size(slint::LogicalSize::new(width, height));
+    settle();
+}
+
 fn find(app: &App, role: AccessibleRole, label: &str) -> Option<ElementHandle> {
     ElementHandle::find_by_accessible_label(app, label).find(|e| e.accessible_role() == Some(role))
 }
@@ -114,13 +121,20 @@ fn menu(app: &App, label: &str) {
             tap(app, label);
         }
         "Abbreviations" => {
-            tap(app, "Menu");
+            open_menu(app);
             tap(app, "Glossary");
         }
         _ => {
-            tap(app, "Menu");
+            open_menu(app);
             tap(app, label);
         }
+    }
+}
+
+/// Opens the drawer (☰), or expands the rail of a wide window unless it is expanded already.
+fn open_menu(app: &App) {
+    if exists(app, "Menu") || !exists(app, "Close menu") {
+        tap(app, "Menu");
     }
 }
 
@@ -221,7 +235,7 @@ fn reminders_show_at_their_rows() {
         settle();
     };
     let (app, dir) = fresh();
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    resize(&app, 412., 2000.);
     create_project(&app, "Bunny");
     tap(&app, "Add part");
     type_into(&app, "Name", "Head");
@@ -317,7 +331,7 @@ fn reminders_show_at_their_rows() {
 #[test]
 fn forms_keep_to_their_limits() {
     let (app, _dir) = fresh();
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    resize(&app, 412., 2000.);
     create_project(&app, "Bunny");
     tap(&app, "Add part");
     type_into(&app, "Name", "Leg");
@@ -409,7 +423,7 @@ fn progress_bar_reports_the_current_fraction() {
 #[test]
 fn status_and_notes() {
     let (app, dir) = fresh();
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    resize(&app, 412., 2000.);
     create_project(&app, "Bunny");
     set_status(&app, "Paused");
     assert_eq!(
@@ -424,7 +438,7 @@ fn status_and_notes() {
     assert!(exists(&app, "Edit notes"));
 
     let app = launch(dir.path());
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    resize(&app, 412., 2000.);
     settle();
     tap(&app, "Bunny (Paused)");
     assert_eq!(store(&app).get_current().notes, "4 mm hook");
@@ -458,8 +472,7 @@ fn a_new_project_starts_with_status_and_notes() {
 #[test]
 fn the_first_project_adds_its_pattern_on_the_way() {
     let (app, _dir) = fresh();
-    app.window()
-        .set_size(slint::LogicalSize::new(412.0, 1600.0));
+    resize(&app, 412.0, 1600.0);
     tap(&app, "New project");
     tap(&app, "Planned");
     // The library is empty, but takes a new pattern right there.
@@ -492,8 +505,7 @@ fn the_first_project_adds_its_pattern_on_the_way() {
 fn a_new_pattern_starts_with_its_parts() {
     let (app, _dir) = fresh();
     // Tall enough for the whole form: elements scrolled out of view can't be found.
-    app.window()
-        .set_size(slint::LogicalSize::new(412.0, 1600.0));
+    resize(&app, 412.0, 1600.0);
     tap(&app, "Patterns");
     tap(&app, "New pattern");
     type_into(&app, "Name", "Scarf");
@@ -817,11 +829,11 @@ fn the_list_can_be_sorted_by_name() {
 
 #[test]
 fn projects_can_be_moved_by_hand() {
+    use slint::LogicalPosition;
     use slint::platform::PointerEventButton;
-    use slint::{LogicalPosition, LogicalSize};
 
     let (app, dir) = fresh();
-    app.window().set_size(LogicalSize::new(412.0, 924.0));
+    resize(&app, 412.0, 924.0);
     // A planned project, so the groups get headers above the cards.
     create_project(&app, "P");
     set_status(&app, "Planned");
@@ -898,6 +910,8 @@ fn escape_closes_the_dialog_first() {
 #[test]
 fn the_language_setting_is_applied_and_kept() {
     let (app, dir) = fresh();
+    // A phone: wide windows show no Back on the settings.
+    resize(&app, 412., 2000.);
     menu(&app, "Settings");
     tap(&app, "Deutsch");
     assert!(exists(&app, "Zurück"));
@@ -910,7 +924,7 @@ fn the_language_setting_is_applied_and_kept() {
 #[test]
 fn donating_opens_the_page_in_the_browser() {
     let (app, _dir) = fresh();
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    resize(&app, 412., 2000.);
     menu(&app, "Donate");
     assert_eq!(store(&app).get_screen(), Screen::Donate);
     // Don't start a browser in the test.
@@ -954,7 +968,7 @@ fn the_website_opens_in_the_browser() {
 fn about_pages_show_the_app_and_the_changelog() {
     let (app, _dir) = fresh();
     assert_eq!(store(&app).get_dialog(), DialogKind::None);
-    app.window().set_size(slint::LogicalSize::new(412., 924.));
+    resize(&app, 412., 924.);
     menu(&app, "About Flausch");
     assert_eq!(store(&app).get_screen(), Screen::About);
     assert!(!store(&app).get_drawer_open());
@@ -1067,7 +1081,7 @@ fn the_abbreviation_table_translates_and_searches() {
 fn the_settings_hold_only_settings() {
     let (app, _dir) = fresh();
     // Everything fits on a phone screen (Pixel 9a), without scrolling.
-    app.window().set_size(slint::LogicalSize::new(412., 924.));
+    resize(&app, 412., 924.);
     menu(&app, "Settings");
     for label in [
         "Deutsch",
@@ -1106,6 +1120,111 @@ fn the_settings_hold_only_settings() {
     assert_eq!(store(&app).get_screen(), Screen::Settings);
 }
 
+/// Left edge and top of an element in the window.
+fn position(app: &App, label: &str) -> (f32, f32) {
+    let p = control(app, label)
+        .unwrap_or_else(|| panic!("no button {label:?}"))
+        .absolute_position();
+    (p.x, p.y)
+}
+
+#[test]
+fn a_tablet_gets_a_rail_a_grid_and_two_columns() {
+    let (app, _dir) = fresh();
+    create_project(&app, "Bunny");
+    add_part(&app, "Head", "20");
+
+    // Tablet in landscape: the parts sit beside the photos.
+    resize(&app, 1280., 800.);
+    settle();
+    let (photo_x, photo_y) = position(&app, "Choose photo");
+    let (part_x, part_y) = position(&app, "Add part");
+    assert!(photo_x < 640. && part_x > 640., "two columns");
+    assert!(part_y < photo_y + 100.);
+
+    // The navigation rail at the left, the projects in a grid.
+    go_back(&app);
+    assert_eq!(store(&app).get_screen(), Screen::List);
+    let (tab_x, tab_y) = position(&app, "Patterns");
+    assert!(tab_x < 80. && tab_y < 700., "rail at the left edge");
+    create_project(&app, "Hat");
+    go_back(&app);
+    let (bunny_x, bunny_y) = position(&app, "Bunny");
+    let (hat_x, hat_y) = position(&app, "Hat");
+    assert!(
+        (bunny_y - hat_y).abs() < 1. && (bunny_x - hat_x).abs() > 100.,
+        "side by side"
+    );
+
+    // ☰ sits in the rail and expands it beside the content: the tabs with their labels, then the pages of the
+    // drawer. It stays expanded on another tab, until ⇤ collapses it.
+    tap(&app, "Menu");
+    assert!(!store(&app).get_drawer_open());
+    assert!(exists(&app, "Close menu") && exists(&app, "Glossary"));
+    let (hat_x_expanded, _) = position(&app, "Hat");
+    assert!(hat_x_expanded > hat_x, "the content moves over");
+    find(&app, AccessibleRole::Button, "Patterns")
+        .expect("the tab in the expanded rail")
+        .invoke_accessible_default_action();
+    settle();
+    assert_eq!(store(&app).get_screen(), Screen::Patterns);
+    assert!(exists(&app, "Close menu"), "still expanded");
+
+    // The rail stays beside the pages of the menu, too; another one takes the place of the page shown.
+    tap(&app, "Settings");
+    assert_eq!(store(&app).get_screen(), Screen::Settings);
+    assert!(exists(&app, "Close menu") && !exists(&app, "Back"));
+    resize(&app, 1280., 2000.);
+    tap(&app, "Backup");
+    assert!(exists(&app, "Close menu") && exists(&app, "Back"));
+    resize(&app, 1280., 800.);
+    tap(&app, "Glossary");
+    assert_eq!(store(&app).get_screen(), Screen::Abbreviations);
+    assert!(exists(&app, "Close menu") && !exists(&app, "Back"));
+    tap(&app, "Close menu");
+    assert!(exists(&app, "Menu") && exists(&app, "Projects"));
+    go_back(&app);
+    assert_eq!(
+        store(&app).get_screen(),
+        Screen::Patterns,
+        "back to the tab"
+    );
+    assert!(exists(&app, "Menu") && !exists(&app, "Glossary"));
+    tap(&app, "Projects");
+
+    // Forms are basic dialogs there: Cancel at the bottom instead of Back.
+    tap(&app, "New project");
+    assert!(exists(&app, "Cancel") && !exists(&app, "Back"));
+    tap(&app, "Cancel");
+    assert_eq!(store(&app).get_dialog(), DialogKind::None);
+
+    // A phone in landscape keeps the bar (the window is low), like Android's NavigationSuiteScaffold.
+    resize(&app, 924., 412.);
+    settle();
+    let (_, tab_y) = position(&app, "Patterns");
+    assert!(tab_y > 412. - 80. - 1., "bar at the bottom in landscape");
+
+    // On a phone: the bar at the bottom and one column.
+    resize(&app, 412., 924.);
+    settle();
+    let (_, tab_y) = position(&app, "Patterns");
+    assert!(tab_y > 924. - 80. - 1., "bar at the bottom");
+    let (bunny_x, bunny_y) = position(&app, "Bunny");
+    let (hat_x, hat_y) = position(&app, "Hat");
+    assert!(
+        (bunny_x - hat_x).abs() < 1. && (bunny_y - hat_y).abs() > 50.,
+        "one below the other"
+    );
+    tap(&app, "Bunny");
+    assert_eq!(store(&app).get_screen(), Screen::Project);
+    let (photo_x, photo_y) = position(&app, "Choose photo");
+    let (part_x, part_y) = position(&app, "Add part");
+    assert!(
+        (photo_x - part_x).abs() < 1. && part_y > photo_y,
+        "one column"
+    );
+}
+
 /// Adds a yarn line to the stash (open) and its first color; stays on the page of the line.
 fn add_yarn(app: &App, line: &[(&str, &str)], color: &[(&str, &str)]) {
     tap(app, "Add yarn");
@@ -1137,7 +1256,7 @@ fn add_color(app: &App, color: &[(&str, &str)]) {
 #[test]
 fn the_yarn_stash_keeps_yarn_lines_and_colors() {
     let (app, dir) = fresh();
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    resize(&app, 412., 2000.);
     // The drawer closes with Back, before anything else.
     tap(&app, "Menu");
     assert!(store(&app).get_drawer_open());
@@ -1209,7 +1328,7 @@ fn the_yarn_stash_keeps_yarn_lines_and_colors() {
 
     // Kept after a restart, and edited.
     let app = launch(dir.path());
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    resize(&app, 412., 2000.);
     store(&app).invoke_set_language(Language::En);
     settle();
     menu(&app, "Yarn");
@@ -1247,7 +1366,7 @@ fn the_yarn_stash_keeps_yarn_lines_and_colors() {
 #[test]
 fn the_yarn_stash_can_be_searched_and_filtered() {
     let (app, _dir) = fresh();
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    resize(&app, 412., 2000.);
     menu(&app, "Yarn");
     add_yarn(
         &app,
@@ -1364,7 +1483,9 @@ fn crochet_hooks_get_their_us_size() {
     assert_eq!(store(&app).get_hooks().row_count(), 1);
     type_into(&app, "Search", "amour");
     assert_eq!(store(&app).get_hooks().row_count(), 2);
-    // Nothing found: a hint, and the page keeps its height (the navigation bar stays at the bottom).
+    // Nothing found: a hint, and the page keeps its height (the navigation bar stays at the bottom; on a phone,
+    // wider windows get a rail).
+    resize(&app, 412., 924.);
     type_into(&app, "Search", "xyz");
     assert_eq!(store(&app).get_hooks().row_count(), 0);
     assert!(find(&app, AccessibleRole::Text, "No matching hooks").is_some());
@@ -1417,7 +1538,7 @@ fn crochet_hooks_get_their_us_size() {
 #[test]
 fn projects_take_yarn_from_the_stash_and_use_hooks() {
     let (app, dir) = fresh();
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    resize(&app, 412., 2000.);
     menu(&app, "Yarn");
     add_yarn(
         &app,
@@ -1472,7 +1593,7 @@ fn projects_take_yarn_from_the_stash_and_use_hooks() {
 
     // Kept after a restart; the stash shows what is planned, and where.
     let app = launch(dir.path());
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    resize(&app, 412., 2000.);
     store(&app).invoke_set_language(Language::En);
     settle();
     menu(&app, "Yarn");
@@ -1507,7 +1628,7 @@ fn projects_take_yarn_from_the_stash_and_use_hooks() {
 #[test]
 fn yarn_is_counted_in_grams_and_used_up_yarn_is_tucked_away() {
     let (app, _dir) = fresh();
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    resize(&app, 412., 2000.);
     menu(&app, "Settings");
     tap(&app, "Grams");
     assert!(store(&app).get_yarn_in_grams());
@@ -1590,7 +1711,7 @@ fn yarn_is_counted_in_grams_and_used_up_yarn_is_tucked_away() {
 #[test]
 fn yarn_in_ounces_and_yards() {
     let (app, _dir) = fresh();
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    resize(&app, 412., 2000.);
     menu(&app, "Settings");
     tap(&app, "Grams");
     tap(&app, "oz & yd");
@@ -1637,6 +1758,8 @@ fn yarn_in_ounces_and_yards() {
 #[test]
 fn the_navigation_bar_and_the_drawer() {
     let (app, _dir) = fresh();
+    // A phone: the bar and the drawer (wide windows have the rail).
+    resize(&app, 412., 924.);
     for (tab, screen) in [
         ("Patterns", Screen::Patterns),
         ("Materials", Screen::Stash),
@@ -1676,7 +1799,7 @@ fn the_navigation_bar_and_the_drawer() {
     assert!(store(&app).get_drawer_open());
 
     // From a sub-page, Back goes through the page to the drawer.
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    resize(&app, 412., 2000.);
     tap(&app, "Settings");
     tap(&app, "Backup");
     assert_eq!(store(&app).get_screen(), Screen::Backup);
@@ -1804,6 +1927,8 @@ fn the_navigation_bar_marks_the_open_tab() {
 #[test]
 fn overlays_slide_in_unless_animations_are_off() {
     let (app, _dir) = fresh();
+    // The drawer of a phone.
+    resize(&app, 412., 924.);
     let settings_x = |app: &App| control(app, "Settings").map(|e| e.absolute_position().x);
     // Off (Android's "Remove animations"): the drawer is in place at once.
     tap(&app, "Menu");
@@ -1856,7 +1981,7 @@ fn photos_open_full_screen_and_are_deleted_there() {
 
     let app = launch(dir.path());
     store(&app).invoke_set_language(Language::En);
-    app.window().set_size(slint::LogicalSize::new(412., 2000.));
+    resize(&app, 412., 2000.);
     settle();
     tap(&app, "Bunny");
     tap(&app, "Photo 1 of 2");

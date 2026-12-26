@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Store, DialogKind, PartItem, PatternItem, PatternProjectItem, PatternSort, ProjectStatus } from "../store.slint";
-import { ButtonKind, Card, DeleteQuestion, Divider, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MainTopBar, MenuItem, PillButton, SectionHeader, Sheet, StateLayer, TopBar, TopMenu } from "../components.slint";
+import { Adaptive, ButtonKind, Card, DeleteQuestion, Divider, ExtendedFab, Field, Icon, IconButton, LeadingTile, ListMetrics, MainTopBar, MenuItem, PillButton, SectionHeader, Sheet, StateLayer, TopBar, TopMenu } from "../components.slint";
 import { MaterialAnimations, MaterialPalette, MaterialStyleMetrics, MaterialTypography } from "@material";
 
 export global PatternText {
@@ -116,6 +116,9 @@ component PatternCard inherits Card {
 export component PatternsPage inherits Rectangle {
     // The list is at its top; scrolled down, the floating button shrinks to its icon.
     property <bool> at-top: true;
+    // Columns of cards: one on a phone, a grid on wide screens.
+    property <int> columns: ListMetrics.columns(root.width - 2 * Theme.padding);
+    property <length> card-width: ListMetrics.card-width(root.width - 2 * Theme.padding, root.columns);
 
     VerticalLayout {
         MainTopBar {
@@ -143,9 +146,16 @@ export component PatternsPage inherits Rectangle {
                 spacing: Theme.spacing;
                 alignment: start;
 
-                for pattern in Store.patterns: PatternCard {
-                    pattern: pattern;
-                    clicked => { Store.open-pattern(pattern.id); }
+                for row in ceil(Store.patterns.length / root.columns): HorizontalLayout {
+                    spacing: Theme.spacing;
+                    alignment: start;
+
+                    for column in min(root.columns, Store.patterns.length - row * root.columns): PatternCard {
+                        property <PatternItem> item: Store.patterns[row * root.columns + column];
+                        width: root.card-width;
+                        pattern: self.item;
+                        clicked => { Store.open-pattern(self.item.id); }
+                    }
                 }
             }
         }
@@ -646,7 +656,9 @@ export component PatternPicker inherits Rectangle {
     // The list is at its top; scrolled down, the floating button shrinks to its icon.
     property <bool> at-top: true;
 
-    background: Theme.background;
+    // Over the new project form, which is a dialog on wide screens: then a dialog itself (see `Sheet`).
+    property <bool> dialog: Adaptive.rail;
+    background: root.dialog ? transparent : Theme.background;
     // The TalkBack bridge (src/a11y.rs) only exposes what lies inside it.
     accessible-role: groupbox;
     accessible-id: "dialog";
@@ -659,100 +671,126 @@ export component PatternPicker inherits Rectangle {
         Store.pattern-query = "";
         Store.pattern-query-changed();
     }
-    y: (1 - self.shown) * 48px;
     opacity: self.shown;
 
+    if root.dialog: Rectangle {
+        x: -200px;
+        y: -200px;
+        width: root.width + 400px;
+        height: root.height + 400px;
+        background: Theme.scrim;
+    }
     // Swallow taps so they don't reach the form below.
     TouchArea { }
 
-    VerticalLayout {
-        MainTopBar {
-            title: @tr("Choose pattern");
-            placeholder: @tr("Search patterns");
-            show-menu: false;
-            can-search: Store.has-patterns;
-            search-open <=> root.searching;
-            text <=> Store.pattern-query;
-            edited => { Store.pattern-query-changed(); }
-        }
+    Rectangle {
+        width: root.dialog ? min(560px, parent.width - 2 * MaterialStyleMetrics.padding_24) : parent.width;
+        height: root.dialog ? min(parent.height - 2 * MaterialStyleMetrics.padding_24, 720px) : parent.height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2 + (1 - root.shown) * 48px;
+        background: root.dialog ? MaterialPalette.surface_container_high : Theme.background;
+        border-radius: root.dialog ? MaterialStyleMetrics.border_radius_28 : 0;
+        clip: root.dialog;
 
-        if Store.patterns.length > 0: Flickable {
-            vertical-stretch: 1;
-            content-height: list.preferred-height;
-            changed content-y => { root.at-top = self.content-y > -8px; }
+        // Swallow taps on the dialog.
+        TouchArea { }
 
-            list := VerticalLayout {
-                padding: Theme.padding;
-                padding-top: Theme.spacing;
-                // Leave room for the floating button.
-                padding-bottom: 112px;
-                spacing: Theme.spacing;
+        VerticalLayout {
+            MainTopBar {
+                surface: root.dialog ? MaterialPalette.surface_container_high : Theme.background;
+                title: @tr("Choose pattern");
+                placeholder: @tr("Search patterns");
+                show-menu: false;
+                can-search: Store.has-patterns;
+                search-open <=> root.searching;
+                text <=> Store.pattern-query;
+                edited => { Store.pattern-query-changed(); }
+            }
+
+            if Store.patterns.length > 0: Flickable {
+                vertical-stretch: 1;
+                content-height: list.preferred-height;
+                changed content-y => { root.at-top = self.content-y > -8px; }
+
+                list := VerticalLayout {
+                    padding: Theme.padding;
+                    padding-top: Theme.spacing;
+                    // Leave room for the floating button.
+                    padding-bottom: 112px;
+                    spacing: Theme.spacing;
+                    alignment: start;
+
+                    for pattern in Store.patterns: PatternCard {
+                        pattern: pattern;
+                        opens-page: false;
+                        clicked => { Store.pick-new-pattern(pattern.id); }
+                    }
+                }
+            }
+
+            // A search without results; it also keeps the page at full height.
+            if Store.has-patterns && Store.patterns.length == 0: VerticalLayout {
+                vertical-stretch: 1;
                 alignment: start;
+                padding: 40px;
 
-                for pattern in Store.patterns: PatternCard {
-                    pattern: pattern;
-                    opens-page: false;
-                    clicked => { Store.pick-new-pattern(pattern.id); }
+                Text {
+                    text: @tr("No matching patterns");
+                    color: Theme.text-muted;
+                    font-size: Theme.font-body;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
                 }
             }
-        }
 
-        // A search without results; it also keeps the page at full height.
-        if Store.has-patterns && Store.patterns.length == 0: VerticalLayout {
-            vertical-stretch: 1;
-            alignment: start;
-            padding: 40px;
-
-            Text {
-                text: @tr("No matching patterns");
-                color: Theme.text-muted;
-                font-size: Theme.font-body;
-                horizontal-alignment: center;
-                wrap: word-wrap;
-            }
-        }
-
-        if !Store.has-patterns: VerticalLayout {
-            vertical-stretch: 1;
-            alignment: center;
-            padding: 40px;
-            padding-bottom: 120px;
-            spacing: 16px;
-
-            HorizontalLayout {
+            if !Store.has-patterns: VerticalLayout {
+                vertical-stretch: 1;
                 alignment: center;
-                Icon {
-                    source: @image-url("../icons/patterns.svg");
-                    color: Theme.accent;
-                    width: 64px;
-                    height: 64px;
+                padding: 40px;
+                padding-bottom: 120px;
+                spacing: 16px;
+
+                HorizontalLayout {
+                    alignment: center;
+                    Icon {
+                        source: @image-url("../icons/patterns.svg");
+                        color: Theme.accent;
+                        width: 64px;
+                        height: 64px;
+                    }
+                }
+                Text {
+                    text: @tr("No patterns yet");
+                    color: Theme.text;
+                    font-size: Theme.font-title;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: @tr("Add the pattern with its PDF and parts; you can make it again later.");
+                    color: Theme.text-muted;
+                    font-size: Theme.font-body;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
                 }
             }
-            Text {
-                text: @tr("No patterns yet");
-                color: Theme.text;
-                font-size: Theme.font-title;
-                font-weight: 600;
-                horizontal-alignment: center;
-            }
-            Text {
-                text: @tr("Add the pattern with its PDF and parts; you can make it again later.");
-                color: Theme.text-muted;
-                font-size: Theme.font-body;
-                horizontal-alignment: center;
-                wrap: word-wrap;
-            }
         }
-    }
 
-    ExtendedFab {
-        x: parent.width - self.width - Theme.padding;
-        y: parent.height - self.height - Theme.padding;
-        max-size: parent.width - 2 * Theme.padding;
-        expanded: root.at-top || Store.patterns.length == 0;
-        text: @tr("New pattern");
-        icon: @image-url("../icons/plus.svg");
-        clicked => { Store.new-pattern-open = true; }
+        // In a dialog, a line below the title once the list scrolls under it.
+        if root.dialog && !root.at-top: Rectangle {
+            y: 64px;
+            height: 1px;
+            background: MaterialPalette.outline_variant;
+        }
+        ExtendedFab {
+            x: parent.width - self.width - Theme.padding;
+            y: parent.height - self.height - Theme.padding;
+            max-size: parent.width - 2 * Theme.padding;
+            expanded: root.at-top || Store.patterns.length == 0;
+            text: @tr("New pattern");
+            icon: @image-url("../icons/plus.svg");
+            clicked => { Store.new-pattern-open = true; }
+        }
     }
 }
 

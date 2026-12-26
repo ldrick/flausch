@@ -1,7 +1,7 @@
 import { AboutSlint } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { Store, Screen } from "../store.slint";
-import { ButtonKind, Card, Icon, PillButton, TopBar, Wordmark } from "../components.slint";
+import { Adaptive, ButtonKind, Card, Icon, PillButton, TopBar, Wordmark } from "../components.slint";
 import { MaterialStyleMetrics, MaterialTypography } from "@material";
 
 // "Made with ♥ in the Black Forest", with a red heart.
@@ -38,6 +38,7 @@ export component AboutPage inherits Rectangle {
     VerticalLayout {
         TopBar {
             title: @tr("About Flausch");
+            show-back: !Adaptive.rail;
             back => { Store.back(); }
         }
 
@@ -122,6 +123,7 @@ export component ChangelogPage inherits Rectangle {
     VerticalLayout {
         TopBar {
             title: @tr("Changelog");
+            show-back: !Adaptive.rail;
             back => { Store.back(); }
         }
 
@@ -182,6 +184,7 @@ export component DonatePage inherits Rectangle {
     VerticalLayout {
         TopBar {
             title: @tr("Donate");
+            show-back: !Adaptive.rail;
             back => { Store.back(); }
         }
 

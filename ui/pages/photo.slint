@@ -43,7 +43,9 @@ export component PhotoTile inherits Rectangle {
 // All photos of the project in a grid, newest first; opened from the "+N" tile of the project screen.
 export component PhotosPage inherits Rectangle {
     property <int> count: Store.current-photos.length;
-    property <length> tile: (root.width - 2 * Theme.padding - 2 * 8px) / 3;
+    // Three across on a phone, more on wide screens (tiles of at least 180 px).
+    property <int> columns: max(3, floor((root.width - 2 * Theme.padding + 8px) / 188px));
+    property <length> tile: (root.width - 2 * Theme.padding - (root.columns - 1) * 8px) / root.columns;
 
     VerticalLayout {
         TopBar {
@@ -78,12 +80,12 @@ export component PhotosPage inherits Rectangle {
                 spacing: 8px;
                 alignment: start;
 
-                for row in ceil(root.count / 3): HorizontalLayout {
+                for row in ceil(root.count / root.columns): HorizontalLayout {
                     spacing: 8px;
                     alignment: start;
-                    for column in min(3, root.count - row * 3): PhotoTile {
-                        index: row * 3 + column;
-                        photo: Store.current-photos[row * 3 + column];
+                    for column in min(root.columns, root.count - row * root.columns): PhotoTile {
+                        index: row * root.columns + column;
+                        photo: Store.current-photos[row * root.columns + column];
                         size: root.tile;
                     }
                 }

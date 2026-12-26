@@ -331,6 +331,22 @@ pub fn hide_text_handles() {
     }
 }
 
+/// Hides the text handles if the cursor scrolled out of the visible part of a form (window pixels).
+pub fn clip_text_handles(top: i32, bottom: i32) {
+    let result = with_helper(|env, helper| {
+        env.call_method(
+            helper,
+            jni_str!("clipTextHandles"),
+            jni_sig!("(II)V"),
+            &[JValue::Int(top), JValue::Int(bottom)],
+        )?;
+        Ok(())
+    });
+    if let Err(e) = result {
+        eprintln!("flausch: cannot clip the text handles: {e}");
+    }
+}
+
 /// Opens the system document picker and copies the chosen document to `dest`.
 /// `done` runs on a Java thread.
 #[allow(

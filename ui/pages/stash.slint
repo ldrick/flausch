@@ -151,6 +151,9 @@ export component StashPage inherits Rectangle {
     property <bool> has-items: Store.yarn-lines.length + Store.used-up-lines.length > 0;
     // The list is at its top; scrolled down, the floating button shrinks to its icon.
     property <bool> at-top: true;
+    // Columns of cards: one on a phone, a grid on wide screens.
+    property <int> columns: ListMetrics.columns(root.width - 2 * Theme.padding);
+    property <length> card-width: ListMetrics.card-width(root.width - 2 * Theme.padding, root.columns);
 
     VerticalLayout {
         MainTopBar {
@@ -211,9 +214,16 @@ export component StashPage inherits Rectangle {
                     title: Store.yarn-grams != "" ? @tr("{} skein, {} in total" | "{} skeins, {} in total" % (Store.yarn-skeins == "1" ? 1 : 2), Store.yarn-skeins, Units.weight(Store.yarn-grams))
                         : @tr("{} skein in total" | "{} skeins in total" % (Store.yarn-skeins == "1" ? 1 : 2), Store.yarn-skeins);
                 }
-                for line in Store.yarn-lines: YarnLineCard {
-                    line: line;
-                    clicked => { Store.open-yarn-line(line.id); }
+                for row in ceil(Store.yarn-lines.length / root.columns): HorizontalLayout {
+                    spacing: Theme.spacing;
+                    alignment: start;
+
+                    for column in min(root.columns, Store.yarn-lines.length - row * root.columns): YarnLineCard {
+                        property <YarnLineItem> item: Store.yarn-lines[row * root.columns + column];
+                        width: root.card-width;
+                        line: self.item;
+                        clicked => { Store.open-yarn-line(self.item.id); }
+                    }
                 }
                 // Yarns without skeins left, e.g. all in projects: out of the way, but still there.
                 if Store.used-up-lines.length > 0: CollapsibleHeader {
@@ -224,9 +234,16 @@ export component StashPage inherits Rectangle {
                 }
                 if Store.used-up-open: VerticalLayout {
                     spacing: Theme.spacing;
-                    for line in Store.used-up-lines: YarnLineCard {
-                        line: line;
-                        clicked => { Store.open-yarn-line(line.id); }
+                    for row in ceil(Store.used-up-lines.length / root.columns): HorizontalLayout {
+                        spacing: Theme.spacing;
+                        alignment: start;
+
+                        for column in min(root.columns, Store.used-up-lines.length - row * root.columns): YarnLineCard {
+                            property <YarnLineItem> item: Store.used-up-lines[row * root.columns + column];
+                            width: root.card-width;
+                            line: self.item;
+                            clicked => { Store.open-yarn-line(self.item.id); }
+                        }
                     }
                 }
             }
