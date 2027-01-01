@@ -15,10 +15,12 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # No debug info: compiles and links faster, smaller caches.
+  CARGO_PROFILE_DEV_DEBUG: 0
 
 jobs:
-  desktop:
-    name: fmt, clippy, test
+  lint:
+    name: fmt, clippy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,8 +28,24 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Pull requests can't share their caches, they only push those of main out of the 10 GB limit.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Pull requests can't share their caches, they only push those of main out of the 10 GB limit.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test --locked
 
   deny:
